@@ -107,3 +107,42 @@ References: [azd schema](https://learn.microsoft.com/en-us/azure/developer/azure
 [Terraform support/auth requirements](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/use-terraform-for-azd).
 Terraform is an alternative, not implemented here; official guidance says its
 Azure provider requires Azure CLI sign-in even when azd is authenticated.
+
+
+## Unified application integration commands
+
+All six Make targets call `uv run --locked python scripts/azure.py ACTION`:
+`azure-doctor`, `azure-validate`, `azure-check`, `azure-deploy`, `azure-verify`,
+`azure-down`. `azure-deploy` deploys the application into **already provisioned**
+Bicep resources; provisioning remains separately explicit through `azd provision`.
+The azd hooks are wrappers around this same controller, not competing Helm owners.
+
+Doctor checks pinned compatibility baselines declared in `scripts/azure.py`:
+Azure CLI2.74.0, azd1.41.0, Bicep0.50.24, Helm3.19.0 and kubectl presence. Newer
+Azure CLI releases exist; a baseline is not a claim to use the latest release.
+[CLI version command](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli)
+and [azd exact release](https://github.com/Azure/azure-dev/releases/tag/azure-dev-cli_1.41.0)
+are upstream references. CLI version agreement is not authentication. Validate
+compiles Bicep and lints the shared chart/configuration without Azure credentials.
+
+Check requires AZURE_SUBSCRIPTION_ID, AZURE_ENV_NAME, AZURE_LOCATION,
+AZURE_KUBERNETES_VERSION and the four Bicep output names shown above. Export these
+from the trusted selected azd environment; do not source untrusted shell output.
+It checks selected subscription, actual token acquisition, resource group owner/
+environment/application tags, resource IDs/names and actual registry endpoint.
+It does not establish deployment/delete permissions or quota. Missing config fails
+before CLI calls. No token or account record is written to reports.
+
+Deploy additionally requires BLUECREST_ENABLE_AZURE=1, clean committed source and
+the checked tools/sandbox. It builds the current Git-SHA image in ACR and passes
+that exact repository/tag to the shared chart. Verification checks rollout and
+installed image identity; it explicitly does not claim browser/Service traffic
+coverage. Existing verify requires the dedicated `.local/azure/kubeconfig`.
+Down repeats scope/ownership checks and additionally requires
+`BLUECREST_AZURE_DELETE_ENV` to equal AZURE_ENV_NAME before bounded resource-group
+deletion. It never deletes the currently selected subscription or unrelated groups.
+
+Every CLI subprocess receives an argument list and deadline; nonzero exits remain
+failures. Diagnostics omit unrestricted stderr and credentials. Machine-readable
+results are stored at `.local/azure/{action}.json`. Static/controlled tests do not
+prove Azure deployment or effective cloud permissions.
