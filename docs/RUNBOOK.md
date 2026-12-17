@@ -149,3 +149,34 @@ kubectl --context kind-bluecrest-demo -n bluecrest get deployments,pods,services
 
 No Metrics Server/HPA, external notifications, persistent storage or live model
 quality has been verified. See REPORT for exact executed results and runtime blockers.
+
+## Overnight incident decision guide
+
+Use only the configured environment's verified gateway and named catalogue IDs.
+Facts cite fresh evidence; hypotheses and missing evidence stay separate. Reads
+can expose sensitive content: prefer the typed summaries, not raw YAML or logs.
+
+| Symptom | Checks and evidence limits | Proposed action, risk and verification |
+| --- | --- | --- |
+| Stalled rollout | Compare desired/updated/ready/available and observed generation; inspect owned conditions/events and endpoints. Old ready replicas may still serve. | Propose review/rollback to a known revision only after binding UID/generation/resourceVersion and external approval. Rollback can interrupt traffic. Verify fresh rollout and actual Service traffic; escalate unknown revision ownership. |
+| Restarts/OOM | Five-minute reset-aware restart increase, current/last termination reason/time, memory working set versus configured request/limit and interval trend. Deleted Pod history is unavailable. | Review resource requests, application leaks and limits; avoid blind repeated restarts. A restart discards process state and does not fix a leak. Verify new observations across a full window; escalate absent historical evidence. |
+| CPU pressure | Usage is millicores; requests/limits are cores. Check throttled-period ratio and workload demand; unset denominator is unknown. | Review CPU configuration/capacity with owner. Scaling or changing limits is a mutation and needs approved capacity/session design. Verify latency and throttling after a reviewed change, not merely Running phase. |
+| Pending Pods/storage | Inspect Pod age, owned scheduling events and termination state. Node/PVC/inode collectors are not configured, so their absence cannot prove healthy infrastructure. | Escalate to the separately scoped platform/storage operator. Do not drain/cordon/delete nodes or PVCs. Confirm scheduling and endpoints after the owner action; storage actions can lose data. |
+| Slow application | Check request rate, errors and sufficiently sampled p95/p99, plus CPU/memory. Low traffic cannot produce a trustworthy percentile. | Investigate dependencies and resource pressure before proposing changes. Verify the same latency window and actual requests after owner action; retain uncertainty when samples are sparse. |
+| Missing telemetry | Check Service/ServiceMonitor discovery, actual target health, current raw sample time, rule evaluations and changing counters. Query time alone is insufficient. | Repair the telemetry path through its authorised owner. Do not declare workload healthy or repeatedly restart it. Verify fresh samples/rules and any separately authorised notification delivery. |
+
+Diagnostic operator equivalents always specify the dedicated kubeconfig, context,
+namespace, resource and timeout. For example, with operator-selected trusted values:
+
+```sh
+kubectl --kubeconfig "$REVIEW_KUBECONFIG" --context "$REVIEW_CONTEXT" -n bluecrest get deployment market-explorer --request-timeout=5s
+kubectl --kubeconfig "$REVIEW_KUBECONFIG" --context "$REVIEW_CONTEXT" -n bluecrest rollout status deployment/market-explorer --timeout=20s
+```
+
+These are operator commands, not strings accepted by unattended tools. `rollout
+restart`, `rollout undo`, `scale`, `patch`, `apply`, `delete`, `drain` and `cordon`
+are mutations. `exec`, `cp`, `debug`, arbitrary `get --raw`, `proxy`, unrestricted
+port-forward and `config view --raw` are excluded from unattended investigations.
+Nighttime and model confidence confer no additional rights. Proposal expiry or a
+changed target/UID/generation/resourceVersion requires fresh investigation and new
+external approval; writing a report does not page anyone or verify recovery.

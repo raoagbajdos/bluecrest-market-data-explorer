@@ -2,10 +2,14 @@
 
 import hashlib
 import json
+import math
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from market_explorer.metric_catalogue import CATALOGUE
 
 
 class Assessment(BaseModel):
@@ -37,7 +41,7 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
                 and stamp.tzinfo is not None
                 and 0 <= (now - stamp).total_seconds() <= 120
                 and isinstance(ref, str)
-                and len(ref) in {20, 64}
+                and re.fullmatch(r"(?:[a-f0-9]{20}|[a-f0-9]{64})", ref) is not None
             )
         except (KeyError, ValueError, TypeError, AttributeError):
             usable = False
@@ -63,19 +67,30 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
                     severity = "warning"
                 checks.append("inspect_rollout_conditions")
         metric_id = data.get("metric_id")
-        import math
-
-        from market_explorer.metric_catalogue import CATALOGUE
-
-        if metric_id in CATALOGUE and isinstance(data.get("series"), list):
+        if (
+            isinstance(metric_id, str)
+            and metric_id in CATALOGUE
+            and isinstance(data.get("series"), list)
+        ):
             definition = CATALOGUE[metric_id]
             latest = []
             for series in data["series"][:32]:
-                values = series.get("values", [])
-                if values:
-                    value = values[-1][1]
-                    if type(value) in (int, float) and math.isfinite(value):
-                        latest.append(value)
+                values = series.get("values", []) if isinstance(series, dict) else []
+                if not isinstance(values, list) or not values:
+                    continue
+                point = values[-1]
+                if not isinstance(point, (list, tuple)) or len(point) != 2:
+                    continue
+                stamp, value = point
+                # Query completion time cannot refresh an old source sample.
+                if (
+                    type(stamp) in (int, float)
+                    and math.isfinite(stamp)
+                    and 0 <= now.timestamp() - stamp <= 120
+                    and type(value) in (int, float)
+                    and math.isfinite(value)
+                ):
+                    latest.append(value)
             if latest:
                 value = max(latest)
                 facts.append(
@@ -87,11 +102,32 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
                     checks.append("review_metric_runbook")
             else:
                 missing.append("metric_samples_unavailable")
-        if data.get("termination_reason") == "OOMKilled":
-            facts.append(f"[{ref}] recent OOM termination observed")
-            if severity != "critical":
-                severity = "warning"
-            checks.append("compare_memory_requests_limits_and_trend")
+        for pod in data.get("pods", [])[:32]:
+            if not isinstance(pod, dict):
+                continue
+            for container in pod.get("containers", [])[:16]:
+                if (
+                    not isinstance(container, dict)
+                    or container.get("termination_reason") != "OOMKilled"
+                ):
+                    continue
+                try:
+                    terminated = datetime.fromisoformat(
+                        container["termination_time"].replace("Z", "+00:00")
+                    )
+                    recent = (
+                        terminated.tzinfo is not None
+                        and 0 <= (now - terminated).total_seconds() <= 300
+                    )
+                except (KeyError, ValueError, TypeError, AttributeError):
+                    recent = False
+                if not recent:
+                    missing.append("current_termination_evidence_unavailable")
+                    continue
+                facts.append(f"[{ref}] OOM termination within five minutes observed")
+                if severity != "critical":
+                    severity = "warning"
+                checks.append("compare_memory_requests_limits_and_trend")
     if not facts:
         severity = "unknown"
     return Assessment(
@@ -131,6 +167,8 @@ def propose_recovery(
     target: dict, workload: dict, assessment: Assessment, *, now=None
 ) -> RecoveryProposal:
     now = now or datetime.now(UTC)
+    if target.get("verified") is not True:
+        raise ValueError("Verified target identity is required")
     if not assessment.facts or not assessment.evidence_ids or assessment.severity == "unknown":
         raise ValueError("Current evidence is required for a proposal")
     if not all(workload.get(k) for k in ("uid", "generation", "resource_version")):

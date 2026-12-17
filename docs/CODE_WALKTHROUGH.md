@@ -119,3 +119,34 @@ identity is compared with the running checkout: earlier artifacts are useful his
 not evidence for a later commit. A missing report is shown as not run/unavailable.
 Execution records list approved operations, times, outcomes and evidence references;
 they are not hidden reasoning and must not contain credentials or unrestricted logs.
+
+The overnight classifier uses a fixed catalogue, not a model-generated formula.
+For CPU throttling, suppose a five-minute window contains 20 throttled periods
+and 100 total periods: the ratio is 0.20. A missing/zero denominator produces no
+ratio, rather than a healthy zero. Restart counters use `increase` over the window
+so a process counter reset is accounted for; subtracting the first value from the
+last would incorrectly report negative work. Histogram quantiles retain the `le`
+bucket boundary while aggregating rates. A p95 with fewer than twenty requests is
+withheld: a mathematically computable quantile need not be useful evidence.
+
+A workload observation with desired=1, available=1 and updated=0 records an old
+replica still serving during a stalled rollout. `sre.classify` produces warning,
+cites the observation hash and requests rollout checks. With available=0 it
+produces critical and requests endpoint verification. A recent query returning
+only an old sample is unknown; the query timestamp cannot refresh source evidence.
+These deterministic facts are separate from hypotheses and recovery suggestions.
+
+A recovery proposal stores the verified environment/cluster/target reference,
+workload UID, generation, resource version and evidence hashes. For generation=2,
+resource_version=14, a subsequent generation=3 invalidates it even within its
+ten-minute lifetime. This avoids applying an old suggestion after another operator
+changes the Deployment. A proposal is review material: the shipped executor always
+raises PermissionError, including when a model supplies `approved=True`.
+
+The scheduler hashes `[target_ref, workload_id, window]` into one incident key.
+It acquires a nonblocking directory lock, writes a cooldown claim before collecting,
+then invokes the existing bounded investigation callback. Two simultaneous ticks
+cannot both collect, and a failed first run still consumes its cooldown. A corrupt
+or oversized ledger fails before collection. Reports have a byte limit, private
+file mode and count-based retention; cancellation cannot produce a success report.
+The local file lock coordinates one shared filesystem, not distributed workers.

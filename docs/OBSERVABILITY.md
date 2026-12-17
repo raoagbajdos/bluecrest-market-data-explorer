@@ -192,3 +192,52 @@ leave old replicas available, so rollout signals and availability alerts differ.
 `promtool test rules infra/monitoring/rules.test.yaml` checks firing timing,
 healthy/absent cases and insufficient traffic. Static success does not establish
 deployed discovery or firing. No external notification is configured.
+
+## Environment-scoped overnight metric catalogue
+
+`metric_catalogue.CATALOGUE` is the reviewed definition authority. Each immutable
+entry records group, exporter, query or explicit unavailability, unit, window,
+freshness, scope, prerequisite, interpretation, demo threshold and runbook.
+`ops_service.METRICS` derives its executable subset. No caller supplies PromQL.
+
+Container queries resolve actual Deployment → ReplicaSet → Pod ownership. They
+cover CPU usage/requests/limits/throttling, working-set requests/limits/trend and
+reset-aware five-minute restart increase. Current Pod selection cannot recover
+metrics for deleted Pods: absence is an evidence gap, never proof no incident
+occurred. A separately scoped historical collector remains production work.
+
+Application/gateway queries select trusted namespace and fixed Service labels.
+Gateway rates/errors/p95/p99 are aggregate service observations, not attributed to
+a selected workload. A request for application-only metrics against incident-demo
+is unavailable. Error queries exclude policy denials and cancellations. Raw
+execution errors, unavailable dependencies, timeout and budget exhaustion remain
+separate outcomes; a successful safety block is not automatically an outage.
+
+Quantiles sum bucket rates while retaining `le`; p95 requires twenty requests and
+p99 one hundred in five minutes. These are demonstration sampling thresholds,
+not company SLOs. Empty windows and zero denominators remain missing. Raw source
+scrape timestamps beyond the allowed future tolerance are stale/unusable as well
+as old timestamps. Query evaluation timestamps do not establish source freshness.
+
+Node readiness/pressure, PVC capacity/inodes and HPA observations have catalogue
+entries with explicit unavailable prerequisites. No Node inventory permission or
+volume collector was silently added. HPA is intentionally absent. The monitoring
+entry distinguishes target/rule verification from notification delivery, which is
+not configured. Historical-demo market data never becomes a stale live feed just
+because its sample dates are old; live-feed cadence/calendar enforcement requires
+a separately configured ingestion policy.
+
+The deterministic `sre.classify` consumes fresh structured cited observations.
+It distinguishes a stalled update with an old available replica from total
+unavailability. `propose_recovery` requires a verified target and binds environment,
+cluster/target reference, UID, generation, resource version, evidence, timestamps,
+expiry, finite operation, risk, preconditions and rollback. There is no live
+executor: even `approved=True` cannot authorise a change.
+
+`overnight.run_scheduled` wraps the existing operations callback, not another
+agent framework. It uses a nonblocking per-directory lock, content-derived
+incident key, cooldown, hard deadline, bounded output and count-based retention.
+Cancellation propagates without producing a passing report. Stored reports must
+come from the existing disclosure-enforced loop. A callback failure retains the
+cooldown claim to avoid an immediate retry storm. Local state is not durable
+multi-host deduplication or an authenticated notification/approval service.

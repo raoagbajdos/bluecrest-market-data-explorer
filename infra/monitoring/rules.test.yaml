@@ -147,7 +147,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"rejected\"}",
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"error\"}",
           "values": "0+10x15"
         },
         {
@@ -251,7 +251,7 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"rejected\"}",
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"error\"}",
           "values": "0+0.1x10"
         }
       ],
@@ -283,6 +283,38 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"rejected\"}",
+          "values": "0+100x15"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "GatewayElevatedErrors",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"error\"}",
+          "values": "0+10x8 80+0x15"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "20m",
+          "alertname": "GatewayElevatedErrors",
+          "exp_alerts": []
         }
       ]
     }

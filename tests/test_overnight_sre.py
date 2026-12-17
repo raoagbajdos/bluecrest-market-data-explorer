@@ -45,7 +45,12 @@ def test_old_replica_is_not_an_outage_and_missing_is_unknown():
 
 def test_proposal_binds_version_expiry_target_and_never_self_approves():
     obs = observed()
-    target = {"environment": "prod", "cluster_ref": "cluster", "target_ref": "target"}
+    target = {
+        "environment": "prod",
+        "cluster_ref": "cluster",
+        "target_ref": "target",
+        "verified": True,
+    }
     proposal = propose_recovery(target, obs["data"], classify([obs]))
     validate_proposal_freshness(proposal, target, obs["data"])
     with pytest.raises(ValueError):
@@ -101,3 +106,76 @@ async def test_scheduler_deduplicates_and_preserves_failure(tmp_path):
     with pytest.raises(RuntimeError):
         await run_scheduled(failed, **{**args, "window": "next"})
     assert len(list(tmp_path.glob("report-*.json"))) == 1
+
+
+@pytest.mark.asyncio
+async def test_cancelled_collection_does_not_write_success_report(tmp_path):
+    import asyncio
+
+    async def cancelled():
+        raise asyncio.CancelledError()
+
+    with pytest.raises(asyncio.CancelledError):
+        await run_scheduled(
+            cancelled,
+            directory=tmp_path,
+            target_ref="prod",
+            workload_id="market-explorer",
+            window="hour",
+        )
+    assert not list(tmp_path.glob("report-*.json"))
+
+
+def test_metric_threshold_is_cited_and_bad_reference_is_not_exported():
+    row = observed()
+    row["data"] = {
+        "metric_id": "cpu_throttling",
+        "series": [{"values": [[datetime.now(UTC).timestamp(), 0.4]]}],
+    }
+    report = classify([row])
+    assert report.severity == "warning" and "ratio" in report.facts[0]
+    row["evidence_id"] = "PRIVATE_CONTENT_12345"
+    assert not classify([row]).facts
+
+
+def test_unverified_target_cannot_propose_recovery():
+    row = observed()
+    with pytest.raises(ValueError, match="Verified target"):
+        propose_recovery({"verified": False}, row["data"], classify([row]))
+
+
+def test_recent_query_cannot_refresh_old_source_metric():
+    row = observed()
+    row["data"] = {"metric_id": "cpu_throttling", "series": [{"values": [[1, 0.4]]}]}
+    report = classify([row])
+    assert report.severity == "unknown"
+    assert "metric_samples_unavailable" in report.missing_evidence
+
+
+@pytest.mark.asyncio
+async def test_scheduler_rejects_unbounded_local_ledger(tmp_path):
+    (tmp_path / "cooldown.json").write_text("x" * 128001)
+
+    async def unexpected():
+        pytest.fail("Collection must not start with invalid state")
+
+    with pytest.raises(ValueError, match="byte budget"):
+        await run_scheduled(
+            unexpected,
+            directory=tmp_path,
+            target_ref="prod",
+            workload_id="market-explorer",
+            window="hour",
+        )
+
+
+def test_old_oom_is_not_relabelled_as_current_incident():
+    row = observed()
+    container = {
+        "termination_reason": "OOMKilled",
+        "termination_time": datetime.now(UTC).isoformat(),
+    }
+    row["data"] = {"pods": [{"containers": [container]}]}
+    assert classify([row]).severity == "warning"
+    container["termination_time"] = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    assert classify([row]).severity == "unknown"

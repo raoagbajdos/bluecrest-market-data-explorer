@@ -37,7 +37,11 @@ async def run_scheduled(
         except BlockingIOError:
             return {"status": "suppressed", "reason": "already_running", "notification": "not_sent"}
         ledger = directory / "cooldown.json"
+        if ledger.exists() and ledger.stat().st_size > 128000:
+            raise ValueError("Cooldown ledger exceeds byte budget")
         rows = json.loads(ledger.read_text()) if ledger.exists() else {}
+        if not isinstance(rows, dict) or len(rows) > 128:
+            raise ValueError("Invalid cooldown ledger")
         now = time.time()
         rows = {
             k: v
@@ -46,6 +50,8 @@ async def run_scheduled(
         }
         if key in rows:
             return {"status": "suppressed", "reason": "cooldown", "notification": "not_sent"}
+        if len(rows) >= 128:
+            raise ValueError("Cooldown ledger exceeds incident budget")
         rows[key] = now
         ledger.write_text(json.dumps(rows, sort_keys=True))
         ledger.chmod(0o600)

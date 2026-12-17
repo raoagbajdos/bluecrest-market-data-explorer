@@ -63,7 +63,7 @@
           },
           {
             "alert": "GatewayElevatedErrors",
-            "expr": "(sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\",status=~\"error|rejected|unavailable|timeout\"}[5m])) / sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) > 0.2) and (sum(increase(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) >= 10)",
+            "expr": "(sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\",status=~\"error|unavailable|timeout\"}[5m])) / sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) > 0.2) and (sum(increase(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) >= 10)",
             "for": "3m",
             "labels": {
               "severity": "warning",

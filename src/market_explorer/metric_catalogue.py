@@ -26,7 +26,15 @@ class MetricSpec:
 def spec(
     group, source, query, unit, meaning, prerequisite="exporter and selected labels", threshold=None
 ):
-    return MetricSpec(group, source, query, unit, meaning, prerequisite, threshold)
+    scope = {
+        "application": "verified namespace and fixed market-explorer Service; application aggregate",
+        "gateway": "verified namespace and fixed ops-gateway Service; gateway aggregate",
+    }.get(source, "verified namespace and currently owned Pods")
+    if group in {"nodes", "storage", "autoscaling"}:
+        scope = "unavailable: collector not configured"
+    elif group == "monitoring":
+        scope = "configured application/gateway scrape and rule targets"
+    return MetricSpec(group, source, query, unit, meaning, prerequisite, threshold, scope=scope)
 
 
 CATALOGUE = {
