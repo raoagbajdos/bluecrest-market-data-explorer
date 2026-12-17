@@ -82,7 +82,7 @@ def query(expr):
     body=r.json()
     assert body['status']=='success',body
     return body['data']['result']
-expr='sum(ops_gateway_requests_total{namespace="bluecrest",operation="get_workload_health"})'
+expr='sum(ops_gateway_requests_total{namespace="bluecrest",service="ops-gateway",operation="get_workload_health"})'
 before=query(expr)
 base=float(before[0]['value'][1]) if before else 0
 assert math.isfinite(base) and base>=0
@@ -124,7 +124,7 @@ record_check app_counter_baseline active
 uv run python - <<'PYBEFORE'
 from pathlib import Path
 import requests,json,math
-r=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",status="success"})'},timeout=5)
+r=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",service="market-explorer",status="success"})'},timeout=5)
 r.raise_for_status()
 rows=r.json()['data']['result']
 # Before the app has loaded a page, an absent counter is an uninitialised baseline.
@@ -146,9 +146,9 @@ import time,requests,json,math
 from pathlib import Path
 before=float(Path('.local/evidence/app-counter-before').read_text())
 for _ in range(12):
-    body=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'market_dataset_rows{namespace="bluecrest"}'},timeout=5).json()
+    body=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'market_dataset_rows{namespace="bluecrest",service="market-explorer"}'},timeout=5).json()
     rows=body.get('data',{}).get('result',[])
-    counter=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",status="success"})'},timeout=5).json()['data']['result']
+    counter=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",service="market-explorer",status="success"})'},timeout=5).json()['data']['result']
     row_values=[float(row['value'][1]) for row in rows]
     counter_after=float(counter[0]['value'][1]) if counter else None
     assert all(math.isfinite(v) and v>=0 for v in row_values)
