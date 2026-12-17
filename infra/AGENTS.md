@@ -1,0 +1,1 @@
+Read root AGENTS.md. Explicit kind-bluecrest-demo context only. Non-root app, no mounted API token, bounded probes/resources and writable tmp. Diagnostic identity namespace read only, no secrets or exec. Never claim NetworkPolicy enforcement without actual tests.

@@ -1,0 +1,20 @@
+[project]
+name = "bluecrest-market-explorer"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["streamlit>=1.45,<2", "plotly>=6,<7", "pandas>=2.2,<3", "numpy>=2,<3", "mcp==1.30.0", "openai>=2,<3", "kubernetes>=35,<36"]
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1", "ruff>=0.14", "mypy>=1.19", "pandas-stubs"]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+[tool.ruff]
+line-length = 100
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+follow_imports = "skip"
+[tool.hatch.build.targets.wheel]
+packages = ["src/market_explorer"]
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,14 @@
+# AI workflow and version decisions
+Observed: Codex CLI 0.178.0-alpha.5, VS Code 1.150.0, uv 0.13.13, system Python 3.10.8; project uses installed Python 3.12.10. Git 2.37.0 and gh 2.89.0. Extensions include openai.chatgpt and anthropic.claude-code; presence does not mean they were used. No current native Copilot coding harness was confirmed, so no duplicate Copilot MCP registration is activated.
+
+Official references checked during implementation:
+- https://learn.chatgpt.com/docs/agent-configuration/subagents : standalone definitions require name, description, developer_instructions. Project roles inherit models. Four total threads permits coordinator plus three workers.
+- https://developers.openai.com/codex/config-reference : project mcp_servers use command/args, startup_timeout_sec and tool_timeout_sec. Project settings require trust; global configuration was not edited.
+- https://developers.openai.com/codex/skills : .agents/skills discovery, YAML name and description, invoke through /skills or $skill-name. Restart if changes do not appear.
+- https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/v1.30.0/README.md : deliberately choose supported v1 maintenance SDK, pin mcp==1.30.0 and lock dependencies; do not mix the v2 MCPServer API into FastMCP code.
+- https://github.com/openai/openai-python : supported AsyncOpenAI client, bounded timeouts and disabled SDK retry multiplication.
+- https://docs.streamlit.io/develop/api-reference/app-testing : AppTest verifies framework behaviour, not browser Plotly interactions.
+
+Start Codex from the repository root after reviewing and trusting it. Ask the coordinator to delegate to application-engineer, platform-engineer and quality-reviewer, explicitly assigning disjoint paths. Custom roles are instructions, not permission isolation. The implementation session used native task agents with those responsibilities; it did not launch the committed TOML roles themselves.
+
+Type checking targets all project source modules with check_untyped_defs enabled and follow_imports=skip, avoiding analysis of third-party implementation trees. This still checks supplied source bodies but imported library internals are Any; it is deliberately weaker than full dependency typing. Concurrent initial mypy runs encountered cache/internal-error behaviour; the final source check uses --no-incremental. No typing failure was suppressed as a passing check.

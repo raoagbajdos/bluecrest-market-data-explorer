@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: market-explorer
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: market-explorer
+  labels: {app: market-explorer}
+data:
+  HOME: /tmp
+  STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: market-explorer
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 120
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: market-explorer}
+  template:
+    metadata:
+      labels: {app: market-explorer}
+    spec:
+      serviceAccountName: market-explorer
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8501}]
+          envFrom: [{configMapRef: {name: market-explorer}}]
+          resources: {{ .Values.resources | toJson }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          startupProbe:
+            httpGet: {path: /_stcore/health, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /_stcore/health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /_stcore/health, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes: [{name: tmp, emptyDir: {sizeLimit: 128Mi}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: market-explorer
+spec:
+  type: ClusterIP
+  selector: {app: market-explorer}
+  ports: [{port: 8501, targetPort: http, name: http}]

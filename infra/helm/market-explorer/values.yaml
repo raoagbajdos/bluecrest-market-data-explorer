@@ -1,0 +1,10 @@
+replicas: 1
+image:
+  repository: bluecrest-market-explorer
+  tag: local
+  pullPolicy: Never
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: "1", memory: 1Gi}
+networkPolicy:
+  enabled: false

@@ -1,0 +1,1 @@
+Read root AGENTS.md. Keep UI, data, analytics, MCP and orchestration separate. Validate all model arguments; numeric evidence comes only from analytics. Log to stderr, reserve MCP stdout for protocol. Bound time, counts and output.

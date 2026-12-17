@@ -1,0 +1,16 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: market-explorer-offline
+spec:
+  podSelector:
+    matchLabels: {app: market-explorer}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {access: market-explorer}
+      ports: [{port: 8501, protocol: TCP}]
+  egress: []
+{{- end }}

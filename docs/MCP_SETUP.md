@@ -1,0 +1,12 @@
+# MCP setup
+Run `uv sync --locked` at repository root. `.codex/config.toml` registers market-data and optional official read-only OpenAI documentation tools. Review project trust before enabling; `codex mcp list` only proves registration. `uv run pytest tests/test_mcp.py` verifies real subprocess initialise, discovery, invocation, error handling and shutdown.
+
+Portable market command: `uv run --locked python -m market_explorer.market_mcp`. Launch Codex from the repository root: relative uv project and dataset resolution depend on cwd. No `${workspaceFolder}` substitution is assumed in Codex. For launching elsewhere, use a local configuration with absolute `cwd` and absolute uv executable if it is not on PATH; do not commit machine-specific paths. Dataset path is trusted process configuration, never a model tool argument. Existing global settings remain untouched.
+
+Diagnostics are opt-in after deployment and restricted identity generation. See infra/rbac and RUNBOOK; use a dedicated kubeconfig stored under ignored .local, never the operator admin identity. Keep it out of application containers. Add a local mcp_servers entry using the diagnostics module and its documented environment variables. Do not activate an unconfigured admin fallback.
+
+No generic mcp.json is supplied. The installed VS Code extensions do not establish a compatible current Copilot harness. If adding Copilot later, verify that harness's native .mcp.json schema and trust behaviour first; older VS Code mcp.json guidance must not create duplicate active registrations.
+
+stdout is reserved for MCP protocol; logs go to stderr. SDK timeouts and application deadlines bound requests. Annotation hints describe tools; dispatch validation and RBAC enforce access.
+
+Actual client observation: `codex mcp list` in this session returned “No MCP servers configured yet”; the project configuration was therefore not demonstrated as loaded by this harness. Do not equate the committed config with active registration. Restart standalone Codex from the repository root after reviewing trust, inspect effective configuration, then list tools. The SDK subprocess integration is verified separately. `.codex/diagnostics.example.toml` supplies the optional diagnostic entry; replace its absolute path locally with the output of scripts/diagnostic-identity.sh. No environment interpolation is assumed. Diagnostic event retrieval is a bounded best-effort sample, not a complete audit history.
