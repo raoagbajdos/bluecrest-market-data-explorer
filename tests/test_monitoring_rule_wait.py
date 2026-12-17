@@ -125,3 +125,17 @@ def test_non_string_error_field_cannot_be_a_healthy_evaluation():
     payload["data"]["groups"][0]["rules"][0]["lastError"] = {}
     rows, state = M["inspect_rules"](payload, now=NOW)
     assert len(rows) == 5 and state["reason"] == "invalid_payload"
+
+
+def test_late_healthy_response_does_not_rescue_expired_wait():
+    ticks = iter([0, 0, 91])
+    records = []
+    with pytest.raises(TimeoutError):
+        M["wait_rules"](
+            lambda timeout: body(),
+            records.append,
+            timeout=90,
+            clock=lambda: next(ticks),
+            now=lambda: NOW,
+        )
+    assert records[-1]["reason"] == "deadline_exceeded"

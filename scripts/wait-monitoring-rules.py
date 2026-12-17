@@ -95,12 +95,15 @@ def wait_rules(
             rows, state = inspect_rules(fetch(min(5, remaining)), now=now())
         except Exception:
             rows, state = [], {"reason": "request_unavailable", "rule_count": 0}
+        # Even a healthy response arriving after the shared wait deadline cannot
+        # turn an expired acceptance check into success.
+        remaining = deadline - clock()
+        if remaining <= 0:
+            observe({**state, "reason": "deadline_exceeded", "attempt": attempt})
+            raise TimeoutError("Required rule discovery/evaluation deadline exceeded")
         observe({**state, "attempt": attempt})
         if state["reason"] == "healthy":
             return rows
         if state["reason"] == "invalid_payload":
             raise ValueError("Invalid rule discovery response")
-        remaining = deadline - clock()
-        if remaining <= 0:
-            raise TimeoutError("Required rule discovery/evaluation deadline exceeded")
         sleep(min(interval, remaining))
