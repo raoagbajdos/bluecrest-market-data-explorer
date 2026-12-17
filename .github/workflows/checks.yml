@@ -20,11 +20,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p .local/evidence
-          MARKET_AGENT_MODE=scripted uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=18501 --server.headless=true --server.fileWatcherType=none > .local/evidence/streamlit.log 2>&1 &
+          MARKET_AGENT_MODE=scripted OPS_AGENT_MODE=scripted uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=18501 --server.headless=true --server.fileWatcherType=none > .local/evidence/streamlit.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:18501/_stcore/health && break; sleep 1; done
-          uv run python scripts/browser-smoke.py
+          uv run python scripts/browser-smoke.py --expect-unavailable --screenshots .local/evidence/screenshots
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with: {name: browser-evidence, path: .local/evidence, include-hidden-files: true}

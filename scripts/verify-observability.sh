@@ -55,7 +55,13 @@ selected=[t for t in targets if t['labels'].get('namespace')=='bluecrest']
 assert {t['labels'].get('service') for t in selected}>={'market-explorer','ops-gateway'},selected
 assert all(t['health']=='up' for t in selected),selected
 rules=requests.get('http://127.0.0.1:19090/api/v1/rules',timeout=5).json()['data']['groups']
-assert any(g['name']=='bluecrest-demo' for g in rules)
+selected_rules=[r for g in rules if g['name']=='bluecrest-demo' for r in g['rules']]
+expected={'ApplicationScrapeUnavailable','DeploymentRolloutStalled','ContainerRepeatedlyRestarting','DeploymentReadinessSustained','GatewayElevatedErrors'}
+assert {r['name'] for r in selected_rules}==expected,selected_rules
+assert all(r.get('health')=='ok' and not r.get('lastError') for r in selected_rules),selected_rules
+# Discovery/evaluation health is verified separately from whether an alert should fire.
+assert all(r.get('state') in {'inactive','pending','firing'} for r in selected_rules),selected_rules
+Path('.local/evidence/alert-states.json').write_text(__import__('json').dumps([{k:r.get(k) for k in ('name','health','lastError','state','lastEvaluation')} for r in selected_rules],indent=2))
 Path('.local/evidence/scrape-verification.txt').write_text(f'Gateway counter observed: {base} -> {current}\nTargets healthy: {len(selected)}\nAlert rules discovered\n')
 print('Actual gateway request counter increment collected; both targets healthy; rules discovered')
 PY

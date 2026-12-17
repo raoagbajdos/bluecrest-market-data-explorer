@@ -13,24 +13,38 @@ if [[ "$exercise" == gateway-errors ]]; then
   mkdir -p .local/evidence
   "${K[@]}" port-forward --address 127.0.0.1 service/ops-gateway 18080:8080 > .local/evidence/error-exercise-forward.log 2>&1 &
   PID=$!
-  trap 'kill "$PID" 2>/dev/null || true' EXIT
+  kubectl --context kind-bluecrest-demo -n monitoring port-forward --address 127.0.0.1 service/bluecrest-monitoring-kube-prometheus-prometheus 19090:9090 > .local/evidence/error-exercise-prometheus-forward.log 2>&1 &
+  PROM_PID=$!
+  trap 'kill "$PID" "$PROM_PID" 2>/dev/null || true' EXIT
   uv run python - <<'PYTEST'
 import requests,time
 from pathlib import Path
 headers={'Authorization':'Bearer '+Path('.local/ops-token').read_text().strip()}
 for _ in range(20):
     try:
-        if requests.get('http://127.0.0.1:18080/healthz',timeout=2).ok: break
+        if requests.get('http://127.0.0.1:18080/healthz',timeout=2).ok and requests.get('http://127.0.0.1:19090/-/ready',timeout=2).ok: break
     except requests.RequestException: pass
     time.sleep(1)
 else: raise SystemExit('Gateway unavailable')
+def observed_errors():
+    r=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(ops_gateway_requests_total{namespace="bluecrest",operation="get_metric_series",status="rejected"})'},timeout=5)
+    r.raise_for_status()
+    rows=r.json()['data']['result']
+    return float(rows[0]['value'][1]) if rows else 0
+before=observed_errors()
 # Deliberate validation errors exercise the real request error counter, no mutations.
 for _ in range(12):
     r=requests.post('http://127.0.0.1:18080/v1/get_metric_series',json={'metric_id':'unapproved_query'},headers=headers,timeout=5)
     assert r.status_code==400,r.status_code
 r=requests.post('http://127.0.0.1:18080/v1/get_workload_health',json={},headers=headers,timeout=10)
 r.raise_for_status()
-print('Twelve bounded validation errors followed by a successful live health request; inspect gateway error metrics. Alert timing is not asserted.')
+for _ in range(12):
+    after=observed_errors()
+    if after>=before+12: break
+    time.sleep(5)
+else: raise SystemExit('Prometheus did not collect the twelve deliberate validation errors')
+Path('.local/evidence/gateway-error-exercise.txt').write_text(f'Rejected counter: {before} -> {after}; recovery health request succeeded. Alert firing not asserted.\n')
+print('Collected counter increased after twelve bounded validation errors; a live health request succeeded. Alert firing is not asserted.')
 PYTEST
   exit 0
 fi
