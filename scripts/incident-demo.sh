@@ -18,7 +18,9 @@ if [[ "$exercise" =~ ^(break|collect|recover|cleanup)$ ]]; then
       if "${K[@]}" rollout status deployment/incident-demo --timeout=90s; then
         echo 'Broken revision unexpectedly became healthy' >&2; exit 1
       fi
-      echo 'Rollout did not complete; collect evidence, then explicitly recover.' ;;
+      # An API/connection error is not evidence of the intended failed revision.
+      [[ $("${K[@]}" get deployment incident-demo -o jsonpath='{.status.conditions[?(@.type=="Progressing")].reason}') == ProgressDeadlineExceeded ]]
+      echo 'Rollout did not complete; collect evidence, then explicitly recover.'  ;;
     collect) uv run python scripts/incident-report.py ;;
     recover)
       "${K[@]}" rollout undo deployment/incident-demo
