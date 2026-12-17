@@ -540,3 +540,15 @@ key/identity/region/logging/promotion designs rather than enabling unsafe retent
 legacy Shared Key logging, quarantine without a scanner, or paid capacity. Documented
 the pinned provider's existing-registry replacement risk. No cloud apply, feature
 activation or paid provisioning was performed; earlier scan evidence is preserved.
+
+
+An acceptance audit found missing real alert-transition proof: the prior synthetic
+rollout recovered before the unchanged two-minute Prometheus rule necessarily
+fired. Added a host-only fixed-scope wait before recovery and a fresh-positive-source
+resolution check afterwards, reusing existing Prometheus and owned kind identity.
+Disjoint author/reviewer ownership produced 22 focused regressions, including stale/
+missing samples, pending vs firing, foreign scope/UID, quoted-label normalization,
+partial port-forward output, cleanup and finite failure evidence. Independent review
+found no blocker. All 610 local tests passed; quality checks passed. Actual live
+transition proof requires the new exact-head CI stage, not these fixtures. No paid
+models/cloud resources, real alerts or agent remediation were performed.

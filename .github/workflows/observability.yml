@@ -52,7 +52,11 @@ jobs:
           bash scripts/incident-demo.sh prepare
           bash scripts/incident-demo.sh break
           bash scripts/incident-demo.sh collect
+          # Observe the deployed two-minute alert; offline promtool is separate proof.
+          uv run python scripts/wait-incident-alert.py --state firing
           bash scripts/incident-demo.sh recover
+          # Fresh source telemetry must confirm recovery before an alert is resolved.
+          uv run python scripts/wait-incident-alert.py --state resolved
           bash scripts/incident-demo.sh cleanup
       - if: always()
         # The controller checks ownership; never delete an implicit/current cluster.

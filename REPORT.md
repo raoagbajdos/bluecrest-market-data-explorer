@@ -8,7 +8,8 @@ preserved. The complete [request](docs/AZURE_SRE_REQUEST.md),
 [retained security findings](docs/evidence/azure-sre/security-and-release.json)
 separate the baseline, implementation and executed acceptance.
 
-Executed current patch validation: **588 full-suite tests passed**, plus 45 focused
+Executed current local validation: **610 full-suite tests passed**, including 22
+new alert-transition predicate/transport tests, plus 45 focused
 worker/tool/metrics checks and 43 package/render/worker checks for the image startup
 change. All 33 required evaluation cases and the exact-commit gate passed on
 `ac306ee52ef1b2bd6281269063254da4c5c920c5`. Actual MCP cancellation
@@ -1362,3 +1363,23 @@ from500m to1core; its50mrequest/512Milimit stay fixed. Five fresh read workers s
 perform live UID checks and remain individually killable.43package/render/worker
 checks and all applicable static platform checks passed. Live completion within
 the original budget remains subject to the next exact-commit CI result.
+
+
+The live-alert acceptance review found that prior full workflows verified healthy
+rule evaluation and recovered the synthetic incident before the deployed two-minute
+rollout alert necessarily fired. Those workflows passed their implemented checks;
+they did not prove live alert firing/resolution. The host-only
+`wait-incident-alert.py --state firing|resolved` stage now waits for the exact
+unchanged alert, verifies owned cluster/workload identity and fresh source telemetry,
+then requires a positive healthy rollout and no active matching instance after the
+explicit operator recovery. Missing/stale data and expired waits fail. Finite
+failure reasons and both transition reports are retained in existing artifacts.
+
+Local full suite: 610 passed, 5 upstream warnings, 93.06 seconds. Independent
+review reran all 22 focused tests and found no blocker. Black/Ruff/mypy, YAML and
+actionlint passed. The helper uses trusted existing Prometheus; requests' network
+timeout is an inactivity timeout, and response size is checked after buffering,
+not an adversarial absolute HTTP/memory bound. Actual transition acceptance belongs
+to the exact pushed workflow and its alert-firing/alert-resolved evidence; fixture
+checks and earlier workflows are not substituted. No model calls, notifications,
+new monitoring stack or permissions were added. Runtime 2.0.3 assets remain frozen.

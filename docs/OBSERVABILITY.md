@@ -241,3 +241,22 @@ Cancellation propagates without producing a passing report. Stored reports must
 come from the existing disclosure-enforced loop. A callback failure retains the
 cooldown claim to avoid an immediate retry storm. Local state is not durable
 multi-host deduplication or an authenticated notification/approval service.
+
+
+## Live rollout alert transition acceptance
+
+The full integration workflow uses the owned synthetic `incident-demo` deployment
+to check the deployed `DeploymentRolloutStalled` alert separately from promtool's
+offline fixtures. After breaking and collecting the rollout, it invokes
+`uv run python scripts/wait-incident-alert.py --state firing`; the two-minute rule
+is unchanged. Only after observing firing does the human-authorized operator
+recovery run. `--state resolved` requires fresh healthy rollout source telemetry
+and no remaining pending/firing instance for that workload before cleanup.
+
+The helper targets only the owned named kind cluster and controlled incident,
+forwards the existing Prometheus to loopback, and retains bounded finite evidence
+under `.local/evidence/incidents/alert-{firing,resolved}.json`. Missing telemetry,
+wrong scope, unhealthy/missing rules, stale samples or an expired wait are failures.
+This checks Prometheus alert state; no external notification delivery is performed.
+An implementation or fixture test alone is not a live transition result; consult
+the exact workflow outcome and retained transition evidence.
