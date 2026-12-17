@@ -298,6 +298,10 @@ def release_payload(destination: str, payload: dict, *, role: str = "operations"
     _checked(payload)
     if destination not in {"judge", "memory", "trace"}:
         raise PolicyError("policy_destination_invalid")
+    if destination == "trace":
+        # Tool argument exports are projections, not judge tasks. No synthetic
+        # intent may be mistaken for an argument supplied to the real tool.
+        return _project(payload)
     if destination == "memory":
         return {
             "advice_codes": [

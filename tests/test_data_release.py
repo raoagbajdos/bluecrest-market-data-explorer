@@ -169,3 +169,15 @@ def test_numeric_date_and_prose_shaped_pod_names_are_not_metadata():
     )
     assert "password" not in json.dumps(safe)
     assert "12345678901234567890" not in json.dumps(safe)
+
+
+def test_trace_export_keeps_exact_approved_arguments_without_judge_intent():
+    assert release_payload(
+        "trace",
+        {
+            "symbol": "CREST_A",
+            "question": "private order sk-plantedsecret123",
+            "labels": {"customer": "private"},
+        },
+    ) == {"symbol": "CREST_A", "labels": {}}
+    assert release_payload("trace", {"symbol": "CREST_A"}) == {"symbol": "CREST_A"}
