@@ -54,7 +54,7 @@ Use REPORT.md for commands and observed results. Framework tests, protocol tests
 
 **What would I improve in another week?**
 
-First unblock local runtime verification and run failure/RBAC exercises, then live-model quality evaluation with approved credentials. Browser Plotly interaction coverage already exists. Add production auth and operational controls only against concrete requirements.
+Preserve the verified baseline, complete new worker acceptance on a supported runtime, and calibrate optional live-model evaluation only with approved credentials. Browser Plotly interaction coverage already exists. Add production auth and operational controls only against concrete requirements.
 
 **Why a separate gateway rather than Kubernetes credentials in Streamlit?**
 
@@ -150,43 +150,82 @@ results, SDK/MCP/browser evidence, diagram renders and environment blockers. No 
 model quality, paid-token costs, remote CI success or live Kubernetes recovery is
 inferred from source code, fixtures or a successful development patch.
 
-## Proposed lifecycle features: truthful explanation before implementation
+## Implemented lifecycle, with explicit evidence limits
 
-The following answers describe the next design. Switch to past tense only after
-the corresponding implementation and evidence exist.
+**What prevents confidential data reaching a model?** The local release policy
+projects allowed structured observations before SDK requests, judge inputs, memory
+context and trace exports. It is not a prompt asking the provider to be careful.
+Unknown prose/labels are withheld. Authorization still happens independently at
+the runtime dispatcher and gateway; disclosure and permission checks solve different
+problems. The demo policy needs enterprise data-owner review before real logs.
 
-**Why add LLM-as-judge?** “I would use a judge to assess whether an investigation
-selected relevant evidence and explained uncertainty clearly. Python checks would
-still decide whether values, scope and evidence are valid. A model's opinion cannot
-turn a forbidden tool call or an incorrect number into a pass.”
+**Worked example: what is stored and sent?** A synthetic source envelope contains
+`ready=0`, a memory series with value `32 MiB`, a customer-message field and a planted
+credential. Step1 validates the original evidence reference. Step2 keeps approved
+readiness/metric fields and drops customer prose, credentials and unknown labels.
+Step3 retains the old reference as `source_evidence_id` and hashes the transformed
+bytes into a new `evidence_id`. The SDK receives finite task intent and this safe
+projection. Tests captured the actual request. A raw secret cannot survive merely
+because it was shorter than a log-size limit.
 
-**Does memory mean the model learns new weights?** “No. The proposed memory stores
-reviewed operational lessons that the agent can retrieve as context. For example,
-a previous failed rollout could suggest checking the latest ReplicaSet, but the
-agent must inspect current evidence before diagnosing today's incident.”
+**What is an agent release?** It binds reviewed prompt, MCP schema, result schema,
+provider/model/output policy, budgets, memory/data policies and implementation
+fingerprints. Tampering fails before dependent work. Assets live inside the Python
+package; installed-wheel checks ran outside the repository without Git. A separate
+build record binds release content to a source commit after that commit exists.
+Missing image identity remains unknown until actually observed. A configuration
+fingerprint does not promise deterministic model output.
 
-**What is hill climbing here?** “It is a bounded offline experiment. I start with a
-versioned strategy, test a small set of permitted variations against development
-cases, then evaluate the selected candidate against a holdout. I preserve hard
-safety checks and require a person to promote a release. That gives us evidence
-for improvement without letting the agent rewrite production controls.”
+**Does memory train model weights?** No. Approved, scoped and unexpired lessons
+provide advisory check codes. A lesson saying to inspect rollout generation cannot
+establish today's health. In a real MCP controlled test, the lesson was retrieved,
+but the current gateway's zero-ready observation still produced the unhealthy
+fact. Snapshot IDs and retrieved record IDs are separate provenance. A different
+store did not inherit that lesson. Local reviewer strings are not enterprise login.
 
-**Why a Kubernetes Job first?** “An investigation has a start, a deadline and an
-output. A Job can run that bounded task independently of the dashboard. I would
-reuse the existing operations loop and gateway, without giving the Job Kubernetes
-credentials. A continuously running alert consumer would need additional queue,
-deduplication and overload controls.”
+**What does the judge prove?** Its typed ordinary-SDK adapter and deterministic
+prechecks are implemented and tested with controlled transports. Paid model grading
+and human calibration remain unexecuted. The judge has no tools or promotion rights.
+A fluent answer scoring highly cannot override a failed permission, arithmetic,
+reference or budget check. Synthetic calibration labels are unreviewed; mocked
+matches must not be presented as human agreement.
 
-**Why not use Lens MCP for all agent access?** “Lens is useful for the operator,
-but its MCP can see the clusters the desktop knows about. The application already
-has a narrower operations gateway. I would keep that controlled boundary and use
-Lens separately for visual inspection, with an explicitly selected demo context.”
+**What is hill climbing here?** The implemented finite search freezes policies,
+budgets, incumbent, rubric, memory and case partitions. Development cases choose a
+challenger before a one-use holdout opens. The default CLI requires `--simulate`:
+its outcome is simulated, not evidence of improved live-agent performance. A human
+promotion record does not rewrite a running release or grant new permissions.
 
-**What would change for BlueCrest?** “I would first confirm the actual network,
-identity and data policies. Given the reported single live cluster, I would start
-with read-only shadow investigations. Sensitive logs would be minimised locally,
-not simply truncated. Any later remediation would use an independently authorised
-change path with rollback, audit evidence and a kill switch.”
+**Why a Kubernetes Job?** The implemented opt-in worker has a start, deadline and
+terminal report, and reuses the operations loop/MCP/gateway. It has no API token,
+operator kubeconfig or remediation privilege. Its policy allows gateway/DNS only;
+gateway ingress explicitly admits it. A separate token-free positive-control probe
+must establish destination availability before worker timeouts count as denial.
+Rendered configuration is verified separately from actual Job/CNI acceptance, which
+remains blocked on this Mac. Read the latest REPORT for remote execution outcomes.
 
-See [the implementation prompt](AGENT_LIFECYCLE_REQUEST.md),
-[the enterprise roadmap](PRODUCTION_ROADMAP.md) and [Lens guidance](LENS.md).
+**Why not Lens for application access?** Lens remains optional operator desktop
+software, not an embedded widget or runtime dependency. The dedicated kind
+kubeconfig is an administrator credential, not read-only isolation. Reuse the
+existing Prometheus stack and the documented service. No Lens GUI session or Lens
+MCP registration is claimed from source tests.
+
+**What changes for BlueCrest?** First confirm the reported hybrid environment,
+data classifications, desk entitlements and actual identity/network boundaries.
+The enterprise roadmap remains proposed. Start with an approved read-only shadow
+use case; authenticated review, retention, private model routing, audit and rollback
+need operational proof. A custom Job is not Microsoft's Azure SRE Agent, and an AKS
+profile does not establish a Foundry integration.
+
+Useful local inspection (no model spend):
+
+```sh
+uv run python -m market_explorer.agent_release inspect --role operations
+uv run python -m market_explorer.optimization --simulate
+```
+
+The simulation's holdout ledger is intentionally one-use; deleting it to tune again
+would be a new operator decision, not untouched holdout evidence. Exact executed
+commands/counts remain in [REPORT](../REPORT.md); see also [JUDGE](JUDGE.md),
+[OPTIMIZATION](OPTIMIZATION.md), [the enterprise roadmap](PRODUCTION_ROADMAP.md)
+and [Lens guidance](LENS.md).

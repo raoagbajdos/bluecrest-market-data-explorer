@@ -7,8 +7,8 @@ strict normalized ScriptedSteps test those same loops without another orchestrat
 
 Trusted process settings select `OPENAI_MODEL` (default gpt-4.1-mini),
 `OPENAI_API_KEY` and optional SDK `OPENAI_BASE_URL`. This is direct OpenAI-compatible
-configuration, not automatic Azure OpenAI deployment discovery. No model argument
-can choose endpoint/credentials. Azure AKS deployment is separate from model hosting.
+configuration, not automatic Azure OpenAI deployment discovery. Overrides must satisfy the selected reviewed release; actual client endpoints
+are checked too. No model argument can choose endpoint/credentials. Azure AKS deployment is separate from model hosting.
 Absent credentials fail SDK construction; blank/oversized model IDs fail before
 client construction. Both runtime modes default to labelled scripted decisions.
 
@@ -61,18 +61,36 @@ BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation \
 No new model resource, live API request, model quality score or billed cost is
 claimed. The fixed fixture's successful run would cover that case only.
 
-## Proposed judge and enterprise adapters
+## Implemented lifecycle boundary and separate judge adapter
 
-No new SDK calls were implemented or executed by the lifecycle documentation update.
-The [implementation brief](AGENT_LIFECYCLE_REQUEST.md) asks for a separate typed
-judge adapter using the existing pinned SDK, common timeouts and usage accounting.
-`SDKProvider.propose()` currently parses tool proposals/final decisions; judge grades
-need their own validated return contract. Controlled transport tests must exercise
-the real client, not replace the entire SDK with an unrelated fake.
+Runtime providers now execute their reviewed packaged prompt, validate actual SDK
+endpoint/model/output limits, and project observed material through the shared
+structured disclosure policy before `chat.completions.create`. A policy failure
+prevents dispatch. Requested model settings and safe provider-resolved identities
+are recorded separately; unknown resolved identity remains unavailable.
 
-Do not switch to the Agents SDK merely to implement memory, grading or a headless
-entry point. Keep scripted transport tests separate from live model results and
-calibration. No endpoint selection, cloud deployment, or SDK import establishes an
-authenticated Foundry integration. Any enterprise provider/identity adapter must
-have its own explicit configuration and verification in the
-[production roadmap](PRODUCTION_ROADMAP.md).
+`tests/test_lifecycle_runtime.py` captured actual OpenAIProvider and LiveProvider
+requests with MockTransport: planted credentials, private question/prose and
+confidential numeric labels were absent while safe calculations and operational
+metrics remained. It also exercised real operations MCP with a controlled HTTP
+gateway, approved read-only memory and current unhealthy facts. Five focused tests
+passed in 13.33s at commit `fbd6fa2`; this is controlled boundary evidence, not a
+paid model result or current cluster observation.
+
+A separate `judge.py` adapter returns typed grades rather than forcing grades into
+`SDKProvider.propose`'s Proposal/Final contract. It uses the same ordinary pinned
+SDK and shared usage utility, a reviewed judge release and rubric, minimal released
+evidence, disabled retry multiplication and bounded cleanup. See [JUDGE](JUDGE.md).
+Its real SDK controlled-transport tests remain distinct from actual paid grading;
+no paid judge or human calibration agreement was measured.
+
+Market, operations and judge resources are packaged under
+`src/market_explorer/resources`. Loader tests exercised an installed wheel outside
+the source tree without Git. This does not establish image resource loading until
+the image/cluster check is actually executed. Build records bind an existing source
+commit to immutable release digests; absent image digest stays null rather than a
+guessed value. Current execution evidence and blockers are in REPORT.md.
+
+No authenticated Foundry, Azure OpenAI or Azure SRE Agent integration follows from
+an SDK import, an AKS chart or the custom worker. Those enterprise options remain
+separate proposals in [PRODUCTION_ROADMAP](PRODUCTION_ROADMAP.md).

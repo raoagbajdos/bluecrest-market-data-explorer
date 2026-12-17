@@ -7,6 +7,24 @@ nor claims a deployed enterprise agent. The current implementation and evidence
 remain in [ARCHITECTURE.md](ARCHITECTURE.md), [REPORT.md](../REPORT.md),
 [EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md) and [AZURE.md](AZURE.md).
 
+## Current local demonstration bridge
+
+The lifecycle request has now produced local code for structured disclosure,
+packaged reviewed releases, scoped lesson review/retrieval, an optional judge
+adapter, bounded simulated strategy comparison and an opt-in investigation Job.
+See [the evaluation strategy](EVALUATION_STRATEGY.md), [data policy](DATA_RELEASE.md),
+[memory](AGENT_MEMORY.md), [judge](JUDGE.md), [optimisation](OPTIMIZATION.md) and
+[worker](INVESTIGATION_JOB.md). Installed-wheel and controlled SDK/MCP checks are
+recorded in REPORT; image/CNI/worker execution needs separate actual acceptance.
+
+These demonstration mechanisms do **not** close the enterprise TODOs below.
+The finite local reviewer names are not authenticated company identities; a local
+holdout ledger is not a durable enterprise approval system; synthetic structured
+fields do not classify trading information. No private model route, real-data
+pilot, tenant entitlement, paid grading or production deployment is established.
+Product-availability entries below remain dated research snapshots, not newly
+verified claims. Refresh official sources and tenant evidence before a decision.
+
 ## Context and decisions still required
 
 The candidate reports a team growing from three engineers to five, a future
@@ -27,7 +45,7 @@ never be mistaken for real trading data, desk entitlements or enterprise identit
 
 The first investigator deployment should be a **bounded Kubernetes Job**, calling
 the existing application-owned `ops_agent` through the approved operations
-gateway. It is a proposal, not a current deployment or Azure SRE Agent instance.
+gateway. The local Job implementation exists, but a verified enterprise deployment and an Azure SRE Agent instance do not follow from it.
 An event-driven long-running service is a later decision after workload and
 operating evidence justify it.
 
@@ -58,8 +76,9 @@ evidence checks → proposed response → independently authorized change.
 sensitive trading information. When the current NetworkPolicy is enforced, it
 permits no hosted-model egress. Adding a Job or a model URL solves neither
 problem. Authentication must establish scope from a verified identity rather than
-a UI selection; the demo bearer token does not do that. The proposed sanitization,
-model connection and change executor above require implementation and verification.
+a UI selection; the demo bearer token does not do that. Local structured disclosure is implemented for the synthetic demo. Enterprise
+classification, approved model connection and a separate change executor still
+require owner review, implementation where absent and actual verification.
 
 ## Delivery gates and accountable owners
 

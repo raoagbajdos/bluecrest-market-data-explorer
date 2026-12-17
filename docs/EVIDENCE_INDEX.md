@@ -86,22 +86,28 @@ separate from the application's Service selector; gateway checking executes a
 fixed bounded program inside the existing app Pod without exporting its token.
 
 
-## Lifecycle extension design evidence
+## Governed lifecycle implementation evidence
 
-The lifecycle documentation update is a repository audit and implementation plan.
-Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and
-[enterprise roadmap](PRODUCTION_ROADMAP.md) do not establish runtime capabilities.
+The reviewed [request](AGENT_LIFECYCLE_REQUEST.md) describes acceptance criteria;
+implementation status comes from source and executed tests, not that document.
+Existing final-integration snapshots above remain historical to their recorded SHA.
+Current lifecycle commands/results and evaluated release identities are in REPORT.
 
-| Proposed claim | Evidence required before advertising it |
-| --- | --- |
-| Immutable agent releases | Executed manifest/hash/configuration mismatch tests; packaged image resolves the same release without a Git worktree. |
-| Scoped approved memory | Pending/expired/cross-scope/injection/deletion tests; fixed evaluation snapshot; no historical fact promoted to current evidence. |
-| Useful LLM judging | Real typed adapter checks plus separately recorded model grading and human calibration; no deterministic gate overridden. |
-| Improved candidate strategy | Comparable baseline/challenger runs, untouched final holdout, budgets and human promotion record; no broad claim from toy fixtures. |
-| Independent in-cluster investigator | Actual named-kind Job, exit state, gateway evidence, identity/traffic denial tests and cleaned-up resources. |
-| Lens integration | Actual desktop connection and relevant views/metrics inspected under the documented credential; kubectl alone is insufficient. |
-| Confidential hybrid deployment | Approved local disclosure policy, effective identity/egress controls and a verified enterprise pilot; synthetic logs cannot prove this. |
+| Claim | Implementation and executable checks | Honest boundary |
+| --- | --- | --- |
+| Disclosure happens before dispatch | data_release.py; test_data_release.py and actual SDK wire cases in test_lifecycle_runtime.py | Structured allowlist for synthetic domains, not enterprise data classification or a regex-only privacy promise |
+| Releases bind runtime configuration | agent_release.py; test_agent_release.py loader/tampering/package checks | Installed wheel outside source tree was exercised; image resource acceptance requires actual container execution |
+| Memory is advisory | agent_memory.py; test_agent_memory.py and real MCP/runtime memory case | Approved in-scope lessons never replace current facts; local reviewer workflow is not enterprise identity |
+| Current reports require current contracts | evaluation_models.py/evaluation.py/evaluation_gate.py/quality.py | v1 remains readable history; only compatible v2 provenance can pass the current gate |
+| Judge cannot rescue hard failures | judge.py; test_judge.py actual controlled SDK requests and semantic candidate checks | Paid grading and human calibration unexecuted; synthetic labels do not establish agreement |
+| Holdout and safety are frozen | optimization.py; test_optimization.py counter, leakage, mutation and regression cases | CLI outcomes explicitly simulated; no live performance gain or automatic promotion |
+| Worker has no API identity | investigation_job.py, chart, run-investigation-job.py; test_investigation_job.py | Rendering/controlled rejection are not running Job/CNI proof; supported-runtime acceptance recorded separately |
+| Reviewer desktop stays separate | LENS.md | Lens GUI/metrics inspection unexecuted; operator kubeconfig is privileged |
+| Enterprise pilot remains proposed | PRODUCTION_ROADMAP.md | No company infrastructure inventory, production deployment or tenant entitlement is inferred |
 
-Historical results retain their original commit. The required evidence is not
-substituted by adding a document, an unchecked TODO, a model-generated score or a
-configured workflow.
+Module names refer to `src/market_explorer`; tests live under `tests`. Five runtime
+SDK/MCP boundary cases passed in13.33s at `fbd6fa2`: planted prose/token/numeric-label
+absence on the wire, useful structured evidence retained, pre-dispatch policy
+rejection, current facts separated from read-only memory, and wrong-role rejection
+before dependent work. Those controlled results are not a live model/cluster score.
+Historical reports must not be relabelled to make later changes look verified.
