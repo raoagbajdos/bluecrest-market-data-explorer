@@ -1,6 +1,7 @@
 name: Checks
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+concurrency: {group: 'checks-${{ github.ref }}', cancel-in-progress: true}
 jobs:
   python-browser:
     runs-on: ubuntu-latest
@@ -28,6 +29,23 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with: {name: browser-evidence, path: .local/evidence, include-hidden-files: true}
+  yaml-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with: {version: '0.13.13'}
+      - run: uv sync --locked
+      - run: uv run yamllint --strict .yamllint .github infra
+      - name: Pinned workflow-aware validation
+        run: |
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz' | sha256sum -c -
+          tar xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint -shellcheck= -pyflakes=
   manifests-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -42,11 +60,9 @@ jobs:
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
           sudo install kubeconform /usr/local/bin/kubeconform
       - run: |
-          helm lint infra/helm/market-explorer
-          helm template market-explorer infra/helm/market-explorer -n bluecrest --set gateway.enabled=true --set monitoring.enabled=true --set networkPolicy.enabled=true --api-versions monitoring.coreos.com/v1/ServiceMonitor > /tmp/application.yaml
+          bash scripts/validate-platform.sh
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm template bluecrest-monitoring prometheus-community/kube-prometheus-stack --version "$(cat infra/monitoring/chart-version)" -n monitoring -f infra/monitoring/values.yaml > /tmp/monitoring.yaml
-          kubeconform -strict -summary -kubernetes-version 1.35.0 -ignore-missing-schemas /tmp/application.yaml
           python3 infra/monitoring/verify-static.py
           promtool check rules infra/monitoring/alerts.json
           promtool test rules infra/monitoring/rules.test.yaml
@@ -113,7 +129,7 @@ jobs:
           if-no-files-found: error
   required-results:
     if: always()
-    needs: [python-browser, manifests-rules, sdk-mcp, evaluation-contracts]
+    needs: [python-browser, yaml-workflows, manifests-rules, sdk-mcp, evaluation-contracts]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

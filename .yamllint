@@ -1,0 +1,12 @@
+extends: default
+ignore: |
+  infra/helm/market-explorer/templates/
+rules:
+  document-start: disable
+  # Shell commands, immutable action SHAs and compact mappings remain readable
+  # on one line. Syntax, duplicate keys, indentation and whitespace still fail.
+  line-length: disable
+  truthy:
+    check-keys: false  # GitHub Actions uses the unquoted key `on`.
+  comments:
+    min-spaces-from-content: 1

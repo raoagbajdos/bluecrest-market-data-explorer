@@ -1,5 +1,9 @@
 import pytest
 
+from market_explorer.ops_agent import findings
+from market_explorer.ops_service import envelope
+from market_explorer.result_models import validate_incident_output
+
 
 def test_execution_identity_uses_trusted_build_sha_without_git(monkeypatch):
     from market_explorer import execution
@@ -13,10 +17,6 @@ def test_execution_identity_uses_trusted_build_sha_without_git(monkeypatch):
     )
     assert commit_identity() == "a" * 40
 
-
-from market_explorer.ops_agent import findings
-from market_explorer.ops_service import envelope
-from market_explorer.result_models import validate_incident_output
 
 CONTEXT = {"start": "2026-01-01T00:00:00+00:00", "end": "2026-01-01T00:15:00+00:00"}
 

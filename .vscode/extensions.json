@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "EditorConfig.EditorConfig",
+    "redhat.vscode-yaml",
+    "tim-koehler.helm-intellisense"
+  ]
+}
