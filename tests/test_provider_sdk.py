@@ -84,3 +84,47 @@ async def test_normalized_steps_are_consumed_by_production_loop():
     )
     with pytest.raises(AssertionError):
         await provider.propose("", {}, [])
+
+
+@pytest.mark.asyncio
+async def test_real_sdk_error_has_no_hidden_retry_and_usage_becomes_partial():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        if len(requests) > 1:
+            return httpx.Response(
+                500, json={"error": {"message": "test source failed", "type": "server_error"}}
+            )
+        return httpx.Response(
+            200,
+            json={
+                "id": "test",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "test-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": '{"final":true}'},
+                    }
+                ],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+            },
+        )
+
+    client = AsyncOpenAI(
+        api_key="test-only", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    provider = OpenAIProvider(client)
+    try:
+        assert await provider.propose("test", {}, []) == {"final": True}
+        from openai import InternalServerError
+
+        with pytest.raises(InternalServerError):
+            await provider.propose("test", {}, [])
+        assert len(requests) == 2
+        assert provider.usage["state"] == "partial" and provider.usage["cost"] is None
+    finally:
+        await provider.client.close()
