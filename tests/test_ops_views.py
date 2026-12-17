@@ -168,14 +168,22 @@ def test_saved_incident_cannot_follow_changed_cluster_configuration(monkeypatch)
 
 
 @pytest.mark.parametrize(
-    "stamp,warning",
+    "offset_minutes,warning",
     [
-        ((datetime.now(UTC) - timedelta(minutes=3)).isoformat(), "Historical saved report"),
-        ((datetime.now(UTC) + timedelta(minutes=1)).isoformat(), "future-dated"),
-        ("PRIVATE_UNPARSEABLE_TIMESTAMP", "freshness is unavailable"),
+        (-3, "Historical saved report"),
+        (1, "future-dated"),
+        (None, "freshness is unavailable"),
     ],
+    ids=["historical", "future", "invalid"],
 )
-def test_saved_assessment_freshness_never_implies_current_health(stamp, warning):
+def test_saved_assessment_freshness_never_implies_current_health(offset_minutes, warning):
+    # Collection may precede this test by minutes in the full suite. Construct
+    # relative times at invocation so the future case still tests a future report.
+    stamp = (
+        (datetime.now(UTC) + timedelta(minutes=offset_minutes)).isoformat()
+        if offset_minutes is not None
+        else "PRIVATE_UNPARSEABLE_TIMESTAMP"
+    )
     app = assessment_app(
         {
             "assessment_at": stamp,
