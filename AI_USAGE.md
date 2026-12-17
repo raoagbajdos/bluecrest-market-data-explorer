@@ -299,3 +299,19 @@ evidence; their status must be read from the corresponding commit checks.
 Earlier runtime test counts remain historical; this session's documentation checks
 are recorded separately in REPORT.md. No exact coding-assistant model identifier
 or subscription entitlement is inferred.
+
+
+## Governed lifecycle implementation
+
+The user requested implementation of the complete reviewed lifecycle specification,
+preserving concurrent work and the newer executable baseline. Coordinator inspected
+cleanmain, fetched the documentation branch, read all three documents and repository
+instructions/skills, and created an isolated worktree. A merge-resolution mistake
+was corrected openly in a follow-up commit; history was not rewritten. Ownership
+was agreed for data policy/memory, judge/optimisation, worker/Helm, and coordinator
+release/runtime/evaluation/UI/packaging integration. Independent reviews found and
+assigned fixes for hex identifier/numeric-label disclosure, repeated projection IDs,
+false network denials, insufficient worker report binding, actual SDK endpoints,
+resolved-model metadata, holdout reuse and invalid-grade usage loss. Tests and
+results are recorded separately; planned or controlled capabilities are not live
+model or infrastructure evidence. No external company system or paid model was used.

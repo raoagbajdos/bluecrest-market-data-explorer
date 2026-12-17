@@ -1,0 +1,25 @@
+{
+  "milestone": "existing acceptance baseline",
+  "baseline_executable_source": "4df764a1da5fc18f40e737d491f925b94604c153",
+  "execution_context": "Isolated lifecycle worktree before production-path integration; independent module additions were in progress. Not a clean acceptance of future features.",
+  "commands": [
+    {
+      "command": "make doctor PROFILE=full",
+      "outcome": "blocked",
+      "exit_code": 2,
+      "artifact": "baseline-doctor.json",
+      "reason": "Podman shim without supported Docker Engine daemon; no cluster created."
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/test_analytics.py tests/test_mcp.py tests/test_provider_sdk.py -q --junitxml=.local/lifecycle-baseline/focused.xml",
+      "outcome": "passed",
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 55.71
+    }
+  ],
+  "historical_evidence": "Full app/monitoring/incident CI atbf4616c and required CI4df764a remain historical, not acceptance of the lifecycle changes.",
+  "paid_model_calls": false,
+  "cloud_provisioning": false
+}

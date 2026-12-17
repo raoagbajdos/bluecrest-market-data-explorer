@@ -1,5 +1,27 @@
 # Implementation and verification report
 
+## Governed lifecycle implementation — work in progress
+
+The current implementation request is `docs/AGENT_LIFECYCLE_REQUEST.md` from draft
+PR1. Work is isolated under `.local/worktrees/agent-lifecycle` on the existing
+feature branch; the original main worktree remains untouched. The reviewed design
+was merged with the newer verified implementation rather than replacing it. Four
+document conflicts were resolved preserving both versions. A transient local merge
+resolution mistake was corrected in a follow-up commit without rewriting history.
+
+Milestone1 executed `make doctor PROFILE=full`: **blocked**, exit2, unsupported
+Podman shim/no supported Docker Engine daemon. No cluster was created or adopted.
+The existing analytics, real MCP and SDK controlled-transport selection passed
+**36 tests in55.71s**, zero failures/skips, before production-path integration.
+[Baseline metadata](docs/evidence/agent-lifecycle/baseline.json) preserves scope;
+previous full-profile CI successes below remain historical.
+
+Implementation and independent review are proceeding offline. No paid model call,
+cloud provisioning, Lens session or current worker/CNI acceptance is inferred.
+Subsequent milestone outcomes will replace this work-in-progress status only after
+actual checks. Existing missing/failing required results remain failures.
+
+
 ## Final integration pass — 2026-12-17
 
 The executable implementation was verified at `bf4616c`. Work began on clean
@@ -847,4 +869,3 @@ these proposed features.
 
 Primary documentation was checked on 17 December 2026. Product status remains a
 dated reference, not proof of tenant entitlement or a working integration.
-
