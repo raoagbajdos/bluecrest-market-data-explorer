@@ -32,6 +32,7 @@ STATUSES = {
     "unauthorized",
     "bad_request",
     "unavailable",
+    "source_unavailable",
 }
 
 

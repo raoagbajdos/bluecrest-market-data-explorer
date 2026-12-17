@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from market_explorer.metrics import record_gateway
 from market_explorer.ops_service import OPERATIONS, Operations, envelope
 
 WORKER_SECONDS = 8
@@ -27,6 +28,29 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.middleware("http")
+async def instrument_operation(request: Request, call_next):
+    """Count each actual operation response, including rejected authentication/body."""
+    if not request.url.path.startswith("/v1/"):
+        return await call_next(request)
+    started = time.monotonic()
+    status = "error"
+    try:
+        response = await call_next(request)
+        status = (
+            "success"
+            if response.status_code < 300
+            else "unauthorized"
+            if response.status_code == 401
+            else "rejected"
+            if response.status_code < 500
+            else "unavailable"
+        )
+        return response
+    finally:
+        record_gateway(request.url.path.split("/")[-1], status, time.monotonic() - started)
 
 
 def service_worker(connection, operation, arguments):
@@ -107,12 +131,14 @@ async def operation_call(operation: str, request: Request):
     ):
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
     raw = bytearray()
-    async for chunk in request.stream():
-        raw.extend(chunk)
-        if len(raw) > 8192:
-            return JSONResponse({"error": "Request too large"}, status_code=413)
-    started = time.monotonic()
-    status = "success"
+    try:
+        async with asyncio.timeout(2):
+            async for chunk in request.stream():
+                raw.extend(chunk)
+                if len(raw) > 8192:
+                    return JSONResponse({"error": "Request too large"}, status_code=413)
+    except TimeoutError:
+        return JSONResponse({"error": "Request body deadline exceeded"}, status_code=408)
     acquired = False
     try:
         arguments = json.loads(raw or b"{}")
@@ -124,21 +150,12 @@ async def operation_call(operation: str, request: Request):
         from starlette.concurrency import run_in_threadpool
 
         result = await run_in_threadpool(isolated_call, operation, arguments)
-        status = (
-            "success"
-            if result["code"] == 200
-            else "rejected"
-            if result["code"] == 400
-            else "unavailable"
-        )
         return JSONResponse(result["body"], status_code=result["code"])
     except (ValueError, TypeError):
-        status = "rejected"
         return JSONResponse(
             envelope(state="unavailable", error="Invalid operation arguments"), status_code=400
         )
     except TimeoutError:
-        status = "unavailable"
         return JSONResponse(
             envelope(state="unavailable", error="Operations gateway busy; retry manually"),
             status_code=503,
@@ -146,6 +163,3 @@ async def operation_call(operation: str, request: Request):
     finally:
         if acquired:
             SLOTS.release()
-        from market_explorer.metrics import record_gateway
-
-        record_gateway(operation, status, time.monotonic() - started)

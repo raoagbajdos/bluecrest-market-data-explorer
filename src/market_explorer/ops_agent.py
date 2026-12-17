@@ -181,7 +181,7 @@ async def investigate(question, workload_id="market-explorer", provider=None):
     evidence: list[dict] = []
     trace = []
     reason = "tool_budget"
-    with agent_run("live" if isinstance(provider, LiveProvider) else "scripted") as outcome:
+    with agent_run("ops_live" if isinstance(provider, LiveProvider) else "ops_scripted") as outcome:
         try:
             async with asyncio.timeout(30):
                 env = {
@@ -229,7 +229,7 @@ async def investigate(question, workload_id="market-explorer", provider=None):
                         except Exception:
                             record_tool(name, "error")
                             raise
-                        record_tool(name, "success")
+                        record_tool(name, "error" if data["state"] == "unavailable" else "success")
                         if name == "get_deployment_details" and isinstance(data.get("data"), dict):
                             context["pods"] = data["data"].get("pods", [])
                         if name == "get_metric_series":
