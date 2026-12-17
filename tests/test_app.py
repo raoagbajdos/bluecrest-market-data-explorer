@@ -174,3 +174,20 @@ def test_numeric_overflow_is_visible_without_crashing_ui(monkeypatch, tmp_path):
     assert any("finite numeric range" in item.value for item in app.warning)
     assert not app.get("plotly_chart")
     assert not app.metric
+
+
+def test_workload_banner_does_not_claim_monitoring_health(monkeypatch):
+    def call(operation, arguments=None):
+        return {
+            "state": "connected" if operation == "get_workload_health" else "unavailable",
+            "data": None,
+        }
+
+    monkeypatch.setattr("market_explorer.ops_views.call", call)
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    assert not app.exception
+    assert any("Workload API: connected" in item.value for item in app.caption)
+    assert not any("Monitoring: connected" in item.value for item in app.caption)
+    app.sidebar.radio[0].set_value("Performance").run(timeout=30)
+    assert not app.exception
+    assert any("Unavailable" in item.value for item in app.info)

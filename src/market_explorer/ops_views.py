@@ -45,10 +45,11 @@ def global_context():
         "Market source: synthetic CSV"
     )
     result = call("get_workload_health")
+    # This call establishes Kubernetes API availability, not Prometheus health.
     st.caption(
-        f"Monitoring: {result.get('state', 'unavailable')} · "
-        f"Source: {result.get('source', 'Live local infrastructure')} · "
-        f"Last observation: {result.get('observed_at') or 'Unavailable'}"
+        f"Workload API: {result.get('state', 'unavailable')} · "
+        "Source: configured operations gateway · "
+        f"API fetch: {result.get('fetched_at') or 'Unavailable'}"
     )
     st.caption(
         "Market agent: "

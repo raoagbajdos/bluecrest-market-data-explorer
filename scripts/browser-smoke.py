@@ -16,6 +16,11 @@ def main():
     parser.add_argument("--browser-executable", help="Use an installed Chromium/Chrome executable")
     parser.add_argument("--screenshots", help="Directory for actual desktop and narrow captures")
     parser.add_argument(
+        "--metrics-only",
+        action="store_true",
+        help="Trigger a real chart/CSV load for scrape verification; no investigation or full UI claim",
+    )
+    parser.add_argument(
         "--expect-unavailable", action="store_true", help="Assert explicit monitoring outage states"
     )
     args = parser.parse_args()
@@ -68,6 +73,12 @@ def main():
                 page.screenshot(
                     path=str(Path(args.screenshots) / "markets-desktop.png"), full_page=True
                 )
+            if args.metrics_only:
+                assert not errors, errors
+                print(
+                    "PASS: targeted rendered charts and CSV load; no model investigation requested"
+                )
+                return
             stage = "market controls"
             expect(plots.first).to_contain_text("CREST_A 20-observation mean")
             # Selected chips must remain readable against the navy sidebar.
