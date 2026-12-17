@@ -518,3 +518,15 @@ core. No permission,8scall,30sloop, request-count or retry control was relaxed.
 43focused package/render/worker checks passed; the next CI run must prove live
 completion. Published agent2.0.3 source/resources remain unchanged by these image/
 chart changes; build commit and observed image identity record the deployment change.
+
+
+The exact ac306ee implementation passed full Linux Docker/kind acceptance. The
+five-read worker completed in 6.266 seconds under the unchanged 30-second budget;
+network allow/deny, cancellation, explicitly authorized synthetic incident recovery
+and owned cleanup passed. Downloaded the workflow artifact and checked its SHA-256
+against GitHub metadata before deriving the tracked final-core-acceptance record.
+All 588 Python tests and 33 required evaluation cases passed. The aggregate remains
+failed by the 15 retained Azure security findings. Scripted decisions are not paid
+model grading; no Azure resources, notifications or agent repairs were performed.
+Earlier failed workflows and their evidence remain intact. This final documentation
+commit changes no evaluated executable bytes or immutable agent release manifests.

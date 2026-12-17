@@ -1,0 +1,230 @@
+{
+  "evaluated_commit": "ac306ee52ef1b2bd6281269063254da4c5c920c5",
+  "full_workflow": {
+    "url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50147627552",
+    "conclusion": "success",
+    "cleanup": "owned cluster deleted; confirmed job log"
+  },
+  "checks_workflow": {
+    "url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50147627572",
+    "conclusion": "failure",
+    "reason": "15 retained Checkov findings in each dev/uat/prod profile; all non-IaC leaf jobs passed; required-results aggregate failed as intended"
+  },
+  "artifact": {
+    "id": 17161262245,
+    "sha256": "ef6e15f69596cfbb62ef877129d896e078538b4dc79918671fbbcef36f496136",
+    "download_digest_verified": true
+  },
+  "file_sha256": {
+    "investigation-job.json": "1438484d43031edc0df4f56f806a0a55a0d99cfd65eb537d001247cced7bb93e",
+    "image-release.json": "31566cb1d6f810e5649198ff76adabade7d4c1a0531a1738ec0d9d501354aaee",
+    "verification.json": "2417e56ebcfa03d8576facbaac8091f28184b867d5e21bf1cbf426f452797470",
+    "investigation-network.json": "82a97d92937645d1d37be5220937397f55659fb210f0c2f4b9a205a003cc9af7",
+    "investigation-cancellation.json": "1cbe0b72f4cc1f21a43c7aad44335b36959133c61ea3cdfebd06800a394a5dec",
+    "recovered.json": "b8c90494e6a966bad4d3b44a5b67c9b7a3820df275df11ad4fb5cb9b71146be1",
+    "monitoring-checks.json": "ad6a68bb1aba2504c3905b5e571bbe03fd534f7e403c0072abca78236ab1cac9"
+  },
+  "image": {
+    "passed": true,
+    "image": "bluecrest-market-explorer:demo-ac306ee52ef1",
+    "commit": "ac306ee52ef1b2bd6281269063254da4c5c920c5",
+    "releases": {
+      "market": {
+        "role": "market",
+        "release_id": "market-2.0.3",
+        "version": "2.0.3",
+        "release_digest": "a578e377f2f1f624675e7ea47a3da42b8f26fb884e77b83714d49b4c542ae38e",
+        "prompt_digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+        "tool_contract_digest": "9550f8b263a1f0914dd4d3c1ca79735abaaeb4d94a81a4f5dccd27a7c1bb4773",
+        "result_schema": "schemas/market-v3.json",
+        "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+        "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+        "requested_model": "gpt-4.1-mini",
+        "resolved_model": null,
+        "rubric_digest": null
+      },
+      "operations": {
+        "role": "operations",
+        "release_id": "operations-2.0.3",
+        "version": "2.0.3",
+        "release_digest": "8ac68cfb6d4de8ffdb4f6471a7bbb81e8785877e9f5a47ae1c85d664798a6886",
+        "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+        "tool_contract_digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+        "result_schema": "schemas/operations-v3.json",
+        "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+        "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+        "requested_model": "gpt-4.1-mini",
+        "resolved_model": null,
+        "rubric_digest": null
+      },
+      "judge": {
+        "role": "judge",
+        "release_id": "judge-2.0.3",
+        "version": "2.0.3",
+        "release_digest": "b40ce321ab7d973caf8e717d3b4bd09d2750c625bdcdf7ba56bc10bf662e72bd",
+        "prompt_digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+        "tool_contract_digest": "6599e27e3f86496583a44878964d35a0bfe33b083b7ed348de34eecabee467e3",
+        "result_schema": "schemas/judge-v3.json",
+        "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+        "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+        "requested_model": "gpt-4.1-mini",
+        "resolved_model": null,
+        "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892"
+      }
+    },
+    "image_id": "sha256:fb476acb553569f26db5ae870e49771a7d23fd97b5407bbc262360cf4c529e18",
+    "registry_digest": null,
+    "installed_package": true,
+    "nonroot": true
+  },
+  "worker": {
+    "status": "completed",
+    "duration_seconds": 6.266116,
+    "budget": {
+      "active": 0,
+      "model": 6,
+      "retries_configured": 0,
+      "retry": 0,
+      "tool": 5
+    },
+    "target": {
+      "cluster_ref": "48436194783854033e2446abec5f3d13bba56b55d422550b75cf4481e48c3803",
+      "environment": "kind-bluecrest-demo",
+      "namespace": "bluecrest",
+      "target_ref": "2b25d149a4b2b4a10f4e63a17edff0d03e81d70e99f097b92e3852a2d8f017dc",
+      "verified": true
+    },
+    "release": {
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+      "release_digest": "8ac68cfb6d4de8ffdb4f6471a7bbb81e8785877e9f5a47ae1c85d664798a6886",
+      "release_id": "operations-2.0.3",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "result_schema": "schemas/operations-v3.json",
+      "role": "operations",
+      "rubric_digest": null,
+      "tool_contract_digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+      "version": "2.0.3"
+    },
+    "assessment": {
+      "confidence": "high",
+      "evidence_ids": [
+        "431139fcf4df1c162821",
+        "4a321650e86e1578b45b",
+        "999c3a5004a8308a2918",
+        "f40806cffae32f4f7a03",
+        "f760d276341012ca10ab"
+      ],
+      "facts": [
+        "[f40806cffae32f4f7a03] replicas desired=1, ready=1, updated=1, available=1",
+        "[f760d276341012ca10ab] restart_increase latest maximum=0.000 restarts / 5m; window=5m"
+      ],
+      "hypotheses": [],
+      "missing_evidence": [],
+      "next_checks": [],
+      "recovery_status": "proposed",
+      "severity": "info"
+    },
+    "observation_states": [
+      "connected",
+      "connected",
+      "connected",
+      "connected",
+      "connected"
+    ],
+    "tools": [
+      {
+        "tool": "get_deployment_details",
+        "outcome": "success"
+      },
+      {
+        "tool": "get_endpoints",
+        "outcome": "success"
+      },
+      {
+        "tool": "get_termination_summaries",
+        "outcome": "success"
+      },
+      {
+        "tool": "get_metric_series",
+        "outcome": "success"
+      },
+      {
+        "tool": "get_recovery_proposals",
+        "outcome": "success"
+      }
+    ]
+  },
+  "network": {
+    "passed": true,
+    "checks": {
+      "api_token_absent": true,
+      "gateway_allowed": true,
+      "workload_rejected": true,
+      "api_denied": true,
+      "cross_namespace_denied": true,
+      "unexpected_destination_denied": true
+    }
+  },
+  "cancellation": {
+    "passed": true,
+    "job_deleted": true,
+    "pods_absent": true
+  },
+  "deployment": {
+    "rollout": "passed",
+    "service_routing": "passed",
+    "browser_and_actual_mcp": "passed",
+    "monitoring": "passed",
+    "desk_rbac_and_actual_network": "passed"
+  },
+  "monitoring": {
+    "passed": true,
+    "observations": {
+      "gateway_counter_before": 0,
+      "gateway_counter_after": 5.0,
+      "healthy_target_count": 2,
+      "healthy_rule_count": 5,
+      "app_counter_before": 7.0,
+      "app_gauge_values": [
+        520.0
+      ],
+      "app_counter_after": 8.0
+    },
+    "all_rbac_assertions_passed": true
+  },
+  "recovery": {
+    "verified": true,
+    "requested_by_human": true,
+    "observed_generation": 3,
+    "ready_replicas": 1,
+    "ready_endpoints": 1,
+    "service_dataplane_http": true
+  },
+  "python_tests": {
+    "passed": 588,
+    "failed": 0,
+    "skipped": 0,
+    "upstream_warnings": 5
+  },
+  "evaluations": {
+    "deterministic": 12,
+    "integration": 10,
+    "scripted_agent": 11,
+    "failed": 0,
+    "skipped": 0,
+    "exact_commit_gate_exit": 0
+  },
+  "limits": "8s tool and 30s investigation deadlines unchanged; fresh scoped gateway workers; agent remediation disabled",
+  "provider_mode": "Scripted decisions through actual MCP/gateway/Kubernetes/Prometheus; no LLM API calls or billed token claims",
+  "unexecuted": [
+    "live Azure plan/apply and AKS acceptance",
+    "Lens desktop",
+    "paid model/judge grading",
+    "real notifications",
+    "agent remediation"
+  ],
+  "local_kind": "Blocked by unsupported Podman Docker shim; successful acceptance executed on GitHub Linux Docker runtime"
+}

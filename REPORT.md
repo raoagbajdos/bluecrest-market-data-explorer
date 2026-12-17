@@ -4,29 +4,32 @@ Current implementation uses agent patch release **2.0.3**, v3 tool/result/evalua
 contracts and v2 disclosure/memory policies. Historical1.0.0/1.0.1/2.0.0 assets are
 preserved. The complete [request](docs/AZURE_SRE_REQUEST.md),
 [baseline](docs/evidence/azure-sre/baseline.json),
-[release/check results](docs/evidence/azure-sre/patch-release-2.0.2.json) and
+[release/check results](docs/evidence/azure-sre/patch-release-2.0.3.json) and
 [retained security findings](docs/evidence/azure-sre/security-and-release.json)
 separate the baseline, implementation and executed acceptance.
 
-Executed current patch validation: **585 full-suite tests passed**, plus24 focused
-tool/metrics tests and18 worker/network-controller checks. Actual MCP cancellation
+Executed current patch validation: **588 full-suite tests passed**, plus 45 focused
+worker/tool/metrics checks and 43 package/render/worker checks for the image startup
+change. All 33 required evaluation cases and the exact-commit gate passed on
+`ac306ee52ef1b2bd6281269063254da4c5c920c5`. Actual MCP cancellation
 increments the cancelled counter without an execution error; the Prometheus fixture
 excludes denials, timeouts, budgets and cancellation from execution/dependency error
 counts. All12gateway operations retain their own finite labels. Black, Ruff, mypy,
 YAML/actionlint, Helm/kubeconform, promtool and installed-wheel checks pass.
 
 Real market MCP, operations-MCP unavailable-source rendering and all3release
-identities passed actual browser checks against2.0.2. Full desktop/narrow smoke
-passed on2.0.1 before this counter-only runtime change. UI remains at
+identities passed actual browser checks against2.0.3. Full desktop/narrow smoke
+passed on 2.0.1; the current focused checks exercised real stdio MCP calls.
+UI remains at
 http://127.0.0.1:18509, with final screenshots under
-`.local/evidence/overnight-ui-2.0.2/`.
+`.local/evidence/overnight-ui-2.0.3/`.
 
 Linux Checks on implementation commit1ea2ea9 passed Python/browser, SDK/MCP,
 manifest/rule, all3evaluation categories and actual app-kind acceptance. That run's
 aggregate correctly failed security:15Checkov findings and one Gitleaks false
 positive in public Lens instruction prose. The latter received an exact immutable
-location review/exclusion, and history/dependency rescans now pass. New patch CI
-will evaluate the final pushed commit; earlier successes are not substituted.
+location review/exclusion, and history/dependency rescans now pass. Those failures are historical. Current core acceptance on `ac306ee` passed;
+the aggregate remains failed by the retained Azure security findings.
 
 The da00b43 Linux app-kind path passed. Its full profile also passed deployment,
 Service routing, browser/MCP, monitoring and desk RBAC/network checks. The five-read
@@ -36,7 +39,7 @@ to monitoring but retained bluecrest's target ConfigMap mount. The
 [retained evidence](docs/evidence/azure-sre/overnight-first-run.json) distinguishes
 worker success from workflow failure. Patch2.0.2 strips all non-tmp control mounts,
 records attempted failure stages and regression-tests the actual rendered control.
-Final full Linux acceptance must rerun; the earlier failure is not a passing gate.
+The later `ac306ee` full acceptance passed; this earlier failure remains recorded.
 
 Local Docker/kind is still blocked by the unsupported Podman shim. Live Azure
 provisioning/private networking/Entra/ACR/CNI/scrapes, Lens desktop, notifications
@@ -44,6 +47,27 @@ and paid model/judge calls remain unverified or disabled. Checkov3.4.15 remains
 **82passed15failed0skipped**, with no blanket suppressions. Deployment readiness
 is therefore blocked. No paid resources or models, real notifications or repairs
 were executed. The optional CronJob is suspended and cannot remediate workloads.
+
+Final core acceptance on implementation commit
+`ac306ee52ef1b2bd6281269063254da4c5c920c5` passed the
+[full Linux kind workflow](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50147627552).
+The five-read worker completed in **6.266 seconds**, with five connected
+observations, six scripted decisions, no retries and a verified target. All network
+allow/deny assertions and cancellation cleanup passed. The human-authorized
+synthetic incident was broken, investigated, recovered to generation 3 with one
+ready replica/endpoint, verified through the Service dataplane, and cleaned up.
+The owned cluster was then deleted. Image/package validation confirmed all three
+2.0.3 release resources and commit provenance in the non-root image.
+[Digest-verified artifact evidence](docs/evidence/azure-sre/final-core-acceptance.json)
+records the observed image ID, release digests, report hashes and exact source.
+This is scripted orchestration over real Kubernetes/MCP/Prometheus, not model grading.
+
+[Checks](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50147627572)
+passed Python/browser (588 tests), SDK/MCP, all 33 evaluation cases, source security,
+manifest/rule validation and app-kind. The aggregate correctly failed all three
+Azure profile jobs on the same 15 unresolved security findings. No live Azure
+plan/apply or Lens desktop result is implied by the passing local-cloud-free core.
+This report-only follow-up does not change evaluated executable or release bytes.
 
 # Implementation and verification report
 
