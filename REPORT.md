@@ -133,6 +133,20 @@ missing reports and unexpected skips remain failures. No paid model calls, cloud
 provisioning, Lens GUI inspection or approved model-gateway egress were executed.
 
 
+### Reviewed secret-scan finding in the evidence commit
+
+Documentation commit33aca57 failed the secret-scan job on one `generic-api-key`
+finding: the simulated experiment's deterministic holdout identity. Coordinator
+and independent reviewer reproduced it exactly as SHA256 of canonical public
+case-set, empty-memory and holdout-case identifiers. It grants no service access
+and contains no credential. [.gitleaksignore](.gitleaksignore) exempts only that
+immutable commit/file/rule/line fingerprint; other history and future findings
+remain scanned. Changing a current field would not remove the historical finding.
+The original failed run remains failed. Actual full-history redacted Gitleaks then
+scanned116 commits with0 unignored findings, and the locked dependency audit
+reported0 known advisories. [Review evidence](docs/evidence/agent-lifecycle/secret-scan-review.json)
+records the scope; no blanket file/rule exception or history rewrite was used.
+
 ### Evaluated release identities and commands
 
 All three initial releases are version1.0.0. Their complete canonical digests are:

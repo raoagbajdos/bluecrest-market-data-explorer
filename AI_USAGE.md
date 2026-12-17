@@ -391,3 +391,13 @@ final documentation does not rewrite that identity. Required CI ran405 tests and
 overlapping category cases without paid credentials. Exact commands and selected
 sanitised artifacts are saved in the lifecycle evidence directory. Independent
 reviews remained development work, not runtime sandbox or enterprise certification.
+
+
+The final evidence-only commit triggered a generic-key false positive on the
+public-derived holdout identity. Coordinator and an independent development agent
+recomputed it from public case/memory/partition inputs and matched the sole scanner
+fingerprint. A single immutable commit/file/rule/line exception was added; full
+history/redaction and all other detections remain enabled. The original run stays
+failed. Actual re-scan covered116 commits with0 unignored findings; locked dependency
+auditing reported0 known advisories. No credential was rotated or invented, and no
+broad allowlist or history rewrite was used.
