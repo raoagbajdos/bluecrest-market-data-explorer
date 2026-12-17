@@ -124,6 +124,24 @@ def findings(evidence):
             facts.append(
                 f"{data['name']}: {data['ready']} ready of {data['desired']} desired replicas; {data['updated']} updated."
             )
+            # Deployment availability does not prove the newest revision works.
+            current = data.get("generation") is not None and data.get("generation") == data.get(
+                "observed_generation"
+            )
+            failed = any(
+                c.get("type") == "Progressing"
+                and c.get("status") == "False"
+                and c.get("reason") == "ProgressDeadlineExceeded"
+                for c in data.get("conditions", [])
+            )
+            if current and failed:
+                facts.append(
+                    f"{data['name']}: latest observed rollout exceeded its progress deadline."
+                )
+                if data.get("available", 0) > 0:
+                    facts.append(
+                        f"{data['name']}: {data['available']} replica(s) remain available; endpoint and client connectivity require separate checks."
+                    )
         if item.get("metric_id") and item.get("state") == "connected" and isinstance(data, dict):
             series[item["metric_id"]] = data
     # Match actual container identities, never totals across unrelated workloads.

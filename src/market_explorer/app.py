@@ -115,6 +115,9 @@ with provenance:
     )
     st.json(info)
     st.caption(
+        f"Dataset loaded at {snapshot.loaded_at} · Historical session dates; no replay clock or expected-update freshness policy."
+    )
+    st.caption(
         "Dataset ID is SHA-256 of the CSV bytes. Data sorted by symbol then observation date. Source: deterministic fictional generation, seed 20261217. All calculations use only the selected window."
     )
 with agent:

@@ -2,6 +2,8 @@
 # Mutating operator CLI, never an agent tool. Owns only disposable incident-demo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+export KUBECONFIG="$PWD/.local/demo/kubeconfig"
 uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo -n bluecrest)
 [[ $(kubectl --context kind-bluecrest-demo config view --minify -o jsonpath='{.contexts[0].context.cluster}') == kind-bluecrest-demo ]]

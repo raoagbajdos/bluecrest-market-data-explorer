@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+export KUBECONFIG="$PWD/.local/demo/kubeconfig"
 umask 077
 mkdir -p .local
+uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo)
 "${K[@]}" apply -f infra/rbac/diagnostics.yaml
 # Construct a separate kubeconfig: never copy the administrator user credentials.

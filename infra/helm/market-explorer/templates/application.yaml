@@ -29,6 +29,7 @@ spec:
     metadata:
       labels: {app: market-explorer}
     spec:
+      terminationGracePeriodSeconds: 30
       serviceAccountName: market-explorer
       automountServiceAccountToken: false
       securityContext:

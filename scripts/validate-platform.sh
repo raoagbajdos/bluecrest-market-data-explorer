@@ -30,3 +30,11 @@ if helm template missing-crd "$chart" --set monitoring.enabled=true > "$output/m
   exit 1
 fi
 echo 'PASS: eight application profiles; invalid values and missing CRDs rejected'
+
+# Reviewer full and optional Azure overlays share the same application chart.
+helm lint "$chart" -f "$chart/values-desks.yaml" --set gateway.enabled=true --set monitoring.enabled=true --set networkPolicy.enabled=true
+helm template market-explorer "$chart" -n bluecrest -f "$chart/values-desks.yaml" --set gateway.enabled=true --set monitoring.enabled=true --set networkPolicy.enabled=true --api-versions monitoring.coreos.com/v1/ServiceMonitor > "$output/reviewer-full.yaml"
+kubeconform -strict -summary -kubernetes-version 1.35.0 -schema-location default -schema-location 'infra/schemas/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' "$output/reviewer-full.yaml"
+helm lint "$chart" -f infra/azure/values.yaml
+helm template market-explorer "$chart" -n bluecrest -f infra/azure/values.yaml > "$output/azure-app.yaml"
+kubeconform -strict -summary -kubernetes-version 1.35.0 "$output/azure-app.yaml"

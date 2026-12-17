@@ -12,7 +12,16 @@ from urllib.request import urlopen
 
 from market_explorer.ops_agent import ScriptedProvider, investigate
 
-K = ["kubectl", "--context", "kind-bluecrest-demo", "-n", "bluecrest"]
+ROOT = Path(__file__).resolve().parents[1]
+K = [
+    "kubectl",
+    "--kubeconfig",
+    str(ROOT / ".local/demo/kubeconfig"),
+    "--context",
+    "kind-bluecrest-demo",
+    "-n",
+    "bluecrest",
+]
 
 
 def resource(kind, name):
@@ -101,10 +110,41 @@ def verified_observation(
     )
 
 
+def phase_matches(deployment, recovered):
+    """Require current controller observations; counts alone can describe old Pods."""
+    status = deployment.get("status", {})
+    generation = deployment.get("metadata", {}).get("generation")
+    if generation is None or status.get("observedGeneration") != generation:
+        return False
+    conditions = status.get("conditions", [])
+    if not recovered:
+        return any(
+            c.get("type") == "Progressing"
+            and c.get("status") == "False"
+            and c.get("reason") == "ProgressDeadlineExceeded"
+            for c in conditions
+        )
+    desired = deployment["spec"].get("replicas", 1)
+    return (
+        status.get("updatedReplicas", 0) == desired
+        and status.get("readyReplicas", 0) == desired
+        and status.get("replicas", 0) == desired
+        and any(
+            c.get("type") == "Progressing"
+            and c.get("status") == "True"
+            and c.get("reason") == "NewReplicaSetAvailable"
+            for c in conditions
+        )
+    )
+
+
 def main():
+    os.chdir(ROOT)
+    os.environ["PATH"] = str(ROOT / ".local/bin") + os.pathsep + os.environ.get("PATH", "")
     subprocess.run([sys.executable, "scripts/demo.py", "assert-owned"], check=True, timeout=20)
     recovered = "--recovered" in sys.argv
     deployment = resource("deployment", "incident-demo")
+    deployment_retrieved_at = datetime.now(UTC).isoformat()
     status = deployment.get("status", {})
     healthy_image = resource("deployment", "market-explorer")["spec"]["template"]["spec"][
         "containers"
@@ -179,6 +219,9 @@ def main():
     # Export selected fields only; no raw logs, tokens or full Kubernetes objects.
     report = {
         "generated_at": datetime.now(UTC).isoformat(),
+        "deployment_retrieved_at": deployment_retrieved_at,
+        "deployment_generation": deployment.get("metadata", {}).get("generation"),
+        "healthy_build_image": healthy_image,
         "mode": "scripted decisions, real local observations; no live LLM",
         "image": deployment["spec"]["template"]["spec"]["containers"][0]["image"],
         "observation": {
@@ -216,11 +259,7 @@ def main():
         for row in status.get("conditions", [])
     )
     report["failed_new_revision"] = failed_revision
-    expected_phase = (
-        status.get("updatedReplicas", 0) == desired and status.get("readyReplicas", 0) == desired
-        if recovered
-        else failed_revision
-    )
+    expected_phase = phase_matches(deployment, recovered)
     report["verified"] = verified_observation(
         connected=connected,
         dataplane=dataplane,

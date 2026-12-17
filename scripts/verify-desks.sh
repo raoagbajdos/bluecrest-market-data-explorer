@@ -2,6 +2,8 @@
 # No API identity reaches an LLM. Operator checks use explicit impersonation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+export KUBECONFIG="$PWD/.local/demo/kubeconfig"
 : "${KUBECONFIG:?Use the dedicated demo kubeconfig via make demo-verify PROFILE=full}"
 uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo)

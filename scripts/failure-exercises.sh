@@ -2,6 +2,9 @@
 # Deliberately changes only the isolated demo release. Requires a known-good install.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+export KUBECONFIG="$PWD/.local/demo/kubeconfig"
+uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo -n bluecrest)
 H=(helm --kube-context kind-bluecrest-demo -n bluecrest)
 REVISION=$("${H[@]}" history market-explorer -o json | python3 -c 'import json,sys; print([r["revision"] for r in json.load(sys.stdin) if r["status"]=="deployed"][-1])')

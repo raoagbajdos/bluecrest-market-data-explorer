@@ -65,3 +65,28 @@ def test_failed_http_probe_never_passes_and_has_no_api_credentials(monkeypatch):
     monkeypatch.setattr(collector.subprocess, "run", run)
     assert collector.service_dataplane("trusted-image:build") is False
     assert len(calls) == 2
+
+
+def test_recovery_counts_cannot_hide_old_ready_replica():
+    deployment = {
+        "metadata": {"generation": 2},
+        "spec": {"replicas": 1},
+        "status": {
+            "observedGeneration": 2,
+            "replicas": 2,
+            "updatedReplicas": 1,
+            "readyReplicas": 1,
+            "conditions": [
+                {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}
+            ],
+        },
+    }
+    assert collector.phase_matches(deployment, False)
+    assert not collector.phase_matches(deployment, True)
+    deployment["status"]["replicas"] = 1
+    deployment["status"]["conditions"] = [
+        {"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}
+    ]
+    assert collector.phase_matches(deployment, True)
+    deployment["status"]["observedGeneration"] = 1
+    assert not collector.phase_matches(deployment, True)

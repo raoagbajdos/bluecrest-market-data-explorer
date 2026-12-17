@@ -39,7 +39,7 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with: {version: '0.13.13'}
       - run: uv sync --locked
-      - run: uv run yamllint --strict .yamllint .github infra
+      - run: uv run yamllint --strict .yamllint .github infra azure.yaml
       - name: Pinned workflow-aware validation
         run: |
           curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
@@ -127,9 +127,36 @@ jobs:
           path: .local/evals/reports
           include-hidden-files: true
           if-no-files-found: error
+  local-kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with: {version: '0.13.13'}
+      - run: uv sync --locked
+      - run: uv run python -m playwright install --with-deps chromium
+      - run: bash scripts/install-demo-tools.sh
+      - run: make doctor
+      - run: make demo-up PROFILE=app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: local-kind-app-safe-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            .local/demo/doctor.json
+            .local/demo/verification.json
+            .local/demo/diagnostics.json
+            .local/demo/screenshots/*.png
+      - if: always()
+        run: make demo-down
   required-results:
     if: always()
-    needs: [python-browser, yaml-workflows, manifests-rules, sdk-mcp, evaluation-contracts]
+    needs: [python-browser, yaml-workflows, manifests-rules, sdk-mcp, evaluation-contracts, local-kind]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

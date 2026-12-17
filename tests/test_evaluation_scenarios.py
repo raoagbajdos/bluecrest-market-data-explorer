@@ -82,3 +82,25 @@ def test_prometheus_unavailable_no_zero(monkeypatch):
     monkeypatch.setattr(requests, "get", unavailable)
     with pytest.raises(requests.Timeout):
         Operations().prom("/api/v1/query", {"query": "approved fixture query"})
+
+
+def test_rollout_deadline_does_not_erase_remaining_availability():
+    from market_explorer.ops_agent import findings
+
+    data = {
+        "name": "incident-demo",
+        "desired": 1,
+        "ready": 1,
+        "updated": 1,
+        "available": 1,
+        "generation": 2,
+        "observed_generation": 2,
+        "conditions": [
+            {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}
+        ],
+    }
+    facts = findings([{"data": data}])
+    assert any("progress deadline" in fact for fact in facts)
+    assert any("remain available" in fact and "separate checks" in fact for fact in facts)
+    data["observed_generation"] = 1
+    assert len(findings([{"data": data}])) == 1  # Old conditions cannot describe the new revision.

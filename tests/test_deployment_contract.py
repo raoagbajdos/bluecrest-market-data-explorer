@@ -1,78 +1,224 @@
-"""Controlled CLI decision tests, never evidence of an actual cluster rollout."""
+"""Production lifecycle decisions with controlled clients, not live rollout evidence."""
 
 import json
-import os
-import shutil
-import subprocess
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+MODULE = runpy.run_path(str(Path("scripts/demo.py").resolve()))
+Demo, DemoError = MODULE["Demo"], MODULE["DemoError"]
 
 
-@pytest.mark.parametrize("existing", ["unrelated-cluster", "bluecrest-demo"])
-def test_deploy_decisions_load_same_image_and_use_explicit_demo_context(tmp_path, existing):
-    workspace = controlled_commands(tmp_path)
-    result = subprocess.run(
-        ["bash", "scripts/deploy-local.sh"],
-        cwd=workspace,
-        env={**os.environ, "CONTRACT_CLUSTER": existing},
-        check=False,
-        capture_output=True,
-        text=True,
+class Commands:
+    def __init__(self, root, exists=False):
+        self.root = root
+        self.exists = exists
+        self.calls = []
+        self.container = "a" * 64
+        self.token = None
+        self.fail_create = False
+        self.fail_owner_write = False
+        self.foreign_node_label = False
+
+    def __call__(self, args, **kwargs):
+        self.calls.append(args)
+        assert kwargs["env"]["KUBECONFIG"] == str(self.root / ".local/demo/kubeconfig")
+        if args[:3] == ["kind", "get", "clusters"]:
+            return "bluecrest-demo" if self.exists else ""
+        if args[:3] == ["kind", "get", "nodes"]:
+            return "bluecrest-demo-control-plane"
+        if args[:2] == ["docker", "inspect"]:
+            return json.dumps(
+                [
+                    {
+                        "Id": self.container,
+                        "Config": {"Labels": {"io.x-k8s.kind.cluster": "bluecrest-demo"}},
+                    }
+                ]
+            )
+        if args[:3] == ["kind", "create", "cluster"]:
+            self.exists = True
+            Path(kwargs["env"]["KUBECONFIG"]).touch()
+            if self.fail_create:
+                raise DemoError("kind bootstrap deadline")
+            return ""
+        if args[0] == "kubectl":
+            assert args[1:5] == [
+                "--kubeconfig",
+                str(self.root / ".local/demo/kubeconfig"),
+                "--context",
+                "kind-bluecrest-demo",
+            ]
+            rest = args[5:]
+            owner = json.loads((self.root / ".local/demo/owner.json").read_text())["owner"]
+            if rest[:2] == ["get", "nodes"]:
+                return json.dumps(
+                    {
+                        "items": [
+                            {
+                                "metadata": {
+                                    "labels": {
+                                        "bluecrest.demo/owner": "foreign"
+                                        if self.foreign_node_label
+                                        else owner
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                )
+            if rest[:3] == ["get", "namespace", "kube-system"]:
+                return "cluster-uid"
+            if rest[:4] == ["-n", "kube-system", "get", "configmap"]:
+                if self.token is None:
+                    raise DemoError("ConfigMap not found")
+                return self.token
+            if rest[:2] == ["apply", "-f"]:
+                body = json.loads(kwargs["input"])
+                if self.fail_owner_write:
+                    raise DemoError("write interrupted")
+                self.token = body["data"]["owner"]
+            return ""
+        if args[:3] == ["git", "rev-parse", "HEAD"]:
+            return "b" * 40
+        return ""
+
+
+def environment(tmp_path, exists=False):
+    commands = Commands(tmp_path, exists)
+    return Demo(tmp_path, commands), commands
+
+
+def test_same_name_is_not_ownership(tmp_path):
+    demo, commands = environment(tmp_path, exists=True)
+    with pytest.raises(DemoError, match="No ownership record"):
+        demo.create("app")
+    with pytest.raises(DemoError, match="No ownership record"):
+        demo.down()
+    assert commands.calls == [["kind", "get", "clusters"], ["kind", "get", "clusters"]]
+
+
+def test_create_and_reuse_require_exact_identity(tmp_path):
+    demo, commands = environment(tmp_path)
+    state = demo.create("app")
+    assert state["cluster_uid"] == "cluster-uid"
+    assert demo.create("app")["owner"] == state["owner"]
+    assert len([c for c in commands.calls if c[:3] == ["kind", "create", "cluster"]]) == 1
+    commands.container = "c" * 64
+    with pytest.raises(DemoError, match="identity changed"):
+        demo.down()
+    assert not any(c[:3] == ["kind", "delete", "cluster"] for c in commands.calls)
+
+
+@pytest.mark.parametrize("failure", ["bootstrap", "configmap"])
+def test_partial_creation_with_proven_label_can_be_torn_down(tmp_path, failure):
+    demo, commands = environment(tmp_path)
+    commands.fail_create = failure == "bootstrap"
+    commands.fail_owner_write = failure == "configmap"
+    with pytest.raises(DemoError):
+        demo.create("app")
+    assert demo.state()["node_ids"]
+    demo.down()
+    deletion = next(c for c in commands.calls if c[:3] == ["kind", "delete", "cluster"])
+    assert deletion[3:] == ["--name", "bluecrest-demo", "--kubeconfig", str(demo.kubeconfig)]
+    assert not demo.marker.exists()
+
+
+def test_unproven_partial_creation_is_never_deleted_by_name(tmp_path):
+    demo, commands = environment(tmp_path)
+    commands.fail_create = True
+    commands.foreign_node_label = True
+    with pytest.raises(DemoError):
+        demo.create("app")
+    with pytest.raises(DemoError, match="identity changed"):
+        demo.down()
+    assert not any(c[:3] == ["kind", "delete", "cluster"] for c in commands.calls)
+
+
+def test_interrupted_owner_write_can_resume(tmp_path):
+    demo, commands = environment(tmp_path)
+    commands.fail_owner_write = True
+    with pytest.raises(DemoError):
+        demo.create("app")
+    commands.fail_owner_write = False
+    assert demo.create("app")["status"] == "created"
+    assert demo.owned()["owner"] == commands.token
+
+
+def test_partial_full_upgrade_cannot_claim_app_pass(tmp_path, monkeypatch):
+    demo, commands = environment(tmp_path)
+    state = demo.create("app")
+    state["status"] = "installed"
+    demo.save("owner.json", state)
+    monkeypatch.setattr(demo, "doctor", lambda _: True)
+    monkeypatch.setattr(
+        demo, "install_cni", lambda: (_ for _ in ()).throw(DemoError("CNI unavailable"))
     )
-    assert result.returncode == 0, result.stderr
-    calls = [json.loads(line) for line in (workspace / "commands.jsonl").read_text().splitlines()]
-    creations = [call for call in calls if call[:3] == ["kind", "create", "cluster"]]
-    assert len(creations) == (0 if existing == "bluecrest-demo" else 1)
-    assert all("bluecrest-demo" in call for call in creations)
-    built = next(call for call in calls if call[:2] == ["docker", "build"])
+    with pytest.raises(DemoError):
+        demo.up("full")
+    assert demo.state()["status"] == "installing"
+    assert demo.state()["desired_profile"] == "full"
+    with pytest.raises(DemoError, match="incomplete"):
+        demo.verify("app")
+    with pytest.raises(DemoError, match="incomplete"):
+        demo.access("app", False)
+
+
+def test_build_load_and_install_use_same_image_and_context(tmp_path, monkeypatch):
+    demo, commands = environment(tmp_path)
+    monkeypatch.setattr(demo, "doctor", lambda _: True)
+    monkeypatch.setattr(demo, "install_cni", lambda: None)
+    monkeypatch.setattr(demo, "verify", lambda _: None)
+    monkeypatch.setattr(demo, "access", lambda *args: None)
+    demo.up("app")
+    built = next(c for c in commands.calls if c[:2] == ["docker", "build"])
     image = built[built.index("-t") + 1]
-    loaded = next(call for call in calls if call[:3] == ["kind", "load", "docker-image"])
-    assert loaded[3] == image and loaded[-2:] == ["--name", "bluecrest-demo"]
-    helm = next(call for call in calls if call[0] == "helm")
+    loaded = next(c for c in commands.calls if c[:3] == ["kind", "load", "docker-image"])
+    assert loaded[3] == image
+    helm = next(c for c in commands.calls if c[0] == "helm")
+    assert "image.tag=" + image.split(":")[1] in helm
     assert helm[helm.index("--kube-context") + 1] == "kind-bluecrest-demo"
-    kubectl = [call for call in calls if call[0] == "kubectl"]
-    assert kubectl and all(
-        call[call.index("--context") + 1] == "kind-bluecrest-demo" for call in kubectl
-    )
+    assert helm[helm.index("--kubeconfig") + 1] == str(demo.kubeconfig)
 
 
-def test_daemon_failure_preserves_exit_and_never_deploys(tmp_path):
-    workspace = controlled_commands(tmp_path)
-    result = subprocess.run(
-        ["bash", "scripts/deploy-local.sh"],
-        cwd=workspace,
-        env={**os.environ, "CONTRACT_DOCKER_EXIT": "125"},
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 125
-    calls = [json.loads(line) for line in (workspace / "commands.jsonl").read_text().splitlines()]
-    assert calls == [["docker", "info"]]
+def test_real_child_failure_never_becomes_success(tmp_path):
+    with pytest.raises(DemoError, match="exit 7"):
+        MODULE["execute"]([sys.executable, "-c", "raise SystemExit(7)"], env={}, cwd=tmp_path)
 
 
-def controlled_commands(tmp_path):
-    (tmp_path / "scripts").mkdir()
-    (tmp_path / ".local/bin").mkdir(parents=True)
-    shutil.copyfile(ROOT / "scripts/deploy-local.sh", tmp_path / "scripts/deploy-local.sh")
-    # Health/readiness is a stub in this decision test; real integration is separate.
-    (tmp_path / "scripts/verify-local.sh").write_text("#!/bin/sh\nexit 0\n")
-    body = """#!/usr/bin/env python3
-import json, os, sys
-from pathlib import Path
-name=Path(sys.argv[0]).name
-with Path('commands.jsonl').open('a') as output:
-    output.write(json.dumps([name,*sys.argv[1:]])+'\\n')
-if name=='docker' and sys.argv[1:]==['info']:
-    raise SystemExit(int(os.environ.get('CONTRACT_DOCKER_EXIT','0')))
-if name=='kind' and sys.argv[1:]==['get','clusters']:
-    print(os.environ.get('CONTRACT_CLUSTER','unrelated-cluster'))
-"""
-    for name in ("docker", "kind", "kubectl", "helm"):
-        path = tmp_path / ".local/bin" / name
-        path.write_text(body)
-        path.chmod(0o755)
-    return tmp_path
+def test_overlapping_lifecycle_mutations_are_rejected(tmp_path):
+    lock = MODULE["lifecycle_lock"]
+    with lock(tmp_path):
+        with pytest.raises(DemoError, match="lifecycle lock"):
+            with lock(tmp_path):
+                pytest.fail("Concurrent mutation entered")
+    with lock(tmp_path):
+        pass  # Released locks permit an ordinary retry.
+
+
+def test_dirty_build_is_rejected_before_creating_cluster(tmp_path, monkeypatch):
+    demo, commands = environment(tmp_path)
+    monkeypatch.setattr(demo, "doctor", lambda _: True)
+    original = demo.run
+
+    def dirty(args, **kwargs):
+        if args == ["git", "status", "--porcelain"]:
+            return " M src/market_explorer/data.py"
+        return original(args, **kwargs)
+
+    demo.run = dirty
+    with pytest.raises(DemoError, match="Commit reviewed changes"):
+        demo.up("app")
+    assert not demo.marker.exists()
+    assert not commands.calls
+
+
+def test_changed_cluster_owner_token_blocks_teardown(tmp_path):
+    demo, commands = environment(tmp_path)
+    demo.create("app")
+    commands.token = "foreign"
+    with pytest.raises(DemoError, match="token differs"):
+        demo.down()
+    assert not any(c[:3] == ["kind", "delete", "cluster"] for c in commands.calls)

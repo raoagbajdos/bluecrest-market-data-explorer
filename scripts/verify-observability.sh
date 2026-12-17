@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+export KUBECONFIG="$PWD/.local/demo/kubeconfig"
+uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo)
 umask 077
 mkdir -p .local/evidence
@@ -76,7 +79,9 @@ rows=r.json()['data']['result']
 Path('.local/evidence/app-counter-before').write_text(rows[0]['value'][1] if rows else '0')
 PYBEFORE
 # Render the live application, producing CSV/calculation samples in its own process.
-uv run python scripts/browser-smoke.py --url http://127.0.0.1:18501
+browser_args=()
+if [[ -n "${DEMO_BROWSER_EXECUTABLE:-}" ]]; then browser_args=(--browser-executable "$DEMO_BROWSER_EXECUTABLE"); fi
+uv run python scripts/browser-smoke.py --url http://127.0.0.1:18501 "${browser_args[@]}"
 uv run python - <<'PY'
 import time,requests
 from pathlib import Path

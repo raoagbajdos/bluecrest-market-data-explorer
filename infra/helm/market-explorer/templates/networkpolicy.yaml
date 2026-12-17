@@ -32,7 +32,7 @@ spec:
   egress:
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
       ports: [{port: 9090, protocol: TCP}]
-    - ports: [{port: 443, protocol: TCP}] # Kubernetes API; endpoint addresses vary by local cluster.
+    - ports: [{port: 443, protocol: TCP}, {port: 6443, protocol: TCP}] # Service VIP and kind API endpoint after DNAT.
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 {{- end }}
