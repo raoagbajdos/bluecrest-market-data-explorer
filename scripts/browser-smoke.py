@@ -167,6 +167,12 @@ def main():
             ):
                 page.get_by_test_id("stSidebar").get_by_text(screen, exact=True).click()
                 expect(page.get_by_role("heading", name=screen, exact=True)).to_be_visible()
+                if screen in {"Kubernetes", "Performance"}:
+                    # Both render this link after their bounded data requests.
+                    # A heading alone can appear before a later Python failure.
+                    expect(
+                        page.get_by_role("link", name="Open Grafana dashboard", exact=True)
+                    ).to_be_visible()
                 if args.expect_unavailable and screen in {"Kubernetes", "Performance"}:
                     expect(page.get_by_text("Unavailable ·", exact=False).first).to_be_visible()
                 if screen == "Quality & Evals":

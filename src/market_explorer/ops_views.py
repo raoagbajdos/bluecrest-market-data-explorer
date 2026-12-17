@@ -143,7 +143,7 @@ def kubernetes():
 
 
 def grafana_link(uid, workload="market-explorer"):
-    base = os.environ.get("GRAFANA_URL", "http://localhost:3000").rstrip("/")
+    base = os.environ.get("GRAFANA_URL", "http://localhost:13000").rstrip("/")
     st.link_button(
         "Open Grafana dashboard",
         f"{base}/d/{uid}?var-namespace=bluecrest&var-workload={workload}&from=now-1h&to=now",

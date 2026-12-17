@@ -69,3 +69,18 @@ def test_wrong_operator_secret_cannot_pass(contract):
     script.write_text(script.read_text().replace("get secret prometheus-", "get secret extra-"))
     with pytest.raises(AssertionError, match="generated-secret"):
         validator.check_stack(rendered, root)
+
+
+def test_dashboard_link_matches_actual_reviewer_forward(monkeypatch):
+    import runpy
+    from urllib.parse import urlparse
+
+    from market_explorer import ops_views
+
+    monkeypatch.delenv("GRAFANA_URL", raising=False)
+    links = []
+    monkeypatch.setattr(ops_views.st, "link_button", lambda label, url: links.append(url))
+    ops_views.grafana_link("bluecrest-health")
+    access = runpy.run_path("scripts/demo.py")["ACCESS"]
+    assert urlparse(links[0]).port == access["grafana"][2]
+    assert "/d/bluecrest-health" in links[0]
