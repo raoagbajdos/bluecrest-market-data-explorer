@@ -211,3 +211,51 @@ def test_catalogue_aggregation_windows_match_queries_not_chart_ranges():
     assert CATALOGUE["memory"].window == "instantaneous"
     assert CATALOGUE["agent_errors"].window == "instantaneous"
     assert CATALOGUE["nodes"].window == "not collected"
+
+
+def recovery_observation():
+    now = datetime.now(UTC)
+    row = observed()
+    row["target"] = {"target_ref": "b" * 64, "verified": True}
+    row["data"] = {
+        "proposal": {
+            "proposal_ref": "c" * 64,
+            "operation": "review_resources",
+            "execution_status": "blocked_external_authorization_required",
+            "target_ref": "b" * 64,
+            "observed_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=10)).isoformat(),
+        }
+    }
+    return row
+
+
+def test_current_review_only_proposal_does_not_manufacture_current_health_facts():
+    report = classify([recovery_observation()])
+    assert report.recovery_status == "proposed"
+    assert report.severity == "unknown" and not report.facts
+    assert report.confidence == "low"
+
+
+@pytest.mark.parametrize(
+    "changed,value",
+    [
+        ("proposal_ref", "private-approval-token"),
+        ("operation", "exec"),
+        ("execution_status", "approved"),
+        ("target_ref", "d" * 64),
+        ("observed_at", (datetime.now(UTC) + timedelta(minutes=1)).isoformat()),
+        ("expires_at", (datetime.now(UTC) - timedelta(minutes=1)).isoformat()),
+        ("expires_at", (datetime.now(UTC) + timedelta(hours=1)).isoformat()),
+    ],
+)
+def test_wrong_scope_stale_unbounded_or_self_approved_recovery_is_not_proposed(changed, value):
+    row = recovery_observation()
+    row["data"]["proposal"][changed] = value
+    assert classify([row]).recovery_status == "not_proposed"
+
+
+def test_unverified_identity_cannot_make_a_review_proposal_current():
+    row = recovery_observation()
+    row["target"]["verified"] = False
+    assert classify([row]).recovery_status == "not_proposed"

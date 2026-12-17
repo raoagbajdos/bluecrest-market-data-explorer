@@ -12,7 +12,7 @@ from market_explorer import investigation_job as worker
 
 
 @pytest.mark.asyncio
-async def test_overnight_plan_uses_existing_loop_with_four_fixed_tools(monkeypatch):
+async def test_overnight_plan_uses_existing_loop_with_five_fixed_tools(monkeypatch):
     from market_explorer import agent_release
 
     release = object()
@@ -21,12 +21,12 @@ async def test_overnight_plan_uses_existing_loop_with_four_fixed_tools(monkeypat
 
     async def investigate(question, **kwargs):
         assert kwargs["release"] is release
-        assert kwargs["budget"].limits.model_requests == 5
-        assert kwargs["budget"].limits.tool_calls == 4
+        assert kwargs["budget"].limits.model_requests == 6
+        assert kwargs["budget"].limits.tool_calls == 5
         assert kwargs["budget"].limits.retries == 0
         context = {"start": "2026-12-17T00:00:00+00:00", "end": "2026-12-17T00:15:00+00:00"}
         provider = kwargs["provider"]
-        for _ in range(5):
+        for _ in range(6):
             seen.append(await provider.propose(question, context, []))
         return {"status": "completed"}
 
@@ -39,9 +39,10 @@ async def test_overnight_plan_uses_existing_loop_with_four_fixed_tools(monkeypat
         "get_endpoints",
         "get_termination_summaries",
         "get_metric_series",
+        "get_recovery_proposals",
     ]
     assert seen[-1] == {"final": True}
-    assert seen[-2]["arguments"] == {
+    assert seen[-3]["arguments"] == {
         "workload_id": "incident-demo",
         "metric_id": "restart_increase",
         "start": "2026-12-17T00:00:00+00:00",

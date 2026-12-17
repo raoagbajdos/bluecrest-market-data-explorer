@@ -32,6 +32,7 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
     now = now or datetime.now(UTC)
     facts, missing, refs, checks = [], [], [], []
     severity = "info"
+    recovery_status = "not_proposed"
     for observation in observations[:32]:
         ref = observation.get("evidence_id")
         try:
@@ -53,6 +54,33 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
             missing.append("structured_observation_unavailable")
             continue
         refs.append(ref)
+        proposal = data.get("proposal")
+        target = observation.get("target")
+        if isinstance(proposal, dict) and isinstance(target, dict):
+            try:
+                proposed_at = datetime.fromisoformat(proposal["observed_at"].replace("Z", "+00:00"))
+                expiry = datetime.fromisoformat(proposal["expires_at"].replace("Z", "+00:00"))
+                current_proposal = (
+                    proposed_at.tzinfo is not None
+                    and expiry.tzinfo is not None
+                    and 0 <= (now - proposed_at).total_seconds() <= 120
+                    and proposed_at <= now < expiry <= proposed_at + timedelta(minutes=10)
+                )
+            except (KeyError, TypeError, ValueError, AttributeError):
+                current_proposal = False
+            if (
+                current_proposal
+                and isinstance(proposal.get("proposal_ref"), str)
+                and re.fullmatch(r"[a-f0-9]{64}", proposal["proposal_ref"])
+                and proposal.get("operation") in {"review_resources", "rollout_undo"}
+                and proposal.get("execution_status") == "blocked_external_authorization_required"
+                and isinstance(target.get("target_ref"), str)
+                and proposal.get("target_ref") == target["target_ref"]
+                and target.get("verified") is True
+            ):
+                # A current, scoped suggestion remains review-only. Its metadata
+                # must never manufacture readiness or other current health facts.
+                recovery_status = "proposed"
         if all(type(data.get(k)) is int for k in ("desired", "ready", "updated", "available")):
             facts.append(
                 f"[{ref}] replicas desired={data['desired']}, ready={data['ready']}, updated={data['updated']}, available={data['available']}"
@@ -138,6 +166,7 @@ def classify(observations: list[dict], *, now: datetime | None = None) -> Assess
         missing_evidence=sorted(set(missing)),
         evidence_ids=sorted(set(refs)),
         next_checks=sorted(set(checks)),
+        recovery_status=recovery_status,
     )
 
 

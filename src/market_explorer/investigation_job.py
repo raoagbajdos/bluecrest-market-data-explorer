@@ -18,7 +18,7 @@ WORKLOADS = ("market-explorer", "incident-demo")
 
 
 class OvernightPlan(ScriptedSteps):
-    """Reviewed four-observation plan using the existing permission/budget loop."""
+    """Reviewed five-observation plan using the existing permission/budget loop."""
 
     def __init__(self, workload: str):
         super().__init__(
@@ -30,6 +30,7 @@ class OvernightPlan(ScriptedSteps):
                     "tool": "get_metric_series",
                     "arguments": {"workload_id": workload, "metric_id": "restart_increase"},
                 },
+                {"tool": "get_recovery_proposals", "arguments": {"workload_id": workload}},
                 {"final": True},
             ]
         )
@@ -90,7 +91,7 @@ async def run(
         provider=provider,
         release=release,
         budget=ExecutionBudget(
-            Limits(model_requests=5 if overnight else 3, tool_calls=4 if overnight else 2),
+            Limits(model_requests=6 if overnight else 3, tool_calls=5 if overnight else 2),
             scope={"workload_id": workload},
         ),
     )
@@ -134,7 +135,7 @@ def main() -> int:
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
     parser.add_argument("--release", default=f"operations-{CURRENT_RELEASE_VERSION}")
     parser.add_argument(
-        "--overnight", action="store_true", help="Use the fixed four-observation SRE plan"
+        "--overnight", action="store_true", help="Use the fixed five-observation SRE plan"
     )
     parser.add_argument(
         "--scheduled", action="store_true", help="Guard and persist a scheduled SRE run"
