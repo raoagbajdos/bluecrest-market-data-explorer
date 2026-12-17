@@ -43,10 +43,14 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: app
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: {{ include "bluecrest.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports: [{name: http, containerPort: 8501}, {name: metrics, containerPort: 9100}]
           env:
+            - {name: OPS_TARGET, value: {{ .Values.target.environment | quote }}}
+{{- if .Values.target.registryJson }}
+            - {name: OPS_TARGET_REGISTRY, value: /etc/bluecrest-target/registry.json}
+{{- end }}
             - {name: MARKET_METRICS_PORT, value: "9100"}
 {{- if .Values.gateway.enabled }}
             - {name: OPS_GATEWAY_URL, value: "http://ops-gateway:8080"}
@@ -59,7 +63,11 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
-          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+{{- if .Values.target.registryJson }}
+            - {name: target, mountPath: /etc/bluecrest-target, readOnly: true}
+{{- end }}
           # Startup allows initial CSV loading. Readiness controls Service routing;
           # liveness restarts a stalled process and does not validate model output.
           startupProbe:
@@ -74,7 +82,11 @@ spec:
             periodSeconds: 10
             failureThreshold: 3
       # The image filesystem stays read-only; only bounded temporary data is writable.
-      volumes: [{name: tmp, emptyDir: {sizeLimit: 128Mi}}]
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+{{- if .Values.target.registryJson }}
+        - {name: target, configMap: {name: ops-target-registry}}
+{{- end }}
 ---
 apiVersion: v1
 kind: Service

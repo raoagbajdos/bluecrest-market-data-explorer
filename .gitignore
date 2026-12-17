@@ -11,3 +11,18 @@ __pycache__/
 .DS_Store
 
 .azure/
+
+# Terraform provider caches and private state/plan material are never source.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.auto.tfvars
+*.auto.tfvars.json
+# Commit reviewed .terraform.lock.hcl provider checksums.

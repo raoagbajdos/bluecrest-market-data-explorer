@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from market_explorer.metrics import record_gateway
 from market_explorer.ops_service import OPERATIONS, Operations, envelope
+from market_explorer.targets import load_target, request_target_matches
 
 WORKER_SECONDS = 8
 SLOTS = asyncio.Semaphore(1)
@@ -130,6 +131,12 @@ async def operation_call(operation: str, request: Request):
         request.headers.get("authorization", "").encode(), b"Bearer " + token.encode()
     ):
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    try:
+        selected = load_target()
+        if not request_target_matches(request.headers, selected):
+            return JSONResponse({"error": "Target identity mismatch"}, status_code=409)
+    except ValueError:
+        return JSONResponse({"error": "Trusted target unavailable"}, status_code=503)
     raw = bytearray()
     try:
         async with asyncio.timeout(2):

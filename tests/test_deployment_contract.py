@@ -69,6 +69,10 @@ class Commands:
                         ]
                     }
                 )
+            if rest[:3] == ["get", "namespace", "bluecrest"]:
+                return json.dumps({"metadata": {"uid": "bluecrest-namespace-uid"}})
+            if rest[:2] == ["config", "view"]:
+                return "https://127.0.0.1:6443"
             if rest[:3] == ["get", "namespace", "kube-system"]:
                 return "cluster-uid"
             if rest[:4] == ["-n", "kube-system", "get", "configmap"]:

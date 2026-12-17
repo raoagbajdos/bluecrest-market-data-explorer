@@ -5,10 +5,12 @@ import os
 import requests
 
 from market_explorer.ops_service import OPERATIONS, envelope
+from market_explorer.targets import load_target
 
 
 class OpsClient:
     def __init__(self, url=None, token=None):
+        self.target = load_target()
         self.url = (url or os.environ.get("OPS_GATEWAY_URL", "http://127.0.0.1:8080")).rstrip("/")
         self.token = token if token is not None else os.environ.get("OPS_GATEWAY_TOKEN", "")
 
@@ -25,7 +27,11 @@ class OpsClient:
             with requests.post(
                 self.url + "/v1/" + operation,
                 json=arguments or {},
-                headers={"Authorization": "Bearer " + self.token},
+                headers={
+                    "Authorization": "Bearer " + self.token,
+                    "X-Bluecrest-Environment": self.target.environment,
+                    "X-Bluecrest-Cluster": self.target.cluster_ref,
+                },
                 timeout=(2, 8),
                 stream=True,
                 allow_redirects=False,
@@ -40,7 +46,15 @@ class OpsClient:
                         raise ValueError("Gateway response exceeds byte budget")
             import json
 
-            return json.loads(raw)
+            value = json.loads(raw)
+            observed = value.get("target") if isinstance(value, dict) else None
+            if isinstance(observed, dict):
+                expected = self.target.safe_identity(verified=True)
+                if observed != expected:
+                    raise ValueError("Gateway target identity differs from trusted client")
+            elif self.target.environment != "kind-bluecrest-demo":
+                raise ValueError("Cloud gateway target identity absent")
+            return value
         except (requests.RequestException, ValueError):
             return envelope(
                 state="unavailable",

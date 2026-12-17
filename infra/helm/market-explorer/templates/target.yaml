@@ -1,0 +1,7 @@
+{{- if .Values.target.registryJson }}
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: ops-target-registry}
+data:
+  registry.json: {{ .Values.target.registryJson | quote }}
+{{- end }}

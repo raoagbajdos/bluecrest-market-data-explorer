@@ -1190,3 +1190,16 @@ these proposed features.
 
 Primary documentation was checked on 17 December 2026. Product status remains a
 dated reference, not proof of tenant entitlement or a working integration.
+
+
+Trusted target integration in progress (2026-12-17): a trusted registry selects one
+environment; TLS endpoint and live kube-system/bluecrest namespace UIDs precede
+workload and Prometheus observations. Gateway requests bind environment/cluster
+references. Helm mounts the same registry into app/gateway/worker, grants only
+get on two named namespace metadata objects, and accepts immutable image digests.
+The owned kind controller records observed UIDs and API endpoint. Focused target
+tests: 9 passed; four changed gateway/target modules mypy: passed; Helm lint: passed.
+The expanded operations run was 57 passed, 2 failed: one stale MCP discovery set
+(now updated for five new read/proposal tools) and old release fingerprints, which
+remain failures until the reviewed 2.0.0 resources are prepared. No live target
+identity, AKS provisioning or NetworkPolicy enforcement is claimed by these tests.

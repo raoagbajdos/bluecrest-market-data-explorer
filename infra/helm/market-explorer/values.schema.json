@@ -39,6 +39,10 @@
             "IfNotPresent",
             "Always"
           ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^$|^sha256:[a-f0-9]{64}$"
         }
       }
     },
@@ -180,6 +184,28 @@
           "type": "integer",
           "minimum": 60,
           "maximum": 3600
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment",
+        "registryJson"
+      ],
+      "properties": {
+        "environment": {
+          "enum": [
+            "kind-bluecrest-demo",
+            "dev",
+            "uat",
+            "prod"
+          ]
+        },
+        "registryJson": {
+          "type": "string",
+          "maxLength": 65536
         }
       }
     }

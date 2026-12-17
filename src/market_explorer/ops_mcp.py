@@ -47,6 +47,32 @@ def get_active_alerts() -> dict:
     return OpsClient.from_env().call("get_active_alerts")
 
 
+@mcp.tool()
+def get_rollout_status(workload_id: str) -> dict:
+    return OpsClient.from_env().call("get_rollout_status", {"workload_id": workload_id})
+
+
+@mcp.tool()
+def get_endpoints(workload_id: str) -> dict:
+    return OpsClient.from_env().call("get_endpoints", {"workload_id": workload_id})
+
+
+@mcp.tool()
+def get_termination_summaries(workload_id: str) -> dict:
+    return OpsClient.from_env().call("get_termination_summaries", {"workload_id": workload_id})
+
+
+@mcp.tool()
+def get_pod_conditions(pod_id: str) -> dict:
+    return OpsClient.from_env().call("get_pod_conditions", {"pod_id": pod_id})
+
+
+@mcp.tool()
+def get_recovery_proposals(workload_id: str) -> dict:
+    """Return a bound proposal only; this tool has no execution permission."""
+    return OpsClient.from_env().call("get_recovery_proposals", {"workload_id": workload_id})
+
+
 def main():
     for tool in mcp._tool_manager.list_tools():
         tool.fn_metadata.arg_model.model_config["extra"] = "forbid"

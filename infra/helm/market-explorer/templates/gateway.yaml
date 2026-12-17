@@ -15,7 +15,7 @@ rules:
     resources: [deployments, replicasets]
     verbs: [get, list]
   - apiGroups: [""]
-    resources: [pods, events, pods/log]
+    resources: [pods, events, pods/log, services, endpoints]
     verbs: [get, list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -25,6 +25,23 @@ metadata:
 subjects:
   - {kind: ServiceAccount, name: ops-gateway, namespace: {{ .Release.Namespace }}}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ops-gateway}
+---
+# Only named namespace metadata is readable cluster-wide; no node/list grant.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: {{ .Release.Name }}-target-identity}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [kube-system, {{ .Release.Namespace }}]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: {{ .Release.Name }}-target-identity}
+subjects:
+  - {kind: ServiceAccount, name: ops-gateway, namespace: {{ .Release.Namespace }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ .Release.Name }}-target-identity}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -49,14 +66,17 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: {{ include "bluecrest.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: [uvicorn, market_explorer.ops_gateway:app, --host, 0.0.0.0, --port, "8080"]
           ports: [{name: http, containerPort: 8080}, {name: metrics, containerPort: 9100}]
           env:
+            - {name: OPS_TARGET, value: {{ .Values.target.environment | quote }}}
+{{- if .Values.target.registryJson }}
+            - {name: OPS_TARGET_REGISTRY, value: /etc/bluecrest-target/registry.json}
+{{- end }}
             - {name: HOME, value: /tmp}
             - {name: OPS_IN_CLUSTER, value: "true"}
-            - {name: OPS_KUBE_CONTEXT, value: kind-bluecrest-demo}
             - {name: OPS_NAMESPACE, value: {{ .Release.Namespace | quote }}}
             - {name: OPS_METRICS_PORT, value: "9100"}
             - {name: OPS_PROMETHEUS_URL, value: {{ .Values.gateway.prometheusUrl | quote }}}
@@ -64,11 +84,19 @@ spec:
               valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
           resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
-          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+{{- if .Values.target.registryJson }}
+            - {name: target, mountPath: /etc/bluecrest-target, readOnly: true}
+{{- end }}
           startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 2, failureThreshold: 30}
           readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
           livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
-      volumes: [{name: tmp, emptyDir: {sizeLimit: 64Mi}}]
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+{{- if .Values.target.registryJson }}
+        - {name: target, configMap: {name: ops-target-registry}}
+{{- end }}
 ---
 apiVersion: v1
 kind: Service

@@ -526,6 +526,42 @@ class Demo:
         self.save("image-release.json", report)
         return report
 
+    def register_target(self, state):
+        """Record observed identity only inside the already verified owned cluster.
+
+        No namespace is adopted from another cluster: create/up have checked the
+        repository ownership token, Docker node IDs and kube-system UID first.
+        A later namespace recreation changes this registry and invalidates clients.
+        """
+        namespace = self.kube("get", "namespace", "bluecrest", "--ignore-not-found", "-o", "json")
+        if not namespace:
+            self.kube("create", "namespace", "bluecrest")
+            namespace = self.kube("get", "namespace", "bluecrest", "-o", "json")
+        uid = json.loads(namespace)["metadata"]["uid"]
+        server = self.kube(
+            "config", "view", "--minify", "-o", "jsonpath={.clusters[0].cluster.server}"
+        )
+        self.save(
+            "target-registry.json",
+            {
+                "schema_version": "1",
+                "targets": {
+                    CONTEXT: {
+                        "environment": CONTEXT,
+                        "platform": "kind",
+                        "context": CONTEXT,
+                        "namespace": "bluecrest",
+                        "workloads": ["market-explorer", "incident-demo"],
+                        "cluster_resource_id": "kind://bluecrest-demo",
+                        "cluster_uid": state["cluster_uid"],
+                        "namespace_uid": uid,
+                        "api_server": server,
+                    }
+                },
+            },
+        )
+        return self.directory / "target-registry.json"
+
     def up(self, profile):
         if not self.doctor(profile):
             raise DemoError(
@@ -543,6 +579,7 @@ class Demo:
         state.update(status="installing", desired_profile=profile)
         self.save("owner.json", state)
         self.install_cni()
+        registry = self.register_target(state)
         sha = self.command("git", "rev-parse", "HEAD")
         image = "bluecrest-market-explorer:demo-" + sha[:12]
         self.command(
@@ -562,6 +599,8 @@ class Demo:
             f"image.tag={image.split(':')[1]}",
             "--set",
             "replicas=1",
+            "--set-file",
+            "target.registryJson=" + str(registry),
             "--wait",
             "--timeout",
             "180s",

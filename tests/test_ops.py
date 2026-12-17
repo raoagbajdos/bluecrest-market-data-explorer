@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from market_explorer import ops_agent
 from market_explorer.ops_client import OpsClient
 from market_explorer.ops_gateway import app
+from market_explorer.metric_catalogue import CATALOGUE
 from market_explorer.ops_service import METRICS, Operations
 
 
@@ -96,10 +97,14 @@ def test_query_scope_units_and_freshness(monkeypatch, metric):
     assert result["state"] == "stale"
     assert result["series"][0]["values"][0][1] is None
     assert result["unit"] == METRICS[metric][1]
-    assert all(
-        'namespace="bluecrest"' in q and 'pod=~"owned\\-pod"' in q.replace("\\\\", "\\")
-        for q in queries
-    )
+    assert all('namespace="bluecrest"' in q for q in queries)
+    entry = CATALOGUE[metric]
+    if entry.source in {"application", "gateway"}:
+        service_name = "market-explorer" if entry.source == "application" else "ops-gateway"
+        assert all(f'service="{service_name}"' in q and "pod=~" not in q for q in queries)
+        assert "aggregate" in result["scope"]
+    else:
+        assert all('pod=~"owned\\-pod"' in q.replace("\\\\", "\\") for q in queries)
     assert result["observed_at"] != end.isoformat()
 
 
@@ -174,6 +179,11 @@ async def test_real_operations_mcp(monkeypatch):
         await session.initialize()
         names = {t.name for t in (await session.list_tools()).tools}
         assert names == {
+            "get_rollout_status",
+            "get_endpoints",
+            "get_termination_summaries",
+            "get_pod_conditions",
+            "get_recovery_proposals",
             "get_workload_health",
             "get_deployment_details",
             "get_pod_details",

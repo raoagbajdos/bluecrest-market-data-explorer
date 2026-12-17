@@ -26,11 +26,15 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: investigator
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: {{ include "bluecrest.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: [python, -m, market_explorer.investigation_job]
           args: [--workload, {{ .Values.investigation.workload | quote }}, --release, {{ .Values.investigation.release | quote }}, --stdout]
           env:
+            - {name: OPS_TARGET, value: {{ .Values.target.environment | quote }}}
+{{- if .Values.target.registryJson }}
+            - {name: OPS_TARGET_REGISTRY, value: /etc/bluecrest-target/registry.json}
+{{- end }}
             - {name: HOME, value: /tmp}
             # The reproducible demo makes no paid model call or outbound model request.
             - {name: OPS_AGENT_MODE, value: scripted}
@@ -39,6 +43,14 @@ spec:
               valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
           securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
-          volumeMounts: [{name: tmp, mountPath: /tmp}]
-      volumes: [{name: tmp, emptyDir: {sizeLimit: 32Mi}}]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+{{- if .Values.target.registryJson }}
+            - {name: target, mountPath: /etc/bluecrest-target, readOnly: true}
+{{- end }}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
+{{- if .Values.target.registryJson }}
+        - {name: target, configMap: {name: ops-target-registry}}
+{{- end }}
 {{- end }}

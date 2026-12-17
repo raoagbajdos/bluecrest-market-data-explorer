@@ -1,6 +1,7 @@
 """Read-only, ownership-scoped Kubernetes and Prometheus operations."""
 
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -11,6 +12,7 @@ import requests
 from kubernetes import client, config
 
 from market_explorer.metric_catalogue import CATALOGUE
+from market_explorer.targets import load_target, verify_api_target
 
 OPERATIONS = {
     "get_workload_health",
@@ -36,15 +38,17 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
-def envelope(data=None, state="connected", observed_at=None, error=None):
+def envelope(data=None, state="connected", observed_at=None, error=None, *, target=None):
     result = {
         "state": state,
-        "source": "Live local Kubernetes / Prometheus",
+        "source": "Read-only Kubernetes / Prometheus observation",
         "observed_at": observed_at,
         "fetched_at": now(),
         "data": data,
         "error": error,
     }
+    if target is not None:
+        result["target"] = target
     result["evidence_id"] = hashlib.sha256(
         json.dumps(result, sort_keys=True, default=str).encode()
     ).hexdigest()[:20]
@@ -53,13 +57,14 @@ def envelope(data=None, state="connected", observed_at=None, error=None):
 
 class Operations:
     def __init__(self, api=None):
-        self.namespace = os.environ.get("OPS_NAMESPACE", "bluecrest")
-        self.workloads = tuple(
-            os.environ.get("OPS_WORKLOADS", "market-explorer,incident-demo").split(",")
-        )
-        if os.environ.get("OPS_KUBE_CONTEXT", "kind-bluecrest-demo") != "kind-bluecrest-demo":
-            raise ValueError("Only kind-bluecrest-demo is permitted")
+        self.target = load_target()
+        self.namespace = self.target.namespace
+        self.workloads = self.target.workloads
         self.api = api
+        # Injection is a test seam, not an HTTP/model capability. Unconfigured
+        # fixtures remain explicitly unverified and cannot become runtime proof.
+        self._injected_api = api is not None
+        self._target_verified = False
         self.prometheus = os.environ.get("OPS_PROMETHEUS_URL", "http://127.0.0.1:9090").rstrip("/")
 
     def __enter__(self):
@@ -69,6 +74,7 @@ class Operations:
         self.close()
 
     def close(self):
+        self._target_verified = False
         if self.api is not None and hasattr(self.api, "close"):
             self.api.close()
             self.api = None
@@ -81,10 +87,14 @@ class Operations:
                 path = os.environ.get("DIAGNOSTIC_KUBECONFIG")
                 if not path:
                     raise RuntimeError("Restricted DIAGNOSTIC_KUBECONFIG is required")
-                config.load_kube_config(path, context="kind-bluecrest-demo")
+                config.load_kube_config(path, context=self.target.context)
             cfg = client.Configuration.get_default_copy()
             cfg.retries = 0
+            self._target_verified = False
             self.api = client.ApiClient(cfg)
+        if not self._injected_api and not self._target_verified:
+            verify_api_target(self.api, self.target)
+            self._target_verified = True
         return client.AppsV1Api(self.api), client.CoreV1Api(self.api)
 
     def workload(self, workload_id):
@@ -312,7 +322,9 @@ class Operations:
         target = getattr(self, "target", None)
         if target is None:
             return {"state": "unavailable", "reason": "verified_target_required", "executed": False}
-        proposal = propose_recovery(target.safe_identity(), data, classify([observation]))
+        proposal = propose_recovery(
+            target.safe_identity(verified=self._target_verified), data, classify([observation])
+        )
         return {"proposal": proposal.model_dump(mode="json"), "executed": False}
 
     def prom(self, path, params):
@@ -349,7 +361,8 @@ class Operations:
         ):
             raise ValueError("Time range must be timezone-aware, positive and at most one hour")
         _, pods = self.workload(workload_id)
-        if not pods:
+        entry = CATALOGUE[metric_id]
+        if not pods and entry.source not in {"application", "gateway"}:
             return {
                 "state": "warming_up",
                 "series": [],
@@ -470,11 +483,18 @@ class Operations:
     def call(self, operation, arguments=None):
         if operation not in OPERATIONS:
             raise ValueError("Unsupported operation")
-        data = getattr(self, operation)(**(arguments or {}))
+        method = getattr(self, operation)
+        inspect.signature(method).bind(**(arguments or {}))
+        # Even service-wide Prometheus queries require the selected cluster's
+        # identity probe first. Checking only workload lookups would leave an
+        # alternate path around target verification.
+        self.connect()
+        data = method(**(arguments or {}))
         if len(json.dumps(data, default=str)) > 240000:
             raise RuntimeError("Operation response exceeds byte budget")
         return envelope(
             data,
             state=data.get("state", "connected") if isinstance(data, dict) else "connected",
-            observed_at=data.get("observed_at") if isinstance(data, dict) else None,
+            observed_at=(data.get("observed_at", now()) if isinstance(data, dict) else now()),
+            target=self.target.safe_identity(verified=self._target_verified),
         )

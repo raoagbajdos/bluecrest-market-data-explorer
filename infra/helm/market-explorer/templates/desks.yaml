@@ -54,7 +54,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: synthetic-feed
-          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          image: {{ include "bluecrest.image" $ | quote }}
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           # Small synthetic HTTP workload; it is not an actual trading feed.
           command: [python, -m, http.server, '8501', --directory, /app/data]
