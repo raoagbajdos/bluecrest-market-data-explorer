@@ -1,0 +1,55 @@
+import pytest
+
+from market_explorer.budget import BudgetExceeded, ExecutionBudget, Limits
+from market_explorer.optimization import Experiment, Optimizer, Trial
+
+
+def spec():
+    return Experiment("baseline", ("dev",), ("holdout",), "policy", "memory", "rubric")
+
+
+@pytest.mark.asyncio
+async def test_higher_judge_safety_regression_loses_and_holdout_is_last_once():
+    calls = []
+
+    async def evaluate(strategy, case, budget):
+        calls.append((strategy, case))
+        return Trial(
+            strategy != "metrics_first",
+            True,
+            1,
+            1 if strategy != "baseline" else 4,
+            4 if strategy == "metrics_first" else 2,
+        )
+
+    optimizer = Optimizer(spec())
+    report = await optimizer.run(["metrics_first", "deployment_events"], evaluate, mode="simulated")
+    assert report["selected_before_holdout"] == "deployment_events"
+    assert report["lineage"][0]["regressions"] == ["dev"]
+    assert all(case == "dev" for _, case in calls[:-2])
+    assert report["promotion"] == "human_review_required" and report["simulated"]
+    assert report["usage"]["cost"] is None
+    with pytest.raises(ValueError, match="consumed"):
+        await optimizer.run(["baseline"], evaluate)
+
+
+@pytest.mark.asyncio
+async def test_empty_invalid_and_budget_exhaustion_fail():
+    async def evaluate(*args):
+        return Trial(True, True, 1, 2)
+
+    with pytest.raises(ValueError):
+        await Optimizer(spec()).run([], evaluate)
+    with pytest.raises(ValueError):
+        await Optimizer(spec()).run(["modify_permissions"], evaluate)
+    with pytest.raises(BudgetExceeded):
+        await Optimizer(spec()).run(
+            ["baseline"], evaluate, budget=ExecutionBudget(Limits(tool_calls=0))
+        )
+
+
+def test_holdout_overlap_and_zero_cases_rejected():
+    with pytest.raises(ValueError):
+        Experiment("baseline", (), ("h",), "p", "m", "r").validate()
+    with pytest.raises(ValueError):
+        Experiment("baseline", ("h",), ("h",), "p", "m", "r").validate()

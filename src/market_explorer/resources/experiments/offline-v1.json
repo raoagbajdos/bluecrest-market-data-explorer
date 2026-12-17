@@ -1,0 +1,1 @@
+{"version":"offline-v1","mode":"simulated","development_case_ids":["market-comparison","unknown-instrument"],"holdout_case_ids":["empty-window","short-sample"],"strategies":["deployment_events","metrics_first"],"repetitions":1,"max_candidates":3,"promotion":"human_review_required"}
