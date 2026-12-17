@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "marketData": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--locked", "python", "-m", "market_explorer.market_mcp"]
+    },
+    "pythonDev": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--locked", "python", "-m", "market_explorer.python_tools"]
+    },
+    "kubernetesDiagnostics": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--locked", "python", "-m", "market_explorer.diagnostics"],
+      "env": {
+        "DIAGNOSTIC_KUBECONFIG": ".local/diagnostics.kubeconfig"
+      }
+    },
+    "openaiDocs": {
+      "type": "http",
+      "url": "https://developers.openai.com/mcp"
+    }
+  }
+}

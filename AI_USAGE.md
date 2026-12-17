@@ -13,3 +13,15 @@ Accepted decisions: Streamlit/Plotly, Python 3.12, uv lockfile, supported MCP v1
 Runtime model APIs require separate credentials and billing from coding-assistant subscriptions. No live-model quality claim is made. See REPORT.md for observed command results and limitations. No mock enterprise integration is represented as a passing check.
 
 Independent cross-review: application worker reviewed agent orchestration and identified startup deadline/client-cleanup gaps; tools worker reviewed diagnostic access boundaries and noted best-effort event sampling. Fixes and limitations are recorded in code and docs. The review used native workers, not an independently launched quality-reviewer TOML process. Subsequent real tests exposed FastMCP v1 ignoring outer extra arguments; strict wrapper configuration and a subprocess regression assertion were added with the SDK pinned.
+
+Follow-up on 2026-12-17: the user requested MCP configuration, one-shot recreation
+instructions and Streamlit testing. The coordinator delegated separate ownership
+of `instructions.md`, Python development MCP/tools tests, and independent UI
+review/AppTest coverage. The coordinator integrated portable MCP JSON and setup
+documentation, ran the complete Python checks and exercised the dashboard with
+local Chrome through Playwright. Official VS Code/OpenAI documentation informed
+the client schema and documentation endpoint. Independent review identified that
+the first Python check timeout only killed its direct process; process-group
+cleanup and a regression check were then requested. No live model request,
+external message, cluster deployment or public publishing was performed. See the
+current verification section in REPORT.md for executed evidence and limitations.

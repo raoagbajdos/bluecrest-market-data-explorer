@@ -1,12 +1,102 @@
 # MCP setup
-Run `uv sync --locked` at repository root. `.codex/config.toml` registers market-data and optional official read-only OpenAI documentation tools. Review project trust before enabling; `codex mcp list` only proves registration. `uv run pytest tests/test_mcp.py` verifies real subprocess initialise, discovery, invocation, error handling and shutdown.
 
-Portable market command: `uv run --locked python -m market_explorer.market_mcp`. Launch Codex from the repository root: relative uv project and dataset resolution depend on cwd. No `${workspaceFolder}` substitution is assumed in Codex. For launching elsewhere, use a local configuration with absolute `cwd` and absolute uv executable if it is not on PATH; do not commit machine-specific paths. Dataset path is trusted process configuration, never a model tool argument. Existing global settings remain untouched.
+Run `uv sync --locked` at repository root. [mcp.json](../mcp.json) is a portable
+`mcpServers` configuration for these development tools:
 
-Diagnostics are opt-in after deployment and restricted identity generation. See infra/rbac and RUNBOOK; use a dedicated kubeconfig stored under ignored .local, never the operator admin identity. Keep it out of application containers. Add a local mcp_servers entry using the diagnostics module and its documented environment variables. Do not activate an unconfigured admin fallback.
+| Server | Tools and limits |
+| --- | --- |
+| `marketData` | Python analytics: describe the trusted synthetic dataset, calculate metrics, compare at most eight instruments. No model-selected files. |
+| `pythonDev` | Inspect Python/package versions; run fixed lint, format-check, typing, pytest or startup checks. No arbitrary Python, shell, paths or command arguments. |
+| `kubernetesDiagnostics` | Fixed `kind-bluecrest-demo` context and `bluecrest` namespace: deployment status, recent events and bounded application Pod logs. Restricted kubeconfig required; no ambient administrator fallback. |
+| `openaiDocs` | Public documentation search/read for the optional live agent's OpenAI API integration. Network access required; no API key or model inference needed. |
 
-No generic mcp.json is supplied. The installed VS Code extensions do not establish a compatible current Copilot harness. If adding Copilot later, verify that harness's native .mcp.json schema and trust behaviour first; older VS Code mcp.json guidance must not create duplicate active registrations.
+## Load into a client
 
-stdout is reserved for MCP protocol; logs go to stderr. SDK timeouts and application deadlines bound requests. Annotation hints describe tools; dispatch validation and RBAC enforce access.
+Launch the client **from this repository root**, with `uv` on PATH. Both uv project
+selection and the diagnostic kubeconfig are relative to that directory. The root
+`mcp.json` is an import template, not a universally auto-discovered filename.
 
-Actual client observation: `codex mcp list` in this session returned “No MCP servers configured yet”; the project configuration was therefore not demonstrated as loaded by this harness. Do not equate the committed config with active registration. Restart standalone Codex from the repository root after reviewing trust, inspect effective configuration, then list tools. The SDK subprocess integration is verified separately. `.codex/diagnostics.example.toml` supplies the optional diagnostic entry; replace its absolute path locally with the output of scripts/diagnostic-identity.sh. No environment interpolation is assumed. Diagnostic event retrieval is a bounded best-effort sample, not a complete audit history.
+For a current Copilot harness that reads workspace-root `.mcp.json`, copy the
+template once (without overwriting an existing local configuration):
+
+```sh
+cp -n mcp.json .mcp.json
+```
+
+Review the resulting file and the client's workspace trust/server controls. Remove
+`kubernetesDiagnostics` until the restricted identity below exists, and remove
+`openaiDocs` for an entirely offline setup. Inspect the intended session's available
+tools and make an actual call. The current [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+documents the portable `mcpServers` format and native `.mcp.json` destination;
+the older editor-managed `.vscode/mcp.json` uses a different `servers` schema.
+Other clients may need their own native location or import operation. Do not
+register the same tools through both native and forwarded configurations.
+
+Codex uses TOML rather than this JSON. No `.codex/config.toml` exists in this
+checkout. To configure a local client, add the desired entries to its project
+configuration, for example:
+
+```toml
+[mcp_servers.marketData]
+command = "uv"
+args = ["run", "--locked", "python", "-m", "market_explorer.market_mcp"]
+
+[mcp_servers.pythonDev]
+command = "uv"
+args = ["run", "--locked", "python", "-m", "market_explorer.python_tools"]
+
+[mcp_servers.kubernetesDiagnostics]
+command = "uv"
+args = ["run", "--locked", "python", "-m", "market_explorer.diagnostics"]
+env = { DIAGNOSTIC_KUBECONFIG = ".local/diagnostics.kubeconfig" }
+
+[mcp_servers.openaiDocs]
+url = "https://developers.openai.com/mcp"
+```
+
+For launch from another directory, set a trusted absolute `cwd` in the client's
+local configuration; do not commit machine-specific paths. `codex mcp list`
+establishes registration only. These instructions do not modify global settings.
+
+## Python checks
+
+`python_environment()` reports interpreter and installed package versions.
+`run_python_check(check=...)` accepts only `lint`, `format`, `types`, `tests` or
+`startup`. The checks run using the server's interpreter, in a fixed repository
+directory, with a deadline and bounded returned output. `format` checks formatting
+without rewriting files. Check execution requires POSIX process-group cleanup
+(macOS/Linux), so timed-out checks and their child processes can be terminated
+together. Captured output is stored in temporary files; only the returned output
+is size-limited. These tools execute trusted repository code; behavioural
+restrictions are not sandbox isolation. Keep the development server outside the
+application container and the market agent's tool allowlist.
+
+## Kubernetes diagnostics
+
+After a deployment to the explicitly named local kind cluster, create the dedicated
+short-lived read-only identity:
+
+```sh
+scripts/diagnostic-identity.sh
+```
+
+See [RUNBOOK](RUNBOOK.md) and `infra/rbac/diagnostics.yaml` for prerequisites,
+scope and verification. The script writes `.local/diagnostics.kubeconfig` and
+checks allowed/denied permissions. Its token expires after approximately one
+hour; rerun the script to refresh it. `.local/` is ignored; never commit its contents
+or mount this identity into application containers. The MCP configuration fixes
+this credential file through trusted process configuration. Without it, calls fail
+closed. No cluster was deployed merely by adding this configuration. Events are a
+bounded best-effort sample, not a complete audit history; logs are untrusted content.
+
+## Verify protocol separately from registration
+
+```sh
+uv run pytest tests/test_mcp.py tests/test_diagnostics.py tests/test_python_tools.py
+```
+
+These tests use actual SDK stdio subprocess discovery/calls. Diagnostic boundary
+tests do not establish live cluster access or effective RBAC. Likewise, committing
+configuration does not prove client registration or remote documentation transport.
+The documentation endpoint is published in [OpenAI's Docs MCP guide](https://developers.openai.com/learn/docs-mcp).
+Stdout is reserved for MCP protocol; diagnostics belong on stderr.

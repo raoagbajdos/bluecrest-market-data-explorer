@@ -1,5 +1,77 @@
 # Implementation and verification report
 
+## Follow-up verification — 2026-12-17
+
+Added portable `mcp.json` entries for the existing market analytics and restricted
+Kubernetes diagnostic servers, a new bounded Python development server, and the
+official public OpenAI documentation endpoint. `docs/MCP_SETUP.md` explains native
+client import, repository-root launch, optional restricted credentials and trust.
+No active client registration is claimed. Actual SDK smoke calls using commands
+read directly from `mcp.json` initialized and discovered all three local servers:
+market description and Python startup checks passed; Kubernetes deployment status
+rejected the absent restricted credential file as expected. This establishes
+configuration launch/protocol behaviour, not live Kubernetes access. The remote
+documentation endpoint's invocation remains unverified.
+
+Added self-contained `instructions.md` for functional one-shot recreation, README
+entry points, and ignore rules for local credentials, client copies and caches.
+The checkout does not contain the `.codex` role/config files described in the
+original implementation record below; setup documentation now states that limit
+and provides explicit TOML examples instead of linking to absent files.
+
+Four additional Streamlit AppTest cases cover selected-symbol/date metrics and
+rows, empty selections/windows, a real scripted investigation through MCP with
+rerun persistence, and provider-error isolation. Independent review found no
+application correctness issue in these paths. An initial cold AppTest run timed
+out in the existing initial-render case; the unchanged focused rerun passed all
+six UI tests in 8.16 seconds, and the complete suite subsequently passed 42 tests
+in 22.66 seconds. Final results after the development-tool timeout correction are
+recorded below.
+
+A real local headless Streamlit server on `127.0.0.1:18501` and Chrome driven by
+Playwright passed `scripts/browser-smoke.py`: health endpoint, six initial metrics,
+both Plotly charts, moving-average widget updates, zoom range changes, legend
+toggle state, 520-row CSV download with both symbols, provenance tab, completed
+scripted MCP investigation/evidence/trace, and stale-evidence handling after
+removing an instrument. No JavaScript page errors were observed. The first script
+attempt used an outdated anchor selector for a Plotly button; it was corrected to
+the actual accessible button and rerun successfully. No application change was
+needed. This is a Chrome smoke test, not cross-browser or exhaustive UI coverage.
+The temporary browser context and test server were stopped.
+
+Executed browser commands (Playwright was temporary tooling; `uv.lock` unchanged):
+
+```sh
+uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=18501 --server.headless=true --browser.gatherUsageStats=false
+uv run --with playwright python scripts/browser-smoke.py --browser-executable '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+```
+
+Independent review identified that the first Python development check deadline
+terminated only its direct process, potentially leaving pytest's MCP descendants
+running. The follow-up implementation uses POSIX process-group cleanup and rejects
+unsupported execution platforms; returned output is capped, while temporary capture
+files have no disk quota. The tools execute trusted repository code and are not a
+sandbox. They remain outside the market agent's allowlist. No live model calls,
+cluster deployment, RBAC enforcement check, container build, remote CI, push or
+publishing was performed in this follow-up. Historical infrastructure limitations
+below remain unverified.
+
+Final executed checks after the process-group correction:
+
+| Command/check | Result |
+| --- | --- |
+| `uv sync --locked` | Passed; existing lockfile unchanged. |
+| `uv run pytest` | **44 passed in 18.01 seconds**, including six AppTest cases and ten Python development MCP tests. |
+| `uv run ruff check .` | All checks passed. |
+| `uv run ruff format --check .` | 34 files already formatted. |
+| `uv run mypy src` | Success, no issues in ten source files. |
+| `uv run python -m market_explorer.startup` | Passed; 520 rows validated with the committed dataset SHA-256. |
+| Playwright/Chrome smoke script above | Passed all exercised interactions; no JavaScript page errors. |
+| `git diff --check` | Passed. |
+
+The remaining sections preserve the original implementation record; their earlier
+test counts, tool-registration observations and server availability are historical.
+
 ## Implemented and verified locally
 - Python 3.12.10 project with uv 0.13.13 and genuinely resolved uv.lock. MCP is pinned to supported maintenance version 1.30.0; Streamlit 1.68.0, Plotly 6.9.0 and OpenAI SDK 2.54.0 are locked.
 - Seeded synthetic CSV: 520 rows, SHA-256 `d0635b50b99eeb6f448d0c349e763569ca5bb1215eb24c11f82e55931505b7bc`. Shared bounded validation, intentional sorting and explicit GBP pounds.
