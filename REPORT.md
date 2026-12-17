@@ -86,6 +86,70 @@ AKS-specific identity/client integration and rollout/rollback assurance. Intervi
 context does not establish a company infrastructure inventory.
 
 
+## AKS Automatic review and targeted hardening — 2026-12-17
+
+This increment reconciles the earlier documentation branch with inspected `main`
+at `4df764a1da5fc18f40e737d491f925b94604c153`, preserving the implementation and
+execution evidence below. The current baseline [Checks run 50078643867](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50078643867)
+completed all 11 jobs successfully. Its Python job reports **252 passed**, and its
+required kind job exercised the deployed application. The earlier successful full
+profile remains attributed to `bf4616c` and run50076159932; neither baseline is
+evidence for subsequent untested changes.
+
+### Actual changes
+
+- The browser failure upload previously included the whole `.local/evidence`
+  directory, including raw Streamlit output. It now runs a small standard-library
+  exporter and uploads only a fresh allowlisted directory after that exporter
+  succeeds. No raw logs, unknown files or unrestricted error text are selected.
+  Original job failures remain failures. There is no evidence that an actual
+  secret was exposed by the previous synthetic CI runs.
+- Four new subprocess regression tests execute the real exporter. They cover
+  planted secrets in excluded logs/metadata, strict safe-value selection, symlink
+  inputs/output parents, stale output directories and oversized metadata. Fixed
+  screenshots are copied unchanged: this is a synthetic-demo artifact boundary,
+  **not screenshot redaction for confidential production interfaces**.
+- The gateway Pod now explicitly selects `seccompProfile: RuntimeDefault`, matching
+  the application's existing setting. Existing identities and permissions are
+  unchanged. Helm/rendered and runtime acceptance remain separate evidence.
+- [AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) specifies an
+  optional Automatic profile through the existing azd/Bicep/Helm ownership chain,
+  required identity/network/admission adaptations, quality gates and at most three
+  small feature additions. The lifecycle Codex brief, Azure guide, interview notes
+  and README now reflect the passing baseline rather than the earlier cluster
+  blocker. **The Automatic profile itself is not implemented or provisioned.**
+
+### Verification and remaining work
+
+Focused local execution: **5 passed** in `tests/test_artifact_hygiene.py`, comprising
+the four new browser-export regressions and the existing integration-export test.
+The unchanged integration exporter was fetched at the inspected main SHA for this
+focused run; no wider local checkout is implied. Ruff 0.17.7 checks
+and formatting passed for the changed Python files. Workflow YAML parsed, and the
+gateway's literal security context parsed with the expected seccomp profile.
+Documentation checks parsed 16 Markdown files, resolved 156 local links against
+the inspected tree plus additions, and syntax-checked 26 shell example blocks.
+Examples were not executed; no new diagram-rendering result is claimed. Current
+main content was preserved apart from three reviewed stale-wording corrections.
+These targeted checks do not claim a full local checkout, Helm execution, a new
+full-profile cluster run or cloud deployment. Subsequent branch Actions are the
+source of evidence for the integrated change, with their own commit/run identities.
+
+The first branch Checks run at `a1c0777` (50087320427; PR run50087336263) exposed
+one extra trailing blank line in `.github/workflows/checks.yml`. The strict YAML
+job correctly failed; the workflow was normalised to one final newline and pinned
+yamllint 1.38.0 passed locally with the repository's actual configuration. Those
+initial failures remain historical; a subsequent commit must pass its own checks.
+
+The verified baseline already covers unit/contract/regression tests, actual SDK
+controlled transport, real MCP subprocesses, UI smoke, required app-kind acceptance
+and a separately successful full-kind scenario. Remaining supply-chain work is
+explicit: exact-image OS/package scanning and SBOM, base-image digests with updates,
+and verified archives for all downloaded platform tools. Remote branch-protection
+enforcement could not be established through the available read permissions.
+Azure authentication, provisioning and live cloud smoke remain unexecuted; no paid
+cloud resource or live-model call was performed in this increment.
+
 ## Final integration pass — 2026-12-17
 
 The executable implementation was verified at `bf4616c`. Work began on clean

@@ -111,3 +111,38 @@ absence on the wire, useful structured evidence retained, pre-dispatch policy
 rejection, current facts separated from read-only memory, and wrong-role rejection
 before dependent work. Those controlled results are not a live model/cluster score.
 Historical reports must not be relabelled to make later changes look verified.
+
+## Lifecycle extension design evidence
+
+### Current hardening and optional Automatic design
+
+- Browser artifact boundary: [exporter](../scripts/sanitize-browser-evidence.py),
+  [subprocess regressions](../tests/test_artifact_hygiene.py) and the failure-only
+  path in [Checks](../.github/workflows/checks.yml). Selection excludes raw logs;
+  synthetic screenshots are not redacted production screenshots.
+- Gateway seccomp: [Helm Pod template](../infra/helm/market-explorer/templates/gateway.yaml)
+  explicitly sets RuntimeDefault. Parse/render evidence and a live deployment
+  are distinct; consult the current REPORT and commit checks.
+- [Automatic/quality addendum](AKS_AUTOMATIC_AND_QUALITY.md): optional profile
+  specification and acceptance criteria. No Automatic cluster or cloud smoke
+  result is established by adding this document.
+
+### Earlier lifecycle specification
+
+The lifecycle documentation update is a repository audit and implementation plan.
+Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and
+[enterprise roadmap](PRODUCTION_ROADMAP.md) do not establish runtime capabilities.
+
+| Proposed claim | Evidence required before advertising it |
+| --- | --- |
+| Immutable agent releases | Executed manifest/hash/configuration mismatch tests; packaged image resolves the same release without a Git worktree. |
+| Scoped approved memory | Pending/expired/cross-scope/injection/deletion tests; fixed evaluation snapshot; no historical fact promoted to current evidence. |
+| Useful LLM judging | Real typed adapter checks plus separately recorded model grading and human calibration; no deterministic gate overridden. |
+| Improved candidate strategy | Comparable baseline/challenger runs, untouched final holdout, budgets and human promotion record; no broad claim from toy fixtures. |
+| Independent in-cluster investigator | Actual named-kind Job, exit state, gateway evidence, identity/traffic denial tests and cleaned-up resources. |
+| Lens integration | Actual desktop connection and relevant views/metrics inspected under the documented credential; kubectl alone is insufficient. |
+| Confidential hybrid deployment | Approved local disclosure policy, effective identity/egress controls and a verified enterprise pilot; synthetic logs cannot prove this. |
+
+Historical results retain their original commit. The required evidence is not
+substituted by adding a document, an unchecked TODO, a model-generated score or a
+configured workflow.

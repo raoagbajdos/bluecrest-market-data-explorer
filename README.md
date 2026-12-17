@@ -350,10 +350,11 @@ evaluation gate. It does not introduce a competing agent framework.
 | Hill climbing | No optimiser or automatic promotion. | Bounded offline strategy experiments with a separate holdout and human promotion. |
 | In-cluster investigator | UI investigations execute in the application process when deployed. | Optional one-shot Kubernetes Job reusing the operations loop and gateway. |
 | Lens | No Lens GUI acceptance evidence. | Optional [desktop reviewer workflow](docs/LENS.md), reusing the cluster and Prometheus. |
+| AKS Automatic | Current Azure sandbox is conventional Base/Free AKS; cloud acceptance is unexecuted. | Optional managed profile through the same azd/Bicep entry point and Helm chart; see [quality and cloud specification](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
 
-First establish existing local/CI Kubernetes acceptance on a supported runtime;
-the historical test results in REPORT do not prove a successful deployment. The
-extension must also address two boundaries: bounded logs are not redacted logs,
+Preserve the now-verified Linux CI application and full-profile Kubernetes
+acceptance. The Mac's unsupported container runtime remains a separate local
+limitation. The extension must address two boundaries: bounded logs are not redacted logs,
 and the enforcing application NetworkPolicy does not currently allow hosted-model
 egress. Neither more agent instructions nor a judge resolves those issues.
 
@@ -361,6 +362,11 @@ The [production roadmap](docs/PRODUCTION_ROADMAP.md) maps the reported hybrid,
 on-premises and single-live-cluster context to prerequisites and acceptance evidence.
 Microsoft Foundry and Azure SRE Agent are separately evaluated options; an AKS
 deployment is not automatically an integration with either service.
+
+[AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) maps existing unit,
+regression, integration and smoke coverage to the next acceptance criteria. It
+limits additional visible features to an evidence summary/export, image-security
+evidence, and one chart built on existing deterministic analytics.
 
 ## Troubleshooting, evidence and limits
 

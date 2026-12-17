@@ -26,9 +26,17 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:18501/_stcore/health && break; sleep 1; done
           uv run python scripts/browser-smoke.py --expect-unavailable --screenshots .local/evidence/screenshots
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Select safe browser failure evidence
+        id: browser_evidence
         if: failure()
-        with: {name: browser-evidence, path: .local/evidence, include-hidden-files: true}
+        run: python scripts/sanitize-browser-evidence.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure() && steps.browser_evidence.outcome == 'success'
+        with:
+          name: browser-evidence
+          path: .local/browser-safe-evidence
+          include-hidden-files: true
+          if-no-files-found: error
   yaml-workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 5

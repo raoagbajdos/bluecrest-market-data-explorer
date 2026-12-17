@@ -257,6 +257,7 @@ reports preserve those source identities; later documentation commits do not
 rewrite the evaluated SHA.
 
 
+
 ## Lifecycle design and documentation session — 2026-12-17
 
 The user asked ChatGPT to inspect the connected repository and prepare a Codex
@@ -328,3 +329,39 @@ navigation, charts, scripted MCP and release display. A finite simulated experim
 ran once; its second invocation refused holdout reuse. Neither run is live-agent
 quality evidence. The original worktree/UI was preserved, and the lifecycle UI uses
 port8502. Subsequent exact-source, container and CI results belong in REPORT.md.
+
+## AKS Automatic and quality review — 2026-12-17
+
+The user asked whether AKS Automatic fits the Azure CLI setup, whether tests and
+cloud/code/infrastructure/Kubernetes practices are implemented, and how to add
+useful features without excess complexity. ChatGPT inspected the actual connected
+repository at `4df764a1da5fc18f40e737d491f925b94604c153`, the successful current
+required Actions run, and the earlier full-profile run. Current official Microsoft
+documentation informed the optional Automatic design; it was not treated as proof
+that the project's Azure profile had been executed.
+
+Three development tasks divided official Azure research, current CI/source audit,
+and feature/deployment review. The CI reviewer implemented the allowlisted browser
+failure exporter and four executable regression tests. The deployment reviewer
+aligned gateway seccomp with the app and independently reviewed/reran the exporter
+tests. The Azure researcher drafted the bounded Automatic/quality addendum. The
+coordinator reconciled the documentation branch with newer main, reviewed the
+actual changes and updated the implementation prompt, report and claim map.
+
+Key prompt summaries, not reconstructed verbatim transcripts:
+
+- Inspect actual workflow results and implementation before claiming missing or
+  passing tests. Preserve each run's source identity and existing user changes.
+- Verify Automatic's CLI, identity, networking, policy and cost requirements from
+  official sources; retain kind as the no-Azure default and one Bicep/Helm owner.
+- Fix concrete raw-artifact exposure with a small executable exporter and tests
+  that plant private values; never describe screenshot copying as redaction.
+- Keep additions limited to consolidated reviewer evidence, exact-image security
+  and one market-analysis chart; avoid another runtime or evaluation framework.
+
+Actual local checks and their limits are in REPORT.md. The new Automatic profile,
+image scanner/SBOM and extra UI features remain specified future work. No Azure
+resource or paid model was used. Publishing the reconciled draft branch triggers
+its configured CI, whose results must be read separately from local checks. No
+different model identity, external company access or production readiness is
+inferred from this session.

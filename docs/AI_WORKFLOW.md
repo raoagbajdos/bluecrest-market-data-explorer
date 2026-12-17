@@ -83,3 +83,14 @@ The local unsupported Docker runtime is recorded as blocked. Pinned diagram
 rendering verifies syntax/layout, not live networking, model quality or production
 readiness. [Lens](LENS.md) is optional reviewer tooling; the enterprise roadmap
 remains proposed until its own accountable owners and execution evidence exist.
+
+Preserve the successful Linux CI Kubernetes acceptance recorded by current main;
+the Mac container limitation is separate. Keep the market dashboard usable without
+models, memory, Lens or cloud
+credentials. Promotion of a candidate agent is a human-reviewed release operation,
+not a side effect of an optimisation experiment.
+
+The [quality/cloud addendum](AKS_AUTOMATIC_AND_QUALITY.md) specifies optional AKS
+Automatic compatibility, verified existing test coverage and a deliberately small
+feature backlog. Keep one infrastructure owner and do not equate a cloud SKU with
+application availability or completed enterprise controls.

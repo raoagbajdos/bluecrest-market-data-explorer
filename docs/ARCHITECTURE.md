@@ -256,3 +256,17 @@ blocker; current cluster/remote CI results must be read from REPORT rather than
 inferred from configuration. Existing historical cluster passes predate this worker.
 [Lens](LENS.md) remains an optional operator desktop using the existing cluster and
 Prometheus; no Lens GUI verification or enterprise model gateway is implied.
+
+
+### Optional production alternatives
+
+[Lens](LENS.md) remains separate operator desktop tooling. Foundry hosting and
+Azure SRE Agent are optional enterprise alternatives, not capabilities supplied
+by AKS. An alert-driven investigator Deployment would additionally require
+deduplication, backpressure, cooldown and a kill switch. The independently invoked
+Job and local structured minimisation are implemented as described above; neither
+establishes approved enterprise model-egress routing.
+
+See the concurrently reviewed [Automatic/quality addendum](AKS_AUTOMATIC_AND_QUALITY.md)
+for optional infrastructure work. Automatic remains proposed and must retain the
+same data, identity and application-owned orchestration boundaries.
