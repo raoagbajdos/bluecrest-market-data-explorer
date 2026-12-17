@@ -71,7 +71,10 @@ def run_python_check(check: Check, *, cancel_event: threading.Event | None = Non
                     deadline = time.monotonic() + TIMEOUT_SECONDS
                     while True:
                         if cancel_event.is_set():
-                            os.killpg(process.pid, signal.SIGKILL)
+                            try:
+                                os.killpg(process.pid, signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass  # Process group exited before cancellation arrived.
                             process.wait()
                             raise InterruptedError("Development check cancelled")
                         remaining = deadline - time.monotonic()
@@ -133,6 +136,9 @@ def main() -> None:
         assert tool is not None
         tool.fn_metadata.arg_model.model_config["extra"] = "forbid"
         tool.fn_metadata.arg_model.model_rebuild(force=True)
+        # FastMCP stores the advertised schema separately at decoration time.
+        # Rebuild both so discovery and runtime validation agree on extra fields.
+        tool.parameters = tool.fn_metadata.arg_model.model_json_schema(by_alias=True)
     mcp.run(transport="stdio")
 
 

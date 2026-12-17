@@ -123,6 +123,15 @@ async def test_real_python_tools_protocol():
             "python_environment",
             "run_python_check",
         }
+        schemas = {tool.name: tool.inputSchema for tool in discovered.tools}
+        assert schemas["run_python_check"]["properties"]["check"]["enum"] == [
+            "lint",
+            "format",
+            "types",
+            "tests",
+            "startup",
+        ]
+        assert schemas["run_python_check"].get("additionalProperties") is False
         environment = await session.call_tool("python_environment", {})
         assert not environment.isError
         data = environment.structuredContent or json.loads(environment.content[0].text)
@@ -151,7 +160,8 @@ def test_formatter_policy_is_black_independent_of_command_dispatch():
 
 
 @pytest.mark.asyncio
-async def test_protocol_cancellation_kills_descendants(tmp_path):
+@pytest.mark.parametrize("mode", ["cancel", "timeout"])
+async def test_protocol_cancellation_and_timeout_kill_descendants(tmp_path, mode):
     import asyncio
 
     (tmp_path / "hang.py").write_text(
@@ -165,7 +175,9 @@ async def test_protocol_cancellation_kills_descendants(tmp_path):
     bootstrap.write_text(
         "from pathlib import Path\nfrom market_explorer import python_tools as t\n"
         f"t.ROOT=Path({str(tmp_path)!r})\n"
-        "t.COMMANDS['startup']=('hang',)\nt.main()\n"
+        "t.COMMANDS['startup']=('hang',)\n"
+        + ("t.TIMEOUT_SECONDS=0.7\n" if mode == "timeout" else "")
+        + "t.main()\n"
     )
     params = StdioServerParameters(command=sys.executable, args=[str(bootstrap)])
     async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
@@ -177,6 +189,14 @@ async def test_protocol_cancellation_kills_descendants(tmp_path):
                 break
             await asyncio.sleep(0.05)
         assert (tmp_path / "started").exists()
+        if mode == "timeout":
+            result = await asyncio.wait_for(running, timeout=5)
+            data = result.structuredContent or json.loads(result.content[0].text)
+            assert data["timed_out"] and not data["passed"]
+            assert data["exit_code"] is None
+            await asyncio.sleep(2.3)
+            assert not (tmp_path / "escaped").exists()
+            return
         from mcp.types import CancelledNotification, CancelledNotificationParams, ClientNotification
 
         await session.send_notification(
