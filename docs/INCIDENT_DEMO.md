@@ -22,7 +22,7 @@ image and a tiny Python HTTP server. RollingUpdate defaults keep the healthy old
 replica while a deliberately missing new image cannot start. Break waits at most
 90 seconds for the deliberately broken rollout and requires that it did not
 complete. Collect verifies the failed revision condition independently, remaining
-available replicas, ready Service endpoints and an actual operator HTTP request.
+available replicas, ready Service endpoints and independent operator HTTP plus in-cluster Service DNS/HTTP requests.
 Recovery explicitly rolls back and waits at most120 seconds, then repeats evidence
 collection expecting updated/ready replicas equal the desired count.
 
@@ -43,9 +43,11 @@ exported. Reports survive cluster cleanup and should be reviewed/deleted locally
 
 Ports18080/18081 are loopback-only temporary forwards; collisions fail explicitly.
 An existing trusted OPS_GATEWAY_URL/token may be supplied; otherwise collection
-forwards the installed gateway and reads ignored `.local/ops-token`. The incident
-HTTP check uses API-server port-forward; it does **not** establish Service dataplane
-connectivity. Desk verifier/normal demo verification provide separate traffic paths.
+forwards the installed gateway and reads ignored `.local/ops-token`. The operator HTTP check uses API-server port-forward. A separate bounded,
+non-root proof Job must reach the incident Service through in-cluster DNS/ClusterIP;
+its failure cannot be replaced by endpoint presence or port-forward success. Probe
+Jobs retain no API token, use the healthy main application image, and are replaced
+on the next collection only after their ownership label is checked.
 Do not equate old-replica availability with new-revision readiness or endpoint
 presence with end-to-end connectivity.
 
@@ -53,7 +55,8 @@ The older `image`, `readiness`, `startup-delay` and `gateway-errors` exercises r
 available for compatibility and are also ownership-guarded. They retain their
 bounded automatic cleanup behaviour; the new explicit prepare/break workflow waits
 for human recovery across separate commands. An existing incident Deployment with
-missing controlled-incident ownership label is rejected instead of adopted.
+missing controlled-incident ownership label is rejected instead of adopted. The
+same protection applies independently to the incident Service and proof Job.
 
 Static checks passed; no completed live incident/recovery is claimed on this
 machine while its container runtime is unavailable. See REPORT.md for actual runs.

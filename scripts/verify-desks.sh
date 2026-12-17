@@ -49,6 +49,8 @@ spec:
               socket.gethostbyname('desk-feed.$other.svc.cluster.local')
               try:
                   urllib.request.urlopen('http://desk-feed.$other.svc.cluster.local:8501/demo.csv',timeout=5)
+              except urllib.error.HTTPError:
+                  raise SystemExit("FAIL: HTTP error proves cross-desk network reachability")
               except (TimeoutError, OSError):
                   print('PASS: DNS, own-desk CSV; cross-desk HTTP denied')
               else:

@@ -28,8 +28,8 @@ NetworkPolicy selects all desk Pods and denies traffic by default. Allowed paths
 Cross-desk HTTP has no ingress or egress allowance. `scripts/verify-desks.sh`
 first proves both service names resolve, own-desk CSV HTTP succeeds, then requires
 cross-desk HTTP failure from a real disposable Job in each namespace. If a CNI does
-not enforce policies, the forbidden call succeeds and the Job fails. DNS failure
-cannot masquerade as a cross-desk rejection. Root reviewer setup installs an
+not enforce policies, the forbidden call succeeds and the Job fails. DNS failure or an HTTP error response cannot masquerade as a cross-desk rejection:
+an HTTP response proves the forbidden network path was reached. Root reviewer setup installs an
 enforcing CNI; default kind networking alone is not considered proof.
 
 ```sh

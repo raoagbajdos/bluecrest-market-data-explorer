@@ -9,6 +9,13 @@ case "${1:-}" in
   prepare|break|collect|recover|cleanup|image|readiness|startup-delay|gateway-errors) exercise=$1 ;;
   *) echo 'Usage: incident-demo.sh image|readiness|startup-delay|gateway-errors' >&2; exit 2 ;;
 esac
+# Never overwrite or delete an unrelated same-named Service or Deployment.
+for kind in deployment service; do
+  identity=$("${K[@]}" get "$kind" incident-demo --ignore-not-found -o jsonpath='{.metadata.name}:{.metadata.labels.demo-purpose}')
+  [[ -z "$identity" || "$identity" == incident-demo:controlled-incident ]] || {
+    echo "Refusing unrelated $kind/incident-demo" >&2; exit 1;
+  }
+done
 # Persistent scenario commands require ownership labels and explicit human recovery.
 if [[ "$exercise" =~ ^(break|collect|recover|cleanup)$ ]]; then
   [[ $("${K[@]}" get deployment incident-demo -o jsonpath='{.metadata.labels.demo-purpose}') == controlled-incident ]]

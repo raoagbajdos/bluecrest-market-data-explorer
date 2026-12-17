@@ -1,4 +1,4 @@
-"""Operator evidence collector: fixed local resources, no mutation/model credential."""
+"""Operator evidence collector: fixed local resources, bounded probe Job, no model credential."""
 
 import asyncio
 import json
@@ -20,11 +20,96 @@ def resource(kind, name):
     return json.loads(raw)
 
 
+def service_dataplane(image):
+    """A real Pod must reach Service DNS/ClusterIP; port-forward is a separate check."""
+    name = "incident-service-proof"
+    raw = subprocess.check_output(
+        [*K, "get", "job", name, "--ignore-not-found", "-o", "json"], timeout=15
+    )
+    if raw.strip():
+        previous = json.loads(raw)
+        if (
+            previous.get("metadata", {}).get("labels", {}).get("demo-purpose")
+            != "controlled-incident"
+        ):
+            raise ValueError("Refusing unrelated incident proof Job")
+        subprocess.run(
+            [*K, "delete", "job", name, "--wait=true", "--timeout=30s"], check=True, timeout=35
+        )
+    job = {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"name": name, "labels": {"demo-purpose": "controlled-incident"}},
+        "spec": {
+            "backoffLimit": 0,
+            "activeDeadlineSeconds": 30,
+            "template": {
+                "metadata": {"labels": {"app": name, "access": "market-explorer"}},
+                "spec": {
+                    "restartPolicy": "Never",
+                    "automountServiceAccountToken": False,
+                    "securityContext": {
+                        "runAsNonRoot": True,
+                        "runAsUser": 10001,
+                        "runAsGroup": 10001,
+                    },
+                    "containers": [
+                        {
+                            "name": "http-proof",
+                            "image": image,
+                            "imagePullPolicy": "Never",
+                            "resources": {
+                                "requests": {"cpu": "25m", "memory": "32Mi"},
+                                "limits": {"cpu": "100m", "memory": "64Mi"},
+                            },
+                            "securityContext": {
+                                "readOnlyRootFilesystem": True,
+                                "allowPrivilegeEscalation": False,
+                                "capabilities": {"drop": ["ALL"]},
+                            },
+                            "command": [
+                                "python",
+                                "-c",
+                                "from urllib.request import urlopen; r=urlopen('http://incident-demo.bluecrest.svc.cluster.local:8080/',timeout=8); assert r.status==200; r.read(100); r.close()",
+                            ],
+                        }
+                    ],
+                },
+            },
+        },
+    }
+    subprocess.run(
+        [*K, "create", "-f", "-"], input=json.dumps(job), text=True, check=True, timeout=20
+    )
+    result = subprocess.run(
+        [*K, "wait", "--for=condition=complete", "job/" + name, "--timeout=45s"], timeout=50
+    )
+    return result.returncode == 0
+
+
+def verified_observation(
+    *, connected, dataplane, ready_endpoints, available, expected_phase, matching_fact
+):
+    """Every independent observation is required; endpoint presence cannot replace HTTP."""
+    return bool(
+        connected
+        and dataplane
+        and ready_endpoints > 0
+        and available > 0
+        and expected_phase
+        and matching_fact
+    )
+
+
 def main():
     subprocess.run([sys.executable, "scripts/demo.py", "assert-owned"], check=True, timeout=20)
     recovered = "--recovered" in sys.argv
     deployment = resource("deployment", "incident-demo")
     status = deployment.get("status", {})
+    healthy_image = resource("deployment", "market-explorer")["spec"]["template"]["spec"][
+        "containers"
+    ][0]["image"]
+    dataplane = service_dataplane(healthy_image)
     endpoints = json.loads(
         subprocess.check_output(
             [
@@ -112,7 +197,8 @@ def main():
         ],
         "ready_service_endpoints": ready_endpoints,
         "operator_port_forward_http": connected,
-        "connectivity_limit": "API-server port-forward; does not establish Service dataplane connectivity",
+        "service_dataplane_http": dataplane,
+        "connectivity_limit": "Separate operator port-forward and in-cluster Service DNS/HTTP checks",
         "agent_status": answer["status"],
         "agent_facts": answer.get("facts", []),
         "agent_evidence_ids": [row.get("evidence_id") for row in answer.get("evidence", [])],
@@ -135,12 +221,13 @@ def main():
         if recovered
         else failed_revision
     )
-    report["verified"] = (
-        connected
-        and ready_endpoints > 0
-        and status.get("availableReplicas", 0) > 0
-        and expected_phase
-        and report["agent_deployment_claim_matches_observation"]
+    report["verified"] = verified_observation(
+        connected=connected,
+        dataplane=dataplane,
+        ready_endpoints=ready_endpoints,
+        available=status.get("availableReplicas", 0),
+        expected_phase=expected_phase,
+        matching_fact=report["agent_deployment_claim_matches_observation"],
     )
     output = Path(".local/evidence/incidents")
     output.mkdir(parents=True, exist_ok=True)
