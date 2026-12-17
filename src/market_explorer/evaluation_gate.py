@@ -8,6 +8,27 @@ from market_explorer.evaluation_cases import load_cases
 from market_explorer.evaluation_models import load_reports
 
 
+def validate_report(report, category, version, digest, expected, commit=None):
+    if report.working_tree_dirty or report.configuration_id is None:
+        raise ValueError("Required report has dirty or unavailable source provenance")
+    if (
+        report.case_set_version != version
+        or report.prompt_version != "proposal-v1"
+        or report.tool_contract_version != "bounded-tools-v1"
+    ):
+        raise ValueError("Report contract versions do not match required versions")
+    expected_kind = "live_entrypoint" if category == "live_agent" else "reference_contract"
+    if report.execution_kind != expected_kind:
+        raise ValueError("Report execution kind does not match category")
+    if not expected or set(report.required_case_ids) != expected or report.case_set_hash != digest:
+        raise ValueError("Required case coverage/hash mismatch")
+    if commit and report.commit != commit:
+        raise ValueError("Report commit mismatch")
+    if not report.successful:
+        raise ValueError("Required case failed, skipped, missing or errored")
+    return True
+
+
 def check(directory, categories, commit=None):
     if not categories:
         raise ValueError("No required categories selected")
@@ -18,28 +39,8 @@ def check(directory, categories, commit=None):
         if len(matches) != 1:
             raise ValueError("Missing or duplicate required report: " + category)
         report = matches[0]
-        if report.working_tree_dirty or report.configuration_id is None:
-            raise ValueError("Required report has dirty or unavailable source provenance")
-        if (
-            report.case_set_version != version
-            or report.prompt_version != "proposal-v1"
-            or report.tool_contract_version != "bounded-tools-v1"
-        ):
-            raise ValueError("Report contract versions do not match required versions")
-        expected_kind = "live_entrypoint" if category == "live_agent" else "reference_contract"
-        if report.execution_kind != expected_kind:
-            raise ValueError("Report execution kind does not match category")
         expected = {c.case_id for c in cases if c.category == category}
-        if (
-            not expected
-            or set(report.required_case_ids) != expected
-            or report.case_set_hash != digest
-        ):
-            raise ValueError("Required case coverage/hash mismatch")
-        if commit and report.commit != commit:
-            raise ValueError("Report commit mismatch")
-        if not report.successful:
-            raise ValueError("Required case failed, skipped, missing or errored")
+        validate_report(report, category, version, digest, expected, commit)
     return True
 
 

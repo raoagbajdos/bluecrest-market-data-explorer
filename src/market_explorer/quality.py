@@ -10,6 +10,7 @@ import streamlit as st
 
 from market_explorer.evaluation import source_identity
 from market_explorer.evaluation_cases import load_cases
+from market_explorer.evaluation_gate import validate_report
 from market_explorer.evaluation_models import EvaluationReport
 
 LABELS = {
@@ -96,7 +97,7 @@ def render():
     for problem in problems:
         st.error(problem)
     try:
-        _, case_hash, cases = load_cases()
+        case_version, case_hash, cases = load_cases()
     except (OSError, ValueError):
         st.error("Case catalogue unavailable or invalid. Current coverage cannot be established.")
         return
@@ -113,6 +114,16 @@ def render():
                 with st.expander(f"{report.run_id} · {report.evaluated_at}", expanded=index == 0):
                     expected = [case.case_id for case in cases if case.category == category]
                     currency = report_currency(report, commit, case_hash, expected)
+                    try:
+                        validate_report(
+                            report, category, case_version, case_hash, set(expected), commit
+                        )
+                        gate_eligible = True
+                    except ValueError:
+                        gate_eligible = False
+                        st.warning(
+                            "Saved evidence does not satisfy the current required-report contract."
+                        )
                     if not currency["commit_matches"]:
                         st.warning(
                             "Historical or unverified commit: this report is not evidence for the current code."
@@ -130,6 +141,7 @@ def render():
                         and all(currency.values())
                         and not report.working_tree_dirty
                         and not current_dirty
+                        and gate_eligible
                     ):
                         st.success("Current required contract cases passed for this category.")
                     elif not report.successful:

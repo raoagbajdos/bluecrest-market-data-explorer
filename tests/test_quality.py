@@ -1,10 +1,12 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from market_explorer import quality
 from market_explorer.evaluation_cases import load_cases
+from market_explorer.evaluation_gate import validate_report
 from market_explorer.evaluation_models import CaseResult, EvaluationReport
 
 
@@ -77,3 +79,25 @@ def test_unknown_build_identity_is_not_current(monkeypatch):
     monkeypatch.setenv("APP_COMMIT_SHA", "unavailable")
     monkeypatch.setattr(quality.subprocess, "check_output", lambda *a, **k: "unavailable")
     assert quality.current_commit() is None
+
+
+def test_ui_and_cli_share_contract_version_and_provenance_validation():
+    report = example_report().model_copy(update={"configuration_id": "a" * 64})
+    assert validate_report(
+        report,
+        report.category,
+        report.case_set_version,
+        report.case_set_hash,
+        set(report.required_case_ids),
+        report.commit,
+    )
+    report.prompt_version = "incorrect-contract"
+    with pytest.raises(ValueError, match="versions"):
+        validate_report(
+            report,
+            report.category,
+            report.case_set_version,
+            report.case_set_hash,
+            set(report.required_case_ids),
+            report.commit,
+        )
