@@ -59,8 +59,12 @@ with private network access; disabling its firewall is not a workaround.
 
 The existing controller owns Helm. Terraform never declares helm_release. Azure
 values enable gateway, monitoring and policy using the shared chart and existing
-Prometheus/Grafana approach. A trusted owner must bootstrap namespace bluecrest
-with bluecrest.environment=ENV and bluecrest.owner=azd-bluecrest-demo labels.
+Prometheus/Grafana approach. Explicitly authorised deployment bootstraps a missing
+bluecrest namespace after checking the exact ARM identity, private TLS endpoint
+and kube-system UID. Creation attaches bluecrest.environment=ENV and
+bluecrest.owner=azd-bluecrest-demo labels. It uses create rather than apply so a
+concurrent namespace is never silently relabelled; existing foreign or unlabelled
+namespaces are refused. The created namespace UID is then read and validated.
 Controller verifies ARM identity, private endpoint, cluster and namespace UIDs and
 writes .local/azure/ENV/target-registry.json before application observations.
 Credentials use Entra/kubelogin, never --admin, in an environment-specific file.
@@ -90,7 +94,7 @@ operator must have the permissions to manage the monitoring installation; the
 application and investigation worker do not inherit those permissions.
 
 Verification creates short-lived Jobs using the deployed application digest and
-no Kubernetes service-account token. A bluecrest client checks actual Service
+no Kubernetes service-account token. A bluecrest client with a distinct bluecrest-acceptance app label checks actual Service
 HTTP and an authenticated gateway observation. A separate monitoring client
 requires fresh successful Prometheus scrapes for both application and gateway;
 `timestamp(up)` checks source scrape age independently of query evaluation time.
@@ -173,6 +177,34 @@ paid enterprise features merely to clear a scanner is not evidence of working
 operations. See the final scan summary in the implementation report.
 
 Latest executed Checkov result: 82 passed, 15 failed, 0 skipped and 0 parsing
-errors; exit 1. Python controller checks: 38 passed. Offline controller validation
+errors; exit 1. Python controller/chart checks: 53 passed. Offline controller validation
 passed; native targeted mocked plans: 3 passed, 0 failed. All these checks ran
 without an Azure login, authenticated plan or paid resources.
+
+
+## Review boundary fixes
+
+`azure-verify` includes finite Kubernetes acceptance Jobs and therefore requires
+`BLUECREST_ENABLE_AZURE=1` before any provider command, even when deployments
+already exist. The lower-level Job and manifest helpers independently enforce the
+same guard. It creates and deletes only its randomly named temporary clients.
+Without opt-in, it performs no API reads, Job creation or cleanup. `azure-check`
+is the read-only resource identity alternative.
+
+Acceptance clients use `app=bluecrest-acceptance` and `access=market-explorer`,
+with dedicated network-policy permissions. They never match the application's
+serving Service or scrape selectors. A test renders the actual Azure chart and
+checks the generated probe labels against those selectors. Reused kubeconfigs
+with TLS verification disabled, a TLS hostname override, an unapproved port or
+extra URL credentials/query/path are refused before namespace identity reads.
+
+Plan approval is additional to enforceable resource ownership. Before a plan can
+be recorded and again before it can be applied, the controller parses
+`terraform show -json` and checks the fixed managed module addresses, types,
+resource names, exact ARM identities, selected subscription/resource group,
+required ownership/environment tags and write references. Provider-computed IDs
+are allowed only on explicit create actions; names/groups/tags must remain known.
+A dev state containing imported prod resources, shared backend resources, unknown
+addresses or unidentified existing resources fails even if its saved-plan digest
+has been approved. Infrastructure renames/imports or new resource types require
+a reviewed change to this ownership policy rather than automatic adoption.

@@ -451,6 +451,229 @@ class Azure:
             json.dumps({"source": source, "config": config}, sort_keys=True).encode()
         ).hexdigest()
 
+    def validate_plan_scope(self, document: dict) -> None:
+        """Treat state as untrusted: approval alone cannot authorise foreign resources.
+
+        A dev state can accidentally import a prod AKS resource. Its address might
+        look familiar, but its ARM ID and resource group expose the mismatch and
+        block even a reviewed destroy plan. New resources lack IDs; their fixed
+        module addresses, names, resource groups and ownership tags must still be
+        known. Unknown values are allowed only for provider-computed create IDs.
+        """
+        subscription = self.env["AZURE_SUBSCRIPTION_ID"]
+        group = "bluecrest-" + self.environment
+        group_id = f"/subscriptions/{subscription}/resourceGroups/{group}"
+        names = {
+            "azurerm_resource_group.environment": group,
+            "azurerm_virtual_network.environment": group + "-vnet",
+            "azurerm_subnet.aks": "aks",
+            "azurerm_subnet.endpoints": "private-endpoints",
+            "azurerm_container_registry.application": "bc"
+            + self.environment
+            + self.env["TF_VAR_name_suffix"],
+            "azurerm_private_dns_zone.registry": "privatelink.azurecr.io",
+            "azurerm_private_dns_zone_virtual_network_link.registry": "registry",
+            "azurerm_private_endpoint.registry": group + "-acr",
+            "azurerm_kubernetes_cluster.environment": group + "-aks",
+            "azurerm_network_security_group.aks": group + "-aks",
+            "azurerm_network_security_group.endpoints": group + "-endpoints",
+            "azurerm_role_assignment.image_pull": None,
+            "azurerm_subnet_network_security_group_association.aks": None,
+            "azurerm_subnet_network_security_group_association.endpoints": None,
+        }
+        network = group_id + "/providers/Microsoft.Network/"
+        registry_id = (
+            group_id
+            + "/providers/Microsoft.ContainerRegistry/registries/"
+            + names["azurerm_container_registry.application"]
+        )
+        ids = {
+            "azurerm_resource_group.environment": group_id,
+            "azurerm_virtual_network.environment": network + "virtualNetworks/" + group + "-vnet",
+            "azurerm_subnet.aks": network + "virtualNetworks/" + group + "-vnet/subnets/aks",
+            "azurerm_subnet.endpoints": network
+            + "virtualNetworks/"
+            + group
+            + "-vnet/subnets/private-endpoints",
+            "azurerm_container_registry.application": registry_id,
+            "azurerm_private_dns_zone.registry": network + "privateDnsZones/privatelink.azurecr.io",
+            "azurerm_private_dns_zone_virtual_network_link.registry": network
+            + "privateDnsZones/privatelink.azurecr.io/virtualNetworkLinks/registry",
+            "azurerm_private_endpoint.registry": network + "privateEndpoints/" + group + "-acr",
+            "azurerm_kubernetes_cluster.environment": group_id
+            + "/providers/Microsoft.ContainerService/managedClusters/"
+            + group
+            + "-aks",
+            "azurerm_network_security_group.aks": network
+            + "networkSecurityGroups/"
+            + group
+            + "-aks",
+            "azurerm_network_security_group.endpoints": network
+            + "networkSecurityGroups/"
+            + group
+            + "-endpoints",
+            "azurerm_subnet_network_security_group_association.aks": network
+            + "virtualNetworks/"
+            + group
+            + "-vnet/subnets/aks",
+            "azurerm_subnet_network_security_group_association.endpoints": network
+            + "virtualNetworks/"
+            + group
+            + "-vnet/subnets/private-endpoints",
+        }
+        tag_types = {
+            "azurerm_resource_group",
+            "azurerm_virtual_network",
+            "azurerm_container_registry",
+            "azurerm_kubernetes_cluster",
+            "azurerm_network_security_group",
+        }
+        reference_keys = {
+            "scope",
+            "virtual_network_id",
+            "subnet_id",
+            "vnet_subnet_id",
+            "network_security_group_id",
+            "private_connection_resource_id",
+            "private_dns_zone_ids",
+        }
+
+        def owned_id(value):
+            return isinstance(value, str) and (
+                value.lower() == group_id.lower()
+                or value.lower().startswith(group_id.lower() + "/")
+            )
+
+        def references(value, unknown, allow_unknown):
+            if isinstance(value, dict):
+                unknown = unknown if isinstance(unknown, dict) else {}
+                for key, child in value.items():
+                    if key in reference_keys:
+                        if child is None:
+                            if not allow_unknown or unknown.get(key) is not True:
+                                raise AzureError("Required plan ownership reference is unknown")
+                            continue
+                        for reference in child if isinstance(child, list) else [child]:
+                            if not owned_id(reference):
+                                raise AzureError(
+                                    "Plan reference outside selected owned resource group"
+                                )
+                    else:
+                        references(child, unknown.get(key), allow_unknown)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    nested = (
+                        unknown[index]
+                        if isinstance(unknown, list) and index < len(unknown)
+                        else None
+                    )
+                    references(child, nested, allow_unknown)
+
+        changes = document.get("resource_changes")
+        if not isinstance(changes, list) or not changes:
+            raise AzureError("Plan managed resource collection missing or empty")
+        seen = set()
+        for resource in changes:
+            address = resource.get("address", "")
+            short = address.removeprefix("module.platform.")
+            if (
+                resource.get("mode") != "managed"
+                or not address.startswith("module.platform.")
+                or short not in names
+                or address in seen
+            ):
+                raise AzureError("Unknown or duplicate managed resource in selected plan")
+            seen.add(address)
+            kind = short.split(".", 1)[0]
+            if resource.get("type") != kind:
+                raise AzureError("Plan address/type mismatch")
+            change = resource.get("change", {})
+            actions = change.get("actions", [])
+            if not actions or not set(actions) <= {"no-op", "create", "update", "delete"}:
+                raise AzureError("Unsupported plan action")
+            for phase in ("before", "after"):
+                values = change.get(phase)
+                if values is None:
+                    continue
+                if not isinstance(values, dict):
+                    raise AzureError("Malformed managed resource values")
+                identifier = values.get("id")
+                if identifier is not None:
+                    expected_id = ids.get(short)
+                    matches = (
+                        (isinstance(identifier, str) and identifier.lower() == expected_id.lower())
+                        if expected_id
+                        else bool(
+                            re.fullmatch(
+                                re.escape(
+                                    registry_id
+                                    + "/providers/Microsoft.Authorization/roleAssignments/"
+                                )
+                                + r"[a-fA-F0-9-]{36}",
+                                str(identifier),
+                                flags=re.IGNORECASE,
+                            )
+                        )
+                    )
+                    if not matches:
+                        raise AzureError(
+                            "Plan resource ID outside exact selected resource identity"
+                        )
+                if phase == "before" and not identifier:
+                    raise AzureError("Existing resource has no enforceable ARM ownership identity")
+                if (
+                    phase == "after"
+                    and not identifier
+                    and (
+                        "create" not in actions
+                        or change.get("after_unknown", {}).get("id") is not True
+                    )
+                ):
+                    raise AzureError(
+                        "Unknown resource identity is only valid for a computed create ID"
+                    )
+                if names[short] is not None and values.get("name") != names[short]:
+                    raise AzureError("Plan resource name differs from fixed environment identity")
+                if (
+                    kind
+                    not in {
+                        "azurerm_resource_group",
+                        "azurerm_role_assignment",
+                        "azurerm_subnet_network_security_group_association",
+                    }
+                    and values.get("resource_group_name") != group
+                ):
+                    raise AzureError("Plan resource group differs from selected environment")
+                if kind in tag_types:
+                    tags = values.get("tags") or {}
+                    expected = {
+                        "owner": "azd-bluecrest-demo",
+                        "environment": self.environment,
+                        "application": "bluecrest-market-explorer",
+                        "infra_owner": "terraform",
+                    }
+                    if any(tags.get(key) != value for key, value in expected.items()):
+                        raise AzureError("Plan resource ownership tags missing or foreign")
+                if (
+                    kind == "azurerm_role_assignment"
+                    and values.get("role_definition_name") != "AcrPull"
+                ):
+                    raise AzureError("Plan role assignment is not the fixed image-pull role")
+                required_references = {
+                    "azurerm_role_assignment": {"scope"},
+                    "azurerm_subnet_network_security_group_association": {
+                        "subnet_id",
+                        "network_security_group_id",
+                    },
+                }.get(kind, set())
+                if not required_references <= values.keys():
+                    raise AzureError("Required plan ownership references missing")
+                references(
+                    values,
+                    change.get("after_unknown", {}) if phase == "after" else {},
+                    phase == "after" and "create" in actions,
+                )
+
     def plan(self, destroy: bool = False) -> dict:
         self.preflight(capacity=not destroy)
         self.backend_init()
@@ -461,6 +684,9 @@ class Azure:
             args.append("-destroy")
         self.run(*args, timeout=300)
         plan.chmod(0o600)
+        self.validate_plan_scope(
+            self.json("terraform", "-chdir=infra/terraform", "show", "-json", str(plan))
+        )
         digest = hashlib.sha256(plan.read_bytes()).hexdigest()
         metadata = {
             "environment": self.environment,
@@ -501,6 +727,9 @@ class Azure:
             valid = False
         if not valid:
             raise AzureError("Exact unexpired reviewed plan/configuration/source approval required")
+        self.validate_plan_scope(
+            self.json("terraform", "-chdir=infra/terraform", "show", "-json", str(plan))
+        )
         self.backend_init()
         self.run(
             "terraform", "-chdir=infra/terraform", "apply", "-input=false", str(plan), timeout=1800
@@ -627,9 +856,13 @@ class Azure:
             "scope": "authenticated read-only resource identity checks; deployment permissions unproven",
         }
 
-    def mutation(self):
+    def require_mutation(self) -> None:
+        """Even acceptance Jobs mutate the cluster and need the same explicit opt-in."""
         if self.env.get("BLUECREST_ENABLE_AZURE") != "1":
             raise AzureError("Cloud mutation disabled: explicit BLUECREST_ENABLE_AZURE=1 required")
+
+    def mutation(self):
+        self.require_mutation()
         self.doctor()
         self.check()
 
@@ -662,9 +895,18 @@ class Azure:
             str(self.kubeconfig),
         )
 
-    def register_target(self):
+    def register_target(self, *, bootstrap: bool = False):
         c = self.config()
         cluster = self.az("aks", "show", "-g", c["AZURE_RESOURCE_GROUP"], "-n", c["AZURE_AKS_NAME"])
+        expected_id = (
+            f"/subscriptions/{c['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
+            f"{c['AZURE_RESOURCE_GROUP']}/providers/Microsoft.ContainerService/managedClusters/{c['AZURE_AKS_NAME']}"
+        )
+        if (
+            str(cluster.get("id", "")).lower() != expected_id.lower()
+            or cluster.get("name") != c["AZURE_AKS_NAME"]
+        ):
+            raise AzureError("AKS identity outside selected ARM scope")
         config = json.loads(
             self.run(
                 "kubectl",
@@ -681,20 +923,39 @@ class Azure:
         )
         connection = config["clusters"][0]["cluster"]
         endpoint = connection["server"]
-        if connection.get("insecure-skip-tls-verify") or urlparse(endpoint).scheme != "https":
+        if (
+            connection.get("insecure-skip-tls-verify")
+            or connection.get("tls-server-name")
+            or urlparse(endpoint).scheme != "https"
+        ):
             raise AzureError("AKS TLS verification must remain enabled")
+        parsed = urlparse(endpoint)
+        if (
+            parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in {"", "/"}
+            or parsed.port not in {None, 443}
+        ):
+            raise AzureError("Private AKS API URL must use the verified HTTPS endpoint")
         if urlparse(endpoint).hostname != cluster.get("privateFqdn") or not cluster.get(
             "apiServerAccessProfile", {}
         ).get("enablePrivateCluster"):
             raise AzureError("Private AKS endpoint identity mismatch")
         system = json.loads(self.kube("get", "namespace", "kube-system", "-o", "json"))
-        namespace = json.loads(self.kube("get", "namespace", "bluecrest", "-o", "json"))
-        labels = namespace["metadata"].get("labels", {})
+        system_metadata = system.get("metadata", {})
+        cluster_uid = system_metadata.get("uid")
         if (
-            labels.get("bluecrest.environment") != self.environment
-            or labels.get("bluecrest.owner") != "azd-bluecrest-demo"
+            system_metadata.get("name") != "kube-system"
+            or not isinstance(cluster_uid, str)
+            or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", cluster_uid)
         ):
-            raise AzureError("Namespace must be bootstrapped by the reviewed environment owner")
+            raise AzureError("Observed kube-system cluster identity missing or malformed")
+        # ARM identity, private TLS endpoint and kube-system UID have all been
+        # checked before this first namespace bootstrap mutation. No workload
+        # observation is allowed before the resulting namespace UID is recorded.
+        namespace = self.namespace_identity(bootstrap=bootstrap)
         target = {
             "environment": self.environment,
             "platform": "aks",
@@ -720,6 +981,44 @@ class Azure:
         path.chmod(0o600)
         return path
 
+    def namespace_identity(self, *, bootstrap: bool = False) -> dict:
+        observed = self.kube("get", "namespace", "bluecrest", "--ignore-not-found", "-o", "json")
+        if not observed:
+            if not bootstrap:
+                raise AzureError(
+                    "Owned namespace absent; run explicitly authorised deploy to bootstrap"
+                )
+            self.require_mutation()
+            self.manifest(
+                "bluecrest-namespace",
+                {
+                    "apiVersion": "v1",
+                    "kind": "Namespace",
+                    "metadata": {
+                        "name": "bluecrest",
+                        "labels": {
+                            "bluecrest.environment": self.environment,
+                            "bluecrest.owner": "azd-bluecrest-demo",
+                        },
+                    },
+                },
+                verb="create",
+            )
+            # create, rather than apply, refuses a namespace created concurrently.
+            observed = self.kube("get", "namespace", "bluecrest", "-o", "json")
+        namespace = json.loads(observed)
+        metadata = namespace.get("metadata", {})
+        labels = metadata.get("labels", {})
+        if (
+            metadata.get("name") != "bluecrest"
+            or labels.get("bluecrest.environment") != self.environment
+            or labels.get("bluecrest.owner") != "azd-bluecrest-demo"
+            or not isinstance(metadata.get("uid"), str)
+            or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", metadata["uid"])
+        ):
+            raise AzureError("Refusing to adopt foreign, unlabelled or unidentified namespace")
+        return namespace
+
     def kube(self, *args, namespace="bluecrest"):
         return self.run(
             "kubectl",
@@ -733,14 +1032,15 @@ class Azure:
             timeout=200,
         )
 
-    def manifest(self, name: str, document: dict) -> None:
+    def manifest(self, name: str, document: dict, *, verb: str = "apply") -> None:
         """Private temporary manifests keep credentials out of argv and Terraform state."""
+        self.require_mutation()
         path = self.directory / (name + ".json")
         path.write_text(json.dumps(document))
         path.chmod(0o600)
         try:
             self.kube(
-                "apply",
+                verb,
                 "-f",
                 str(path),
                 namespace=document["metadata"].get("namespace", "bluecrest"),
@@ -750,6 +1050,7 @@ class Azure:
 
     def install_monitoring(self) -> None:
         """Install the existing chart once per selected cluster, before its CR users."""
+        self.require_mutation()
         observed = self.kube("get", "namespace", "monitoring", "--ignore-not-found", "-o", "json")
         labels = {
             "bluecrest.environment": self.environment,
@@ -837,6 +1138,7 @@ class Azure:
         Prometheus: giving the app direct Prometheus access would widen its policy.
         These positive probes do not establish deny-path policy enforcement.
         """
+        self.require_mutation()
         registry = json.loads((self.directory / "target-registry.json").read_text())
         from market_explorer.targets import Target
 
@@ -892,7 +1194,7 @@ class Azure:
                     "ttlSecondsAfterFinished": 300,
                     "template": {
                         "metadata": {
-                            "labels": {"app": "market-explorer", "access": "market-explorer"}
+                            "labels": {"app": "bluecrest-acceptance", "access": "market-explorer"}
                         },
                         "spec": pod,
                     },
@@ -917,7 +1219,7 @@ class Azure:
         if self.run("git", "status", "--porcelain"):
             raise AzureError("Commit reviewed source before building an identified image")
         self.credentials()
-        registry = self.register_target()
+        registry = self.register_target(bootstrap=True)
         image = self.env.get("BLUECREST_IMAGE_DIGEST", "")
         if not re.fullmatch(
             re.escape(c["AZURE_CONTAINER_REGISTRY_ENDPOINT"])
@@ -960,6 +1262,9 @@ class Azure:
         return self.verify(expected_image=image)
 
     def verify(self, expected_image=None):
+        # This command includes acceptance Jobs, so reject before even an API
+        # identity read when the operator has not authorised cluster mutations.
+        self.require_mutation()
         self.check()
         if not self.kubeconfig.exists():
             raise AzureError(
