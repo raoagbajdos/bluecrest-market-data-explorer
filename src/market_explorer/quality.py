@@ -65,7 +65,17 @@ def read_evidence(directory: Path):
 
 def report_currency(report, commit, case_hash, expected_ids):
     """A schema-valid historical report is still historical, not a current gate."""
+    from market_explorer.targets import load_target
+
+    try:
+        target_matches = (
+            report.target_scope is not None
+            and report.target_scope.model_dump() == load_target().safe_identity(verified=False)
+        )
+    except ValueError:
+        target_matches = False
     return {
+        "target_scope_matches": target_matches,
         "commit_matches": bool(commit) and report.commit == commit,
         "case_set_matches": report.case_set_hash == case_hash,
         "coverage_matches": set(report.required_case_ids) == set(expected_ids),
@@ -85,6 +95,36 @@ def render_runtime_provenance(answer: dict) -> None:
             st.caption(f"Release: {identity.release_id} · Digest: {identity.release_digest}")
         except ValueError:
             st.warning("Release provenance invalid; no verified identity inferred")
+    from market_explorer.targets import TargetIdentity
+
+    target = answer.get("target") or (answer.get("execution") or {}).get("target")
+    if target is not None:
+        try:
+            scope = TargetIdentity.model_validate(target)
+            st.caption(
+                f"Target: {scope.environment} · Namespace: {scope.namespace} · "
+                f"Cluster reference: {scope.cluster_ref} · Target reference: {scope.target_ref}"
+            )
+            st.caption(
+                "Target identity: observed and verified"
+                if scope.verified
+                else "Target identity: configured, not observed/verified"
+            )
+        except (ValueError, TypeError):
+            st.warning("Target provenance invalid; no observed environment inferred")
+    assessment = answer.get("assessment")
+    if assessment is not None:
+        from market_explorer.sre import Assessment
+
+        try:
+            classified = Assessment.model_validate(assessment)
+            st.caption(
+                f"Assessment: {classified.severity} · Confidence: {classified.confidence} · "
+                f"Missing evidence: {len(classified.missing_evidence)} · "
+                f"Recovery: {classified.recovery_status}"
+            )
+        except (ValueError, TypeError):
+            st.warning("Assessment unavailable or invalid; no healthy state inferred")
     memory = answer.get("memory")
     if (
         isinstance(memory, dict)
@@ -200,6 +240,13 @@ def render():
             "Current executable source is modified or its identity is unavailable; no report is a clean current gate."
         )
     st.caption(f"Current application commit: {commit or 'Unavailable'}")
+    from market_explorer.targets import load_target
+
+    try:
+        st.caption("Configured evaluation target (not live evidence):")
+        st.json(load_target().safe_identity(verified=False))
+    except ValueError:
+        st.warning("Trusted target configuration invalid; no current target acceptance inferred.")
     st.caption(
         "Report source: trusted EVAL_REPORT_DIR configuration; no evaluations run on this page."
     )
@@ -229,7 +276,7 @@ def render():
                             report, category, case_version, case_hash, set(expected), commit
                         )
                         gate_eligible = True
-                    except ValueError:
+                    except (ValueError, OSError):
                         gate_eligible = False
                         st.warning(
                             "Saved evidence does not satisfy the current required-report contract."
@@ -258,9 +305,18 @@ def render():
                         st.error(
                             "Required report is not passing: inspect failed, missing, skipped or errored cases."
                         )
-                    if report.schema_version == "1":
+                    if not currency["target_scope_matches"]:
                         st.warning(
-                            "Historical schema v1: readable, but not current release acceptance."
+                            "Evaluation target scope is missing or differs from the selected environment."
+                        )
+                    if report.target_scope is not None:
+                        st.caption(
+                            "Evaluated target configuration (not a live health observation):"
+                        )
+                        st.json(report.target_scope.model_dump())
+                    if report.schema_version in {"1", "2"}:
+                        st.warning(
+                            f"Historical schema v{report.schema_version}: readable, but not current release acceptance."
                         )
                     st.caption(
                         f"Report schema: {report.schema_version} · Memory snapshot: {report.memory_snapshot_digest or 'Unavailable'}"

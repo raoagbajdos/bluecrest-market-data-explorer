@@ -71,7 +71,7 @@ def current_fixture(category="deterministic"):
             )
         )
     report = EvaluationReport(
-        schema_version="2",
+        schema_version="3",
         category=category,
         run_id="mocked-release-schema",
         commit=COMMIT,
@@ -80,12 +80,13 @@ def current_fixture(category="deterministic"):
         # This is an explicit fixture of a clean evaluated source, not a claim
         # that the concurrently edited developer worktree itself is clean.
         working_tree_dirty=False,
+        target_scope=identity["target_scope"],
         configuration=identity["configuration"],
         configuration_id=identity["configuration_id"],
         release_identities=releases,
         memory_snapshot_digest=memory,
         prompt_version="release-v1",
-        tool_contract_version="bounded-tools-v2",
+        tool_contract_version="bounded-tools-v3",
         sdk="openai==" + package_version("openai"),
         mode="mocked schema fixture",
         evaluated_at="2026-12-17T00:00:00+00:00",
@@ -277,3 +278,52 @@ def test_gate_cli_does_not_echo_rejected_report_values(tmp_path):
     assert completed.returncode == 1
     assert "Evaluation gate failed" in completed.stderr
     assert planted not in completed.stdout + completed.stderr
+
+
+def test_schema_two_history_is_readable_but_never_current():
+    fixture = current_fixture()
+    body = fixture[0].model_dump()
+    body.update(schema_version="2", tool_contract_version="bounded-tools-v2", target_scope=None)
+    historical = EvaluationReport.model_validate(body)
+    assert historical.successful
+    with pytest.raises(ValueError, match="Historical"):
+        gate((historical, *fixture[1:]))
+
+
+@pytest.mark.parametrize("mutation", ["missing", "verified", "rehashed_other_environment"])
+def test_current_gate_requires_configured_matching_target_scope(mutation):
+    fixture = current_fixture()
+    report = fixture[0].model_copy(deep=True)
+    if mutation == "missing":
+        report.target_scope = None
+    elif mutation == "verified":
+        report.target_scope = report.target_scope.model_copy(update={"verified": True})
+    else:
+        report.target_scope = report.target_scope.model_copy(update={"environment": "prod"})
+    report.configuration["target_scope"] = (
+        report.target_scope.model_dump() if report.target_scope else None
+    )
+    report.configuration_id = content_digest(report.configuration)
+    with pytest.raises(ValueError):
+        gate((report, *fixture[1:]))
+
+
+def test_changing_trusted_cluster_identity_invalidates_old_evaluation(monkeypatch, tmp_path):
+    import json
+
+    from market_explorer.targets import load_target
+
+    fixture = current_fixture()
+    target = load_target().model_dump(mode="json")
+    target.update(
+        cluster_uid="new-observed-cluster",
+        namespace_uid="new-observed-namespace",
+        api_server="https://127.0.0.1:6443",
+    )
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps({"schema_version": "1", "targets": {target["environment"]: target}})
+    )
+    monkeypatch.setenv("OPS_TARGET_REGISTRY", str(registry))
+    with pytest.raises(ValueError, match="target scope"):
+        gate(fixture)

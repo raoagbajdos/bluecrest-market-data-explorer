@@ -371,7 +371,7 @@ def _run_judge_cli(args) -> int:
     results, assessments, usage = asyncio.run(execute())
     version_id, case_hash, _ = load_cases()
     report = EvaluationReport(
-        schema_version="2",
+        schema_version="3",
         category="llm_judge",
         run_id=str(uuid.uuid4()),
         commit=identity["commit"],
@@ -380,11 +380,12 @@ def _run_judge_cli(args) -> int:
         working_tree_dirty=source_identity(configuration) != identity,
         release_identities=releases,
         prompt_version="release-v1",
-        tool_contract_version="bounded-tools-v2",
+        tool_contract_version="bounded-tools-v3",
         rubric_digest=rubric()[1],
         judge_model=args.model,
         candidate_release_digest=candidate["candidate_release_digest"],
         memory_snapshot_digest=candidate["candidate"]["execution"]["memory"]["snapshot_digest"],
+        target_scope=identity["target_scope"],
         configuration_id=identity["configuration_id"],
         configuration=identity.get("configuration"),
         sdk="openai==" + version("openai"),

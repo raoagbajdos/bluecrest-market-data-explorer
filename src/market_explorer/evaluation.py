@@ -89,19 +89,27 @@ def source_identity(configuration=None):
     }
     if set(configuration) - allowed:
         raise ValueError("Evaluation configuration contains unapproved fields")
+    from market_explorer.targets import load_target
+
+    # This binds the selected trusted configuration without contacting Kubernetes.
+    # For example, identical workload names in dev/prod produce different hashes;
+    # neither identity claims an observed healthy cluster merely by being selected.
+    target_scope = load_target().safe_identity(verified=False)
     identity = {
+        "target_scope": target_scope,
         "case_set_hash": case_hash,
         "source_kind": "immutable_build" if immutable_build else "worktree",
         "releases": releases,
         "memory_snapshot": configuration.get("memory_snapshot_digest", empty_snapshot().digest),
         "sdk": importlib.metadata.version("openai"),
         "prompt": "release-v1",
-        "tool_contract": "bounded-tools-v2",
+        "tool_contract": "bounded-tools-v3",
         "configuration": configuration or {},
     }
     return {
         "commit": commit,
         "working_tree_dirty": bool(relevant),
+        "target_scope": target_scope,
         "configuration": identity,
         "configuration_id": hashlib.sha256(
             json.dumps(identity, sort_keys=True).encode()
@@ -241,6 +249,13 @@ def write_report(report, directory):
         + f"Evaluated: {report.evaluated_at} · Mode: {report.mode}\n\n"
         + f"Case set: {report.case_set_version} / `{report.case_set_hash}`\n\n"
         + f"Schema: {report.schema_version} · Release identities: {json.dumps(report.release_identities, sort_keys=True)}\n\n"
+        + "Target configuration (not live evidence): "
+        + (
+            report.target_scope.model_dump_json()
+            if report.target_scope
+            else "historical / unavailable"
+        )
+        + "\n\n"
         + f"Prompt: {report.prompt_version} · Tools: {report.tool_contract_version} · SDK: {report.sdk}\n\n"
         + f"Provider: {report.provider or 'not used'} · Model: {report.model or 'not used'} · Dirty source: {report.working_tree_dirty}\n\n"
         + ", ".join(f"{v} {k}" for k, v in counts.items())
@@ -327,10 +342,10 @@ def main():
     from market_explorer.agent_release import current_release_identities
 
     report = EvaluationReport(
-        schema_version="2",
+        schema_version="3",
         release_identities=current_release_identities(),
         prompt_version="release-v1",
-        tool_contract_version="bounded-tools-v2",
+        tool_contract_version="bounded-tools-v3",
         memory_snapshot_digest=empty_snapshot().digest,
         category=args.category,
         run_id=str(uuid.uuid4()),

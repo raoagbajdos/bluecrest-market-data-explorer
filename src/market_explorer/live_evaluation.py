@@ -148,10 +148,10 @@ async def run_live(args):
     from market_explorer.agent_release import current_release_identities
 
     report = EvaluationReport(
-        schema_version="2",
+        schema_version="3",
         release_identities=current_release_identities(),
         prompt_version="release-v1",
-        tool_contract_version="bounded-tools-v2",
+        tool_contract_version="bounded-tools-v3",
         memory_snapshot_digest=empty_snapshot().digest,
         category="live_agent",
         execution_kind="live_entrypoint",

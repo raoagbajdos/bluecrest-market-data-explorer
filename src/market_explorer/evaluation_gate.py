@@ -16,12 +16,17 @@ def validate_report(report, category, version, digest, expected, commit=None):
     report = EvaluationReport.model_validate(report.model_dump())
     from market_explorer.agent_release import current_release_identities
 
-    if report.schema_version != "2" or report.release_identities != current_release_identities():
+    if report.schema_version != "3" or report.release_identities != current_release_identities():
         raise ValueError("Historical or incompatible release provenance cannot pass a current gate")
     if not re.fullmatch(
         r"[0-9a-f]{40,64}", report.commit
     ) or report.sdk != "openai==" + sdk_version("openai"):
         raise ValueError("Invalid commit/SDK provenance")
+    from market_explorer.targets import load_target
+
+    selected_target = load_target().safe_identity(verified=False)
+    if report.target_scope is None or report.target_scope.model_dump() != selected_target:
+        raise ValueError("Evaluation target scope differs from trusted selected target")
     configuration = report.configuration or {}
     if (
         configuration.get("releases") != report.release_identities
@@ -53,7 +58,7 @@ def validate_report(report, category, version, digest, expected, commit=None):
     if (
         report.case_set_version != version
         or report.prompt_version != "release-v1"
-        or report.tool_contract_version != "bounded-tools-v2"
+        or report.tool_contract_version != "bounded-tools-v3"
     ):
         raise ValueError("Report contract versions do not match required versions")
     expected_kind = {"live_agent": "live_entrypoint", "llm_judge": "judge_entrypoint"}.get(

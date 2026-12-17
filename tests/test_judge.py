@@ -5,6 +5,7 @@ import pytest
 from openai import AsyncOpenAI
 
 from market_explorer.judge import Grade, JudgeAdapter, comparison_orders
+from market_explorer.targets import load_target
 
 
 @pytest.mark.asyncio
@@ -221,7 +222,12 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     monkeypatch.setattr(
         evaluation,
         "source_identity",
-        lambda *a: {"commit": "a" * 40, "working_tree_dirty": False, "configuration_id": "c" * 64},
+        lambda *a: {
+            "commit": "a" * 40,
+            "working_tree_dirty": False,
+            "configuration_id": "c" * 64,
+            "target_scope": load_target().safe_identity(verified=False),
+        },
     )
     monkeypatch.setattr(
         cases,

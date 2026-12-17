@@ -18,10 +18,11 @@ def example_report():
     selected = [case for case in cases if case.category == "deterministic"]
     identity = source_identity({"category": "deterministic"})
     return EvaluationReport(
-        schema_version="2",
+        schema_version="3",
         release_identities=current_release_identities(),
         prompt_version="release-v1",
-        tool_contract_version="bounded-tools-v2",
+        tool_contract_version="bounded-tools-v3",
+        target_scope=identity["target_scope"],
         configuration=identity["configuration"],
         configuration_id=identity["configuration_id"],
         memory_snapshot_digest=empty_snapshot().digest,
@@ -83,7 +84,11 @@ def test_quality_currency_checks_commit_hash_and_coverage():
             report, report.commit, report.case_set_hash, report.required_case_ids
         ).values()
     )
-    assert not any(quality.report_currency(report, "b" * 40, "wrong", []).values())
+    mismatched = quality.report_currency(report, "b" * 40, "wrong", [])
+    assert not mismatched["commit_matches"]
+    assert not mismatched["case_set_matches"]
+    assert not mismatched["coverage_matches"]
+    assert mismatched["target_scope_matches"]
 
 
 def test_unknown_build_identity_is_not_current(monkeypatch):
@@ -163,3 +168,22 @@ render_runtime_provenance({
     )
     assert "Historical lessons are advisory" in captions
     assert "ready replicas" not in captions
+
+
+def test_runtime_target_and_assessment_are_separate_from_current_health():
+    from market_explorer.targets import load_target
+
+    scope = load_target().safe_identity(verified=False)
+    script = f"""
+from market_explorer.quality import render_runtime_provenance
+render_runtime_provenance({{
+    "target": {scope!r},
+    "assessment": {{"severity":"unknown","confidence":"low","facts":[],"hypotheses":[],"missing_evidence":["current_observation_unavailable"],"evidence_ids":[],"next_checks":[]}},
+}})
+"""
+    app = AppTest.from_string(script).run(timeout=30)
+    assert not app.exception
+    captions = " ".join(item.value for item in app.caption)
+    assert "configured, not observed/verified" in captions
+    assert "Assessment: unknown" in captions and "Confidence: low" in captions
+    assert "Missing evidence: 1" in captions

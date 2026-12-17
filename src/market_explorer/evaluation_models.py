@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from market_explorer.targets import TargetIdentity
+
 Category = Literal[
     "deterministic", "integration", "scripted_agent", "live_agent", "development_agent", "llm_judge"
 ]
@@ -61,7 +63,8 @@ class CaseResult(StrictModel):
 
 
 class EvaluationReport(StrictModel):
-    schema_version: Literal["1", "2"] = "1"
+    schema_version: Literal["1", "2", "3"] = "1"
+    target_scope: TargetIdentity | None = None
     category: Category
     run_id: str = Field(min_length=1)
     commit: str = Field(min_length=1)
@@ -101,7 +104,12 @@ class EvaluationReport(StrictModel):
             r.outcome == "passed" and r.process_exit_code != 0 for r in self.results
         ):
             raise ValueError("Passed subprocess evidence requires actual exit zero")
-        if self.schema_version == "2":
+        if self.schema_version == "3":
+            if self.target_scope is None or self.target_scope.verified:
+                raise ValueError("Current evaluation requires configured, unverified target scope")
+            if (self.configuration or {}).get("target_scope") != self.target_scope.model_dump():
+                raise ValueError("Evaluation configuration does not bind target scope")
+        if self.schema_version in {"2", "3"}:
             from market_explorer.agent_release import ReleaseIdentity, content_digest
 
             if (
@@ -124,9 +132,8 @@ class EvaluationReport(StrictModel):
             for role, identity in self.release_identities.items():
                 if ReleaseIdentity.model_validate(identity).role != role:
                     raise ValueError("Report release role mismatch")
-            if (
-                self.prompt_version != "release-v1"
-                or self.tool_contract_version != "bounded-tools-v2"
+            if self.prompt_version != "release-v1" or self.tool_contract_version != (
+                "bounded-tools-v3" if self.schema_version == "3" else "bounded-tools-v2"
             ):
                 raise ValueError("Current report contract versions are required")
             expected_kind = {"live_agent": "live_entrypoint", "llm_judge": "judge_entrypoint"}.get(

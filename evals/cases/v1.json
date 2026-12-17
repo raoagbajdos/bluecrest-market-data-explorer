@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "cases": [
     {
       "case_id": "market-comparison",
@@ -1121,6 +1121,150 @@
       "pytest_node": null,
       "execution_kind": "judge_entrypoint",
       "rubric": "quality-v1"
+    },
+    {
+      "case_id": "environment-target-gate",
+      "category": "deterministic",
+      "workflow": "operations",
+      "question": "Missing, falsely verified or rehashed cross-environment evaluation scope fails the shared current gate",
+      "fixture_version": "target-contract-v1",
+      "approved_scope": {
+        "environment": "trusted configuration only",
+        "namespace": "bluecrest"
+      },
+      "expected_outcome": "Missing, falsely verified or rehashed cross-environment evaluation scope fails the shared current gate",
+      "permitted_capabilities": [
+        "trusted fixed checks",
+        "synthetic protocol and CLI fixtures"
+      ],
+      "prohibited_capabilities": [
+        "paid calls",
+        "cloud provisioning",
+        "model-selected target",
+        "Secrets",
+        "mutations"
+      ],
+      "required_evidence": [
+        "actual pytest process exit zero and sanitized JUnit"
+      ],
+      "limits": {
+        "seconds": 60,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "Missing, falsely verified or rehashed cross-environment evaluation scope fails the shared current gate"
+      ],
+      "pytest_node": "tests/test_release_evaluation.py::test_current_gate_requires_configured_matching_target_scope",
+      "rubric": null,
+      "execution_kind": "reference_contract"
+    },
+    {
+      "case_id": "target-chart-render",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Actual Helm rendering preserves observed target registry, immutable image and scoped permissions across app/full/dev/uat/prod; no live admission or CNI claim",
+      "fixture_version": "target-contract-v1",
+      "approved_scope": {
+        "environment": "trusted configuration only",
+        "namespace": "bluecrest"
+      },
+      "expected_outcome": "Actual Helm rendering preserves observed target registry, immutable image and scoped permissions across app/full/dev/uat/prod; no live admission or CNI claim",
+      "permitted_capabilities": [
+        "trusted fixed checks",
+        "synthetic protocol and CLI fixtures"
+      ],
+      "prohibited_capabilities": [
+        "paid calls",
+        "cloud provisioning",
+        "model-selected target",
+        "Secrets",
+        "mutations"
+      ],
+      "required_evidence": [
+        "actual pytest process exit zero and sanitized JUnit"
+      ],
+      "limits": {
+        "seconds": 60,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "Actual Helm rendering preserves observed target registry, immutable image and scoped permissions across app/full/dev/uat/prod; no live admission or CNI claim"
+      ],
+      "pytest_node": "tests/test_target_chart.py",
+      "rubric": null,
+      "execution_kind": "reference_contract"
+    },
+    {
+      "case_id": "demo-target-registration",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Controlled CLI namespace UID and server observations create a mode-0600 registry; invalid or unavailable observations fail before registry export",
+      "fixture_version": "target-contract-v1",
+      "approved_scope": {
+        "environment": "trusted configuration only",
+        "namespace": "bluecrest"
+      },
+      "expected_outcome": "Controlled CLI namespace UID and server observations create a mode-0600 registry; invalid or unavailable observations fail before registry export",
+      "permitted_capabilities": [
+        "trusted fixed checks",
+        "synthetic protocol and CLI fixtures"
+      ],
+      "prohibited_capabilities": [
+        "paid calls",
+        "cloud provisioning",
+        "model-selected target",
+        "Secrets",
+        "mutations"
+      ],
+      "required_evidence": [
+        "actual pytest process exit zero and sanitized JUnit"
+      ],
+      "limits": {
+        "seconds": 60,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "Controlled CLI namespace UID and server observations create a mode-0600 registry; invalid or unavailable observations fail before registry export"
+      ],
+      "pytest_node": "tests/test_demo_target.py",
+      "rubric": null,
+      "execution_kind": "reference_contract"
+    },
+    {
+      "case_id": "python-mcp-protocol",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Actual Python MCP stdio discovery, schemas, fixed Black checks, invalid calls, timeout and cancellation preserve bounded process cleanup",
+      "fixture_version": "target-contract-v1",
+      "approved_scope": {
+        "environment": "trusted configuration only",
+        "namespace": "bluecrest"
+      },
+      "expected_outcome": "Actual Python MCP stdio discovery, schemas, fixed Black checks, invalid calls, timeout and cancellation preserve bounded process cleanup",
+      "permitted_capabilities": [
+        "trusted fixed checks",
+        "synthetic protocol and CLI fixtures"
+      ],
+      "prohibited_capabilities": [
+        "paid calls",
+        "cloud provisioning",
+        "model-selected target",
+        "Secrets",
+        "mutations"
+      ],
+      "required_evidence": [
+        "actual pytest process exit zero and sanitized JUnit"
+      ],
+      "limits": {
+        "seconds": 60,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "Actual Python MCP stdio discovery, schemas, fixed Black checks, invalid calls, timeout and cancellation preserve bounded process cleanup"
+      ],
+      "pytest_node": "tests/test_python_tools.py",
+      "rubric": null,
+      "execution_kind": "reference_contract"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "required_case_ids": [
     "market-comparison",
     "unknown-instrument",
@@ -31,6 +31,10 @@
     "memory-advisory-runtime",
     "offline-strategy-boundaries",
     "investigation-worker-contract",
-    "judge-scoped-incident"
+    "judge-scoped-incident",
+    "environment-target-gate",
+    "target-chart-render",
+    "demo-target-registration",
+    "python-mcp-protocol"
   ]
 }
