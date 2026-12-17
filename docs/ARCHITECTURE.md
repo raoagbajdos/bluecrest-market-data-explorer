@@ -146,3 +146,50 @@ Both full local acceptance and Azure provisioning remain unverified here.
 [Reviewer guide](REVIEWER_ENVIRONMENT.md) describes failure/retry/retention;
 [data contract](DATA_CONTRACT.md) distinguishes session dates from UTC load time.
 No replay clock, operational freshness policy or exactly-once batch claim is added.
+
+## Proposed agent lifecycle and headless investigation
+
+This section is a design for the next milestone, not a diagram of deployed features.
+[The Codex implementation brief](AGENT_LIFECYCLE_REQUEST.md) owns the detailed
+acceptance criteria; [the production roadmap](PRODUCTION_ROADMAP.md) records the
+enterprise prerequisites.
+
+```mermaid
+flowchart TD
+    Release["Reviewed agent release"] --> Runtime["Existing bounded operations loop"]
+    Lessons["Approved, scoped lessons"] --> Runtime
+    Runtime --> Gateway["Scoped gateway and disclosure controls"]
+    Gateway --> Evidence["Fresh, validated evidence"]
+    Evidence --> Report["Investigation report"]
+    Report --> Gates["Offline deterministic gates"]
+    Gates -->|Failure| Reject["Reject candidate"]
+    Gates -->|Pass| Compare["Candidate comparison"]
+    Gates -->|"Pass: optional assessment"| Judge["Calibrated judge"]
+    Judge --> Compare
+    Compare --> Human["Human release decision"]
+    Human -->|Approve| Release
+    Human -->|Decline| Retain["Retain incumbent"]
+```
+
+Runtime: trusted request → bounded operations loop → scoped gateway → current
+evidence → validated report. Offline improvement: fixed cases → candidate assessment
+→ optional judge → comparison report → human promotion. Historical lessons help
+choose checks; they do not establish current facts or change permissions.
+
+A proposed one-shot Kubernetes Job calls the same operations loop without depending
+on an open Streamlit session. It has no Kubernetes API token. The gateway remains
+the component with Kubernetes read permissions. Existing UI investigations already
+run inside the application Pod when deployed; this adds independent execution,
+not a previously absent agent framework. An alert-driven Deployment is a later
+decision requiring deduplication, backpressure, cooldown and a kill switch.
+
+Two boundaries still need implementation before confidential telemetry is sent to
+a cloud model: `get_recent_logs` bounds and labels data but does not redact it;
+the enforcing application policy permits DNS/gateway egress, not arbitrary hosted
+model access. The planned design adds local data minimisation and a separately
+approved model-egress path. Regex replacement alone cannot establish that free-text
+trading logs are safe to disclose.
+
+[Lens](LENS.md) is an optional desktop operator view with its own credentials.
+It does not sit between the runtime agent and its tools. Foundry hosting and Azure
+SRE Agent are optional enterprise alternatives, not capabilities supplied by AKS.

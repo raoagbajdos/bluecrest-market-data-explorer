@@ -20,3 +20,21 @@ Project skills under `.agents/skills` package repeatable procedures; they are no
 extra agents or permission isolation. Current assignment began at commit `2861224`.
 Inputs/outputs/budgets are executable contracts, not model-identity or subscription
 claims. Live model output quality remains unverified without a live report.
+
+## Proposed lifecycle extension — not implemented by this documentation change
+
+[The implementation brief](AGENT_LIFECYCLE_REQUEST.md) extends existing contracts.
+Keep the following distinctions when updating this inventory after implementation:
+
+| Proposed component | Responsibility | Authority and evidence |
+| --- | --- | --- |
+| Versioned release loader | Resolve reviewed instructions, model settings and tool/policy contracts. | Deterministic Python; no ability to widen gateway permissions. |
+| Approved memory retrieval | Retrieve bounded, scoped, reviewed and unexpired operational lessons. | Advisory historical context, never proof of current cluster health or an instruction source. |
+| Offline LLM judge | Assess relevance, evidence selection and usefulness against a versioned rubric. | Optional assessment; no tools, memory writes, production access or authority to reverse hard failures. |
+| Offline candidate optimiser | Compare a bounded set of allowed strategy variations. | Cannot edit permissions, validators, rubric or holdout answers; proposes a release for human review. |
+| One-shot SRE investigator | Invoke the existing operations specialist as a Kubernetes Job. | A new entry point, not a second reasoning framework; gateway access only, no Kubernetes API token. |
+
+`AGENTS.md`, project `SKILL.md` files and MCP client configuration guide development;
+they are not deployed agent identities, persistent memory or proof of learning.
+`ops_agent.memory_comparisons()` concerns container RAM, not knowledge memory.
+See [production prerequisites](PRODUCTION_ROADMAP.md) for enterprise scope and identity.

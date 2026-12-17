@@ -60,3 +60,19 @@ BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation \
 
 No new model resource, live API request, model quality score or billed cost is
 claimed. The fixed fixture's successful run would cover that case only.
+
+## Proposed judge and enterprise adapters
+
+No new SDK calls were implemented or executed by the lifecycle documentation update.
+The [implementation brief](AGENT_LIFECYCLE_REQUEST.md) asks for a separate typed
+judge adapter using the existing pinned SDK, common timeouts and usage accounting.
+`SDKProvider.propose()` currently parses tool proposals/final decisions; judge grades
+need their own validated return contract. Controlled transport tests must exercise
+the real client, not replace the entire SDK with an unrelated fake.
+
+Do not switch to the Agents SDK merely to implement memory, grading or a headless
+entry point. Keep scripted transport tests separate from live model results and
+calibration. No endpoint selection, cloud deployment, or SDK import establishes an
+authenticated Foundry integration. Any enterprise provider/identity adapter must
+have its own explicit configuration and verification in the
+[production roadmap](PRODUCTION_ROADMAP.md).

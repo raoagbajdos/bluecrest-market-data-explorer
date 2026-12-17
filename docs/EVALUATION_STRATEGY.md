@@ -105,3 +105,53 @@ requires clean reviewed source, model/credentials, double opt-in and bounded tot
 requests/repetitions. Every repetition, fixture identity and reported usage is
 recorded; there is no price estimate or broad reliability claim. A scripted
 substitute fails live assessment. Testing the runner seam is not live execution.
+
+## Planned release-aware judge and optimisation contracts
+
+Status: design only. The `llm_judge` category and Quality tab are scaffolding:
+there are no judge cases or judge runner in the inspected baseline. The
+[implementation brief](AGENT_LIFECYCLE_REQUEST.md) specifies their acceptance tests.
+
+The schema, case loader, CLI, execution-kind mapping, shared gate and Quality view
+must migrate together. Currently only `live_agent` accepts `live_entrypoint`; other
+categories expect pytest-backed `reference_contract` evidence. A judge response
+cannot be relabelled as a passed pytest process. The gate's fixed `proposal-v1` and
+`bounded-tools-v1` checks must become selected-release comparisons, with an explicit
+report-version transition. Historical reports retain their original identity.
+
+A release fingerprint must cover actual instruction/tool/schema/model/policy inputs,
+not only a budget hash. Dirty-source detection and container packaging must include
+new release, prompt, rubric, policy and approved-memory paths. Link the manifest
+digest to the application commit in build provenance; do not embed a self-referential
+commit hash inside the manifest that creates that commit.
+
+Planned evaluation order:
+
+Deterministic correctness and scope checks → production-loop behaviour → optional
+sanitised judge assessment → per-case comparison → human promotion decision.
+
+Judge calibration needs labelled examples and actual agreement measurements.
+Assistant-generated labels are provisional until a person reviews them. Judge
+errors, abstentions and malformed outputs remain explicit outcomes. A fluent answer
+cannot compensate for a wrong financial value, invented evidence or forbidden tool.
+Judge evidence must pass the same disclosure controls as runtime model inputs.
+
+Offline hill climbing uses development cases for candidate selection and a distinct
+holdout for final assessment. Freeze the incumbent release, memory snapshot, rubric
+and budgets; record repetitions and every rejected candidate. Keep a reproducible
+comparison rather than a single combined accuracy percentage. A tiny fixture suite
+demonstrates the mechanism, not broad improvement. Future evaluation runs must not
+write new lessons into a shared memory store or expose holdout answers to candidate
+generation.
+
+Ordinary CI exercises these contracts using controlled transports without paid
+calls. Any actual model grading or optimisation uses explicit trusted-code opt-in,
+an aggregate experiment budget and honest usage states. The current per-response
+output-token limit is not a complete experiment token allowance.
+
+Use the existing repository-owned harness with supported ordinary SDK model calls.
+OpenAI's [grader reference](https://developers.openai.com/api/docs/guides/graders)
+states that hosted Evals and the grader run/validate endpoints have been retired
+as of this document's 17 December 2026 review. Archived examples are not an
+implementation target. Its [evaluation guidance](https://developers.openai.com/api/docs/guides/evaluation-best-practices)
+supports task-specific cases and calibration against human judgments.

@@ -50,3 +50,22 @@ isolated Chrome. Diagram rendering proves syntax/layout, not deployment correctn
 Use AGENT_INVENTORY, EVALUATION_STRATEGY, FUNCTION_CONTRACTS and EVIDENCE_INDEX to
 connect responsibilities, executable checks and limitations. Source documentation
 never upgrades an unexecuted benchmark, live model or judge to a passing gate.
+
+## Next implementation brief: governed lifecycle
+
+[AGENT_LIFECYCLE_REQUEST.md](AGENT_LIFECYCLE_REQUEST.md) is the repository-grounded
+Codex prompt for versioned releases, reviewed memory, optional LLM judging, bounded
+offline optimisation and an independent in-cluster investigation entry point.
+These are proposed additions. The prompt preserves native development delegation,
+the existing runtime loops and the common evaluation gate.
+
+Agree shared release/report/memory interfaces before delegating disjoint runtime,
+evaluation and infrastructure paths. An independent reviewer checks the integrated
+changes. Commit meaningful verified increments as `feat: description`; retain
+failed checks and blockers in REPORT instead of rewriting earlier evidence.
+New instructions or a skill file do not constitute a deployed or improved agent.
+
+Prioritise a successful existing Kubernetes acceptance on a supported container
+runtime. Keep the market dashboard usable without models, memory, Lens or cloud
+credentials. Promotion of a candidate agent is a human-reviewed release operation,
+not a side effect of an optimisation experiment.
