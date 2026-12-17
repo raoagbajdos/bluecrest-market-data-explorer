@@ -6,7 +6,7 @@ from typing import Literal
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, ConfigDict, Field
 
-from market_explorer import analytics
+from market_explorer import analytics, market_service
 from market_explorer.data import load_dataset
 
 Metric = Literal["price_change", "max_drawdown", "volatility"]
@@ -54,8 +54,8 @@ def dispatch(snapshot, name, arguments):
     if name == "describe_dataset":
         return analytics.describe(snapshot)
     if name == "calculate_metrics":
-        return analytics.calculate(snapshot, **args)
-    return analytics.compare(snapshot, **args)
+        return market_service.calculate(snapshot, **args)
+    return market_service.compare(snapshot, **args)
 
 
 def main():

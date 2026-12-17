@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from market_explorer.metrics import METRICS
+
 
 @dataclass(frozen=True)
 class Snapshot:
@@ -20,6 +22,13 @@ class Snapshot:
 
 
 def load_dataset(path: str | Path | None = None) -> Snapshot:
+    with METRICS.csv_load() as outcome:
+        snapshot = _load_dataset(path)
+        outcome["rows"] = len(snapshot.frame)
+        return snapshot
+
+
+def _load_dataset(path: str | Path | None = None) -> Snapshot:
     started = time.monotonic()
     source = Path(path or os.environ.get("MARKET_DATA_PATH", "data/demo.csv"))
     if source.stat().st_size > 5_000_000:

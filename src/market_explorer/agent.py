@@ -14,6 +14,7 @@ from mcp.client.stdio import stdio_client
 from mcp.types import TextContent
 
 from market_explorer.market_mcp import validate_request
+from market_explorer.metrics import agent_run, record_tool
 
 logger = logging.getLogger(__name__)
 
@@ -117,11 +118,17 @@ async def run_loop(
                 return
             tools += 1
             started = time.monotonic()
-            result = await asyncio.wait_for(call_tool(name, args), call_timeout)
-            if len(json.dumps(result)) > 32000:
-                raise ValueError("Tool result too large")
-            if result.get("dataset_id") != dataset_id or not result.get("evidence_id"):
-                raise ValueError("Missing or mismatched evidence provenance")
+            try:
+                result = await asyncio.wait_for(call_tool(name, args), call_timeout)
+                if len(json.dumps(result)) > 32000:
+                    raise ValueError("Tool result too large")
+                if result.get("dataset_id") != dataset_id or not result.get("evidence_id"):
+                    raise ValueError("Missing or mismatched evidence provenance")
+            except Exception:
+                record_tool(name, "error")
+                raise
+            else:
+                record_tool(name, "success")
             evidence.append(result)
             trace.append(
                 {
@@ -211,5 +218,9 @@ async def _investigate(question, snapshot, symbols, start, end):
 
 async def investigate(question, snapshot, symbols, start, end):
     # Include subprocess discovery and cleanup in the same overall request deadline.
-    async with asyncio.timeout(30):
-        return await _investigate(question, snapshot, symbols, start, end)
+    mode = "market_live" if os.environ.get("MARKET_AGENT_MODE") == "live" else "market_scripted"
+    with agent_run(mode) as outcome:
+        async with asyncio.timeout(30):
+            answer = await _investigate(question, snapshot, symbols, start, end)
+            outcome["status"] = answer["status"]
+            return answer
