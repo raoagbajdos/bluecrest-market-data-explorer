@@ -18,6 +18,8 @@ def check(directory, categories, commit=None):
         if len(matches) != 1:
             raise ValueError("Missing or duplicate required report: " + category)
         report = matches[0]
+        if report.working_tree_dirty or report.configuration_id is None:
+            raise ValueError("Required report has dirty or unavailable source provenance")
         if (
             report.case_set_version != version
             or report.prompt_version != "proposal-v1"

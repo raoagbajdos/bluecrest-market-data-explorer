@@ -23,3 +23,13 @@ set, not a substitute for all regression checks. Live models, development
 benchmarks and optional judges are separate categories, never inferred from these
 results. Development benchmark metadata is explicitly unexecuted. Historical
 example reports must not be treated as evidence for a different commit.
+
+Per-case sanitized JUnit is persisted under `evidence/` beside category reports.
+It contains contract name, duration and status only; raw exceptions, stdout, SDK
+payloads and unrestricted logs are omitted. A failing process retains its actual
+exit code and links the saved sanitized evidence. Rerun its named pytest node for
+local debugging. Reports mark executable source/case/fixture changes as dirty;
+required gates reject dirty or unavailable provenance. Configuration identity hashes
+the versioned cases, SDK, prompt/tool contracts and selected execution configuration.
+Source identity is checked before and after the run; output/report files do not
+make their own evidence dirty.

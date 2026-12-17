@@ -33,7 +33,11 @@ def test_deliberate_failure_preserves_process_exit_and_report(tmp_path):
     failing = tmp_path / "test_required_failure.py"
     failing.write_text("def test_required():\n    assert False, 'deliberate required failure'\n")
     case = cases[0].model_copy(update={"pytest_node": str(failing)})
-    result = run_case(case)
+    result = run_case(case, tmp_path / "evidence")
+    artifact = tmp_path / "evidence" / (case.case_id + ".xml")
+    assert artifact.exists()
+    assert "evidence/" + artifact.name in result.evidence
+    assert "deliberate required failure" not in artifact.read_text()
     assert result.outcome == "failed" and result.process_exit_code == 1
     report = EvaluationReport(
         category=case.category,
@@ -77,3 +81,35 @@ def test_evaluation_timeout_kills_pytest_descendants(tmp_path):
         )
     time.sleep(1.2)
     assert not (tmp_path / "escaped").exists()
+
+
+def test_source_provenance_marks_executable_edits_not_reports(monkeypatch):
+    from market_explorer import evaluation
+
+    changed = [".local/evals/reports/deterministic.json", "src/market_explorer/__pycache__/a.pyc"]
+
+    def git(command, **kwargs):
+        if command[1] == "rev-parse":
+            return "a" * 40 + "\n"
+        return "\n".join(changed) if command[1] == "diff" else ""
+
+    monkeypatch.setattr(evaluation.subprocess, "check_output", git)
+    before = evaluation.source_identity({"category": "deterministic"})
+    assert not before["working_tree_dirty"]
+    changed.append("src/market_explorer/agent.py")
+    after = evaluation.source_identity({"category": "deterministic"})
+    assert after["working_tree_dirty"]
+    assert len(after["configuration_id"]) == 64
+    assert before["configuration_id"] == after["configuration_id"]
+
+
+@pytest.mark.parametrize(
+    "change", [{"case_id": "../escape"}, {"pytest_node": None}, {"category": "live_agent"}]
+)
+def test_case_loader_rejects_unsafe_or_mislabelled_execution(tmp_path, change):
+    body = json.loads(Path("evals/cases/v1.json").read_text())
+    body["cases"][0].update(change)
+    file = tmp_path / "unsafe-cases.json"
+    file.write_text(json.dumps(body))
+    with pytest.raises(ValueError):
+        load_cases(file)

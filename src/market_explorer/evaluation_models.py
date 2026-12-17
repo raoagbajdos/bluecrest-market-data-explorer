@@ -12,11 +12,11 @@ Category = Literal[
 
 
 class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_min_length=1)
+    model_config = ConfigDict(extra="forbid", str_min_length=1, allow_inf_nan=False)
 
 
 class EvaluationCase(StrictModel):
-    case_id: str
+    case_id: str = Field(pattern=r"^[a-z][a-z0-9-]{0,63}$")
     category: Category
     workflow: str
     question: str
@@ -32,9 +32,17 @@ class EvaluationCase(StrictModel):
     execution_kind: Literal["reference_contract", "live_entrypoint"] = "reference_contract"
     rubric: str | None = None
 
+    @model_validator(mode="after")
+    def execution_contract(self):
+        if self.execution_kind == "reference_contract" and not self.pytest_node:
+            raise ValueError("Reference contract requires a pytest node")
+        if (self.category == "live_agent") != (self.execution_kind == "live_entrypoint"):
+            raise ValueError("Live category and execution kind must agree")
+        return self
+
 
 class CaseResult(StrictModel):
-    case_id: str
+    case_id: str = Field(pattern=r"^[a-z][a-z0-9-]{0,63}$")
     outcome: Literal["passed", "failed", "skipped", "errored"]
     duration_seconds: float = Field(ge=0)
     termination_reason: str
@@ -50,6 +58,8 @@ class EvaluationReport(StrictModel):
     commit: str = Field(min_length=1)
     case_set_version: str
     case_set_hash: str
+    working_tree_dirty: bool = False
+    configuration_id: str | None = None
     prompt_version: str = "proposal-v1"
     tool_contract_version: str = "bounded-tools-v1"
     sdk: str

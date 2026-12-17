@@ -1,6 +1,7 @@
 """Execute versioned contract cases through existing production-path pytest checks."""
 
 import argparse
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -18,6 +19,42 @@ from market_explorer.evaluation_cases import ROOT, load_cases
 from market_explorer.evaluation_models import CaseResult, EvaluationReport
 
 
+def source_identity(configuration=None):
+    """Identity covers executable source, cases and fixtures, excluding outputs/caches."""
+    changed = subprocess.check_output(
+        ["git", "diff", "--name-only", "HEAD"], cwd=ROOT, text=True
+    ).splitlines()
+    changed += subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, text=True
+    ).splitlines()
+    relevant = []
+    for name in changed:
+        path = Path(name)
+        if "__pycache__" in path.parts or path.suffix == ".pyc":
+            continue
+        if name.startswith(
+            ("src/", "tests/", "scripts/", ".github/", "evals/cases/", "evals/fixtures/")
+        ) or name in {"pyproject.toml", "uv.lock", "evals/required-v1.json"}:
+            relevant.append(name)
+    _, case_hash, _ = load_cases()
+    identity = {
+        "case_set_hash": case_hash,
+        "sdk": importlib.metadata.version("openai"),
+        "prompt": "proposal-v1",
+        "tool_contract": "bounded-tools-v1",
+        "configuration": configuration or {},
+    }
+    return {
+        "commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        "working_tree_dirty": bool(relevant),
+        "configuration_id": hashlib.sha256(
+            json.dumps(identity, sort_keys=True).encode()
+        ).hexdigest(),
+    }
+
+
 def bounded_process(command, **kwargs):
     """Terminate pytest and its ordinary MCP descendants on a case deadline."""
     timeout = kwargs.pop("timeout")
@@ -26,7 +63,11 @@ def bounded_process(command, **kwargs):
     if os.name != "posix":
         raise RuntimeError("Evaluation execution requires POSIX process-group cleanup")
     with subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, **kwargs
+        command,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+        **kwargs,
     ) as child:
         try:
             stdout, stderr = child.communicate(timeout=timeout)
@@ -40,8 +81,9 @@ def bounded_process(command, **kwargs):
         return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
 
 
-def run_case(case):
+def run_case(case, evidence_directory=None):
     started = time.monotonic()
+    nodes = []
     with tempfile.TemporaryDirectory() as temporary:
         junit = Path(temporary) / "result.xml"
         try:
@@ -78,10 +120,15 @@ def run_case(case):
                 outcome=outcome,
                 duration_seconds=time.monotonic() - started,
                 termination_reason=reason,
-                evidence=[case.pytest_node],
+                evidence=save_case_evidence(case, nodes, evidence_directory, outcome, reason),
                 explanation="Reference contract: "
                 + case.expected_outcome
-                + "; question is descriptive, not a live prompt.",
+                + "; question is descriptive, not a live prompt. "
+                + (
+                    ""
+                    if outcome == "passed"
+                    else "Required assertions/process did not pass; inspect sanitized JUnit and rerun the source node locally."
+                ),
                 process_exit_code=process.returncode,
             )
         except (subprocess.TimeoutExpired, ET.ParseError) as exc:
@@ -90,10 +137,41 @@ def run_case(case):
                 outcome="errored",
                 duration_seconds=time.monotonic() - started,
                 termination_reason=type(exc).__name__,
-                evidence=[case.pytest_node],
+                evidence=save_case_evidence(
+                    case, [], evidence_directory, "errored", type(exc).__name__
+                ),
                 explanation="Execution did not produce a valid required result",
                 process_exit_code=None,
             )
+
+
+def save_case_evidence(case, nodes, directory, outcome, reason):
+    """Persist status/name/time only; never raw assertions, stdout, requests or traces."""
+    refs = [case.pytest_node]
+    if directory is None:
+        return refs
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (case.case_id + ".xml")
+    safe = ET.Element("testsuite", name=case.case_id, tests=str(len(nodes) or 1))
+    for original in nodes:
+        target = ET.SubElement(
+            safe,
+            "testcase",
+            name=original.attrib.get("name", "contract").split("[")[0],
+            time=original.attrib.get("time", "0"),
+        )
+        for status in ("failure", "error", "skipped"):
+            if original.find(status) is not None:
+                ET.SubElement(
+                    target, status, message="Required contract did not pass; raw payload omitted"
+                )
+    if not nodes:
+        target = ET.SubElement(safe, "testcase", name=case.case_id)
+        ET.SubElement(target, "error", message=reason)
+    ET.ElementTree(safe).write(path, encoding="unicode")
+    refs.append("evidence/" + path.name)
+    return refs
 
 
 def write_report(report, directory):
@@ -139,17 +217,27 @@ def main():
         return run_live_cli(args)
     version, digest, cases = load_cases()
     selected = [case for case in cases if case.category == args.category]
+    configuration = {"category": args.category, "mode": "offline contract execution"}
+    identity = source_identity(configuration)
+    results = [run_case(case, Path(args.output) / "evidence") for case in selected]
+    finished_identity = source_identity(configuration)
+    identity["working_tree_dirty"] = (
+        identity["working_tree_dirty"]
+        or finished_identity["working_tree_dirty"]
+        or identity["commit"] != finished_identity["commit"]
+        or identity["configuration_id"] != finished_identity["configuration_id"]
+    )
     report = EvaluationReport(
         category=args.category,
         run_id=str(uuid.uuid4()),
-        commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        **identity,
         case_set_version=version,
         case_set_hash=digest,
         sdk="openai==" + importlib.metadata.version("openai"),
         mode="offline contract execution",
         evaluated_at=datetime.now(UTC).isoformat(),
         required_case_ids=[case.case_id for case in selected],
-        results=[run_case(case) for case in selected],
+        results=results,
     )
     write_report(report, args.output)
     print(json.dumps(report.counts))
