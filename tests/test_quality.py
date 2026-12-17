@@ -5,6 +5,9 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from market_explorer import quality
+from market_explorer.agent_memory import empty_snapshot
+from market_explorer.agent_release import current_release_identities
+from market_explorer.evaluation import source_identity
 from market_explorer.evaluation_cases import load_cases
 from market_explorer.evaluation_gate import validate_report
 from market_explorer.evaluation_models import CaseResult, EvaluationReport
@@ -13,7 +16,15 @@ from market_explorer.evaluation_models import CaseResult, EvaluationReport
 def example_report():
     version, digest, cases = load_cases()
     selected = [case for case in cases if case.category == "deterministic"]
+    identity = source_identity({"category": "deterministic"})
     return EvaluationReport(
+        schema_version="2",
+        release_identities=current_release_identities(),
+        prompt_version="release-v1",
+        tool_contract_version="bounded-tools-v2",
+        configuration=identity["configuration"],
+        configuration_id=identity["configuration_id"],
+        memory_snapshot_digest=empty_snapshot().digest,
         category="deterministic",
         run_id="explicit-test-fixture",
         commit="a" * 40,
@@ -82,7 +93,7 @@ def test_unknown_build_identity_is_not_current(monkeypatch):
 
 
 def test_ui_and_cli_share_contract_version_and_provenance_validation():
-    report = example_report().model_copy(update={"configuration_id": "a" * 64})
+    report = example_report()
     assert validate_report(
         report,
         report.category,
@@ -101,3 +112,50 @@ def test_ui_and_cli_share_contract_version_and_provenance_validation():
             set(report.required_case_ids),
             report.commit,
         )
+
+
+def test_simulated_experiment_is_projected_and_labelled_in_ui(monkeypatch, tmp_path):
+    import json
+
+    experiment = {
+        "schema_version": "1",
+        "mode": "simulated",
+        "simulated": True,
+        "commit": "a" * 40,
+        "experiment_digest": "b" * 64,
+        "selected_before_holdout": "deployment_events",
+        "challenger_eligible": True,
+        "promotion": "human_review_required",
+        "untrusted_notes": "PRIVATE_POSITION_TOKEN",
+        "source_identity": {"working_tree_dirty": True, "notes": "PRIVATE_POSITION_TOKEN"},
+    }
+    (tmp_path / "experiment.json").write_text(json.dumps(experiment))
+    rows, problems = quality.read_experiments(tmp_path)
+    assert not problems and len(rows) == 1
+    assert "PRIVATE_POSITION_TOKEN" not in json.dumps(rows)
+    monkeypatch.setenv("OPTIMIZATION_REPORT_DIR", str(tmp_path))
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    app.sidebar.radio[0].set_value("Quality & Evals").run(timeout=30)
+    assert not app.exception
+    assert any("Simulated offline comparison" in item.value for item in app.info)
+    assert any("Human review is required" in item.value for item in app.caption)
+    assert not any("PRIVATE_POSITION_TOKEN" in item.value for item in app.json)
+
+
+def test_release_and_advisory_memory_are_visible_separately():
+    script = """
+import streamlit as st
+from market_explorer.quality import render_runtime_provenance
+from market_explorer.agent_release import load_release
+render_runtime_provenance({
+    "release": load_release("operations").identity(),
+    "memory": {"snapshot_digest": "c" * 64, "record_ids": ["lesson-example"]},
+    "facts": ["Current observed ready replicas: 0"],
+})
+"""
+    app = AppTest.from_string(script).run(timeout=30)
+    assert not app.exception
+    captions = " ".join(item.value for item in app.caption)
+    assert "operations-1.0.0" in captions and "Lessons retrieved: 1" in captions
+    assert "Historical lessons are advisory" in captions
+    assert "ready replicas" not in captions

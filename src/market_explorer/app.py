@@ -139,11 +139,16 @@ with agent:
             with st.spinner("Collecting validated evidence…"):
                 answer = asyncio.run(investigate(question, snapshot, symbols, start, end))
             st.session_state["answer"] = (state_key, answer)
-        except Exception as exc:  # noqa: BLE001 - isolate optional provider failures from dashboard
-            st.error(f"Investigation failed: {exc}")
+        except Exception:  # noqa: BLE001 - isolate optional provider failures from dashboard
+            st.error(
+                "Investigation failed: Provider unavailable or request rejected; raw diagnostics withheld."
+            )
     saved = st.session_state.get("answer")
     if saved and saved[0] == state_key:
         answer = saved[1]
+        from market_explorer.quality import render_runtime_provenance
+
+        render_runtime_provenance(answer)
         st.write(answer.get("explanation", ""))
         st.caption(f"Mode: {answer.get('mode')} · Status: {answer.get('status')}")
         st.subheader("Validated evidence")

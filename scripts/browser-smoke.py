@@ -151,6 +151,7 @@ def main():
             page.get_by_role("button", name="Investigate", exact=True).click()
             expect(page.get_by_text("Status: completed", exact=False)).to_be_visible(timeout=40000)
             expect(page.get_by_role("heading", name="Validated evidence")).to_be_visible()
+            expect(page.get_by_text("Release: market-1.0.0", exact=False)).to_be_visible()
             page.get_by_text("Execution trace (no hidden model reasoning)", exact=True).click()
             expect(page.get_by_text('"compare_symbols"', exact=True)).to_be_visible()
 
@@ -184,6 +185,12 @@ def main():
                 if screen == "Quality & Evals":
                     expect(
                         page.get_by_role("tab", name="Live runtime model evaluations", exact=True)
+                    ).to_be_visible()
+                    page.get_by_text("Current agent releases", exact=True).click()
+                    expect(page.get_by_text('"operations-1.0.0"', exact=True)).to_be_visible()
+                    expect(page.get_by_text('"judge-1.0.0"', exact=True)).to_be_visible()
+                    expect(
+                        page.get_by_text("Offline strategy comparisons", exact=True)
                     ).to_be_visible()
                 if args.screenshots:
                     page.screenshot(

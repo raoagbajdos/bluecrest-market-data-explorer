@@ -1,5 +1,6 @@
 """Read actual trusted evaluation artefacts; missing or old evidence is visible."""
 
+import json
 import os
 import re
 import subprocess
@@ -71,12 +72,121 @@ def report_currency(report, commit, case_hash, expected_ids):
     }
 
 
+def render_runtime_provenance(answer: dict) -> None:
+    """Metadata is not a health observation; memory is never placed under facts."""
+    from market_explorer.agent_release import ReleaseIdentity
+
+    release = answer.get("release")
+    if release is None:
+        st.caption("Release provenance: unavailable")
+    else:
+        try:
+            identity = ReleaseIdentity.model_validate(release)
+            st.caption(f"Release: {identity.release_id} · Digest: {identity.release_digest}")
+        except ValueError:
+            st.warning("Release provenance invalid; no verified identity inferred")
+    memory = answer.get("memory")
+    if (
+        isinstance(memory, dict)
+        and isinstance(memory.get("snapshot_digest"), str)
+        and re.fullmatch(r"[0-9a-f]{64}", memory["snapshot_digest"])
+    ):
+        ids = memory.get("record_ids", [])
+        st.caption(f"Memory snapshot: {memory['snapshot_digest']} · Lessons retrieved: {len(ids)}")
+        st.caption(
+            "Historical lessons are advisory context; current facts require new observations."
+        )
+
+
+def read_experiments(directory: Path) -> tuple[list[dict], list[str]]:
+    """Bounded metadata projection; no arbitrary strategy text enters the UI."""
+    rows: list[dict] = []
+    problems: list[str] = []
+    if not directory.exists():
+        return rows, problems
+    from market_explorer.optimization import STRATEGIES
+
+    for path in sorted(directory.glob("*.json"))[:16]:
+        try:
+            path.resolve().relative_to(directory.resolve())
+            with path.open("rb") as file:
+                raw = file.read(256001)
+            if len(raw) > 256000:
+                raise ValueError("Experiment exceeds display budget")
+            body = json.loads(raw)
+            if not isinstance(body, dict) or "experiment_digest" not in body:
+                continue  # A holdout-consumption ledger is not an experiment report.
+            if (
+                body.get("schema_version") != "1"
+                or body.get("mode") not in {"simulated", "controlled"}
+                or type(body.get("simulated")) is not bool
+                or (body["mode"] == "simulated") != body["simulated"]
+                or body.get("selected_before_holdout") not in STRATEGIES
+                or body.get("promotion") != "human_review_required"
+            ):
+                raise ValueError("Invalid experiment provenance")
+            if (
+                not isinstance(body.get("commit"), str)
+                or not re.fullmatch(r"[0-9a-f]{40,64}", body["commit"])
+                or not isinstance(body.get("experiment_digest"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", body["experiment_digest"])
+                or type(body.get("challenger_eligible")) is not bool
+            ):
+                raise ValueError("Invalid experiment identity")
+            rows.append(
+                {
+                    k: body.get(k)
+                    for k in (
+                        "mode",
+                        "simulated",
+                        "commit",
+                        "experiment_digest",
+                        "selected_before_holdout",
+                        "challenger_eligible",
+                        "promotion",
+                    )
+                }
+            )
+            rows[-1]["working_tree_dirty"] = body.get("working_tree_dirty") is not False
+        except (ValueError, OSError, TypeError):
+            problems.append("Experiment report invalid or unavailable; no improvement inferred.")
+    return rows, problems
+
+
+def render_lifecycle_metadata() -> None:
+    from market_explorer.agent_release import current_release_identities
+
+    try:
+        identities = current_release_identities()
+        with st.expander("Current agent releases"):
+            st.json(identities)
+            st.caption(
+                "Reviewed configuration identity does not promise deterministic model output."
+            )
+    except (ValueError, OSError):
+        st.warning("Release verification unavailable; no current provenance inferred.")
+    st.subheader("Offline strategy comparisons")
+    experiments, problems = read_experiments(
+        Path(os.environ.get("OPTIMIZATION_REPORT_DIR", ".local/optimization"))
+    )
+    for problem in problems:
+        st.warning(problem)
+    if not experiments:
+        st.info("Offline strategy comparison: not run / report unavailable.")
+    for experiment in experiments:
+        if experiment["simulated"]:
+            st.info("Simulated offline comparison — no measured live-agent improvement.")
+        st.json(experiment)
+        st.caption("Human review is required. This report cannot modify a running release.")
+
+
 def render():
     st.header("Quality & Evals")
     st.write(
         "Executed contract evidence, separated by evaluation category. "
         "Scripted orchestration is not live-model performance. Missing evidence is not a pass."
     )
+    render_lifecycle_metadata()
     # This is trusted process configuration, not an arbitrary path widget/model tool.
     directory = Path(os.environ.get("EVAL_REPORT_DIR", ".local/evals/reports"))
     reports, problems = read_evidence(directory)
@@ -147,6 +257,21 @@ def render():
                     elif not report.successful:
                         st.error(
                             "Required report is not passing: inspect failed, missing, skipped or errored cases."
+                        )
+                    if report.schema_version == "1":
+                        st.warning(
+                            "Historical schema v1: readable, but not current release acceptance."
+                        )
+                    st.caption(
+                        f"Report schema: {report.schema_version} · Memory snapshot: {report.memory_snapshot_digest or 'Unavailable'}"
+                    )
+                    if report.release_identities:
+                        st.caption(
+                            "Evaluated releases: "
+                            + ", ".join(
+                                f"{role}={identity['release_digest']}"
+                                for role, identity in report.release_identities.items()
+                            )
                         )
                     st.caption(
                         f"Commit evaluated: {report.commit} · Category: {report.category} · Mode: {report.mode}"

@@ -208,6 +208,7 @@ jobs:
             .local/demo/doctor.json
             .local/demo/verification.json
             .local/demo/diagnostics.json
+            .local/demo/image-release.json
             .local/evidence/service-routing.json
             .local/demo/screenshots/*.png
             .local/demo/screenshots/failure.json
