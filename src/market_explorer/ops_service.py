@@ -193,6 +193,12 @@ class Operations:
         }
 
     def describe_pod(self, pod):
+        created = pod.metadata.creation_timestamp
+        age = (
+            (datetime.now(UTC) - created).total_seconds()
+            if isinstance(created, datetime) and created.tzinfo is not None
+            else None
+        )
         return {
             "name": pod.metadata.name,
             "namespace": self.namespace,
@@ -201,6 +207,7 @@ class Operations:
                 c.type == "Ready" and c.status == "True" for c in pod.status.conditions or []
             ),
             "created_at": str(pod.metadata.creation_timestamp),
+            "age_seconds": age if age is not None and age >= 0 else None,
             "node": pod.spec.node_name,
             "containers": [
                 {

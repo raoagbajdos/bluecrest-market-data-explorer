@@ -53,6 +53,19 @@ def test_metadata_ownership_not_prefix(monkeypatch):
         service.pod("market-explorer-impostor")
 
 
+def test_running_is_not_ready_and_age_is_explicit_seconds():
+    pod = NS(
+        metadata=NS(name="owned", creation_timestamp=datetime.now(UTC) - timedelta(seconds=60)),
+        spec=NS(node_name="bluecrest-demo-control-plane"),
+        status=NS(
+            phase="Running", conditions=[NS(type="Ready", status="False")], container_statuses=[]
+        ),
+    )
+    details = Operations().describe_pod(pod)
+    assert details["phase"] == "Running" and details["ready"] is False
+    assert 59 <= details["age_seconds"] <= 62
+
+
 @pytest.mark.parametrize("metric", METRICS)
 def test_query_scope_units_and_freshness(monkeypatch, metric):
     service = Operations()

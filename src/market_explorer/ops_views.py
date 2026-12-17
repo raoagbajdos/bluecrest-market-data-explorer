@@ -93,7 +93,14 @@ def kubernetes():
                         [
                             {
                                 key: pod.get(key)
-                                for key in ("name", "phase", "ready", "created_at", "node")
+                                for key in (
+                                    "name",
+                                    "phase",
+                                    "ready",
+                                    "age_seconds",
+                                    "created_at",
+                                    "node",
+                                )
                             }
                             for pod in pods
                         ]
