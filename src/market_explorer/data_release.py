@@ -106,25 +106,39 @@ def _project(value: Any, key: str = "") -> Any:
         "currency",
     }:
         return value if isinstance(value, str) and value in _ENUMS else None
-    if key in {
-        "name",
-        "symbol",
-        "pod",
-        "container",
-        "dataset_id",
-        "evidence_id",
-        "source_evidence_id",
-        "workload_id",
-    }:
+    # Hash-shaped bytes are valid references, never workload or instrument names.
+    # Example: a 64-character hex token in labels.pod is dropped even though the
+    # same syntax is legitimate in source_evidence_id after provenance validation.
+    if key in {"dataset_id", "evidence_id", "source_evidence_id"}:
+        return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{20,64}", value) else None
+    if key == "symbol":
         return (
             value
-            if _identifier(value)
-            or (
-                isinstance(value, str)
-                and value in {"app", "gateway", "market-explorer", "incident-demo"}
-            )
+            if isinstance(value, str) and value in {"CREST_A", "CREST_B", "TEST", "A", "B"}
             else None
         )
+    if key == "workload_id":
+        return (
+            value
+            if isinstance(value, str) and value in {"market-explorer", "incident-demo"}
+            else None
+        )
+    if key == "container":
+        return value if isinstance(value, str) and value in {"app", "gateway"} else None
+    if key in {"name", "pod"}:
+        fixed = {"app", "gateway", "market-explorer", "incident-demo"}
+        generated = isinstance(value, str) and re.fullmatch(
+            r"(?:market-explorer|incident-demo)-[a-z0-9]{5,12}(?:-[a-z0-9]{5})?", value
+        )
+        return value if isinstance(value, str) and (value in fixed or generated) else None
+    if key == "labels":
+        if not isinstance(value, dict):
+            return {}
+        return {
+            k: projected
+            for k, v in value.items()
+            if k in {"pod", "container", "namespace"} and (projected := _project(v, k)) is not None
+        }
     if key == "namespace":
         return value if value == "bluecrest" else None
     if key in {
@@ -137,7 +151,15 @@ def _project(value: Any, key: str = "") -> Any:
     }:
         return value if isinstance(value, str) and _TIMES.fullmatch(value) else None
     if key in {"symbols"}:
-        return [v for v in value if _identifier(v)] if isinstance(value, list) else []
+        return (
+            [
+                v
+                for v in value
+                if isinstance(v, str) and v in {"CREST_A", "CREST_B", "TEST", "A", "B"}
+            ]
+            if isinstance(value, list)
+            else []
+        )
     if key == "values":
         return (
             [
@@ -182,9 +204,26 @@ def release_evidence(
     if role not in {"market", "operations", "judge"}:
         raise PolicyError("policy_role_invalid")
     safe = _project(envelope)
+    raw_data = envelope.get("data")
+    if isinstance(raw_data, dict) and not (
+        ("name" in raw_data and "desired" in raw_data)
+        or ("series" in raw_data and "unit" in raw_data)
+        or ("namespace" in raw_data and "phase" in raw_data)
+    ):
+        safe["data"] = {}
     if scope:
         data = safe.get("data")
         workload = scope.get("workload_id")
+        raw_data = envelope.get("data")
+        if workload and workload not in {"market-explorer", "incident-demo"}:
+            raise PolicyError("policy_scope_invalid")
+        if (
+            workload
+            and isinstance(raw_data, dict)
+            and "desired" in raw_data
+            and raw_data.get("name") != workload
+        ):
+            raise PolicyError("policy_scope_mismatch")
         if (
             isinstance(data, dict)
             and workload
@@ -224,7 +263,13 @@ def release_model_input(
 ) -> dict:
     _checked({"question": question, "context": context, "evidence": evidence})
     intent = "compare_instruments" if role == "market" else "inspect_workload"
-    safe_context = _project(context)
+    safe_context = _project(
+        {
+            k: v
+            for k, v in context.items()
+            if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods"}
+        }
+    )
     advisory = context.get("advisory_memory")
     if isinstance(advisory, dict):
         safe_context["advisory_memory"] = release_payload("memory", advisory)
@@ -250,9 +295,15 @@ def release_payload(destination: str, payload: dict, *, role: str = "operations"
         }
     # Questions, candidate prose, arbitrary errors and explanations are intentionally
     # omitted. Grading receives structured observations, not a secret-bearing essay.
-    safe = _project(payload)
+    safe = {} if destination == "judge" else _project(payload)
     if isinstance(payload.get("approved_context"), dict):
-        safe["approved_context"] = _project(payload["approved_context"])
+        safe["approved_context"] = _project(
+            {
+                k: v
+                for k, v in payload["approved_context"].items()
+                if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods"}
+            }
+        )
     if isinstance(payload.get("candidate"), dict):
         candidate = payload["candidate"]
         safe["candidate"] = {

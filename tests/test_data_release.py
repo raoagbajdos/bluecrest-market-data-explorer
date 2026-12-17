@@ -96,3 +96,53 @@ def test_market_values_remain_useful_and_scope_is_enforced():
     assert safe["metrics"]["price_change"] == {"value": -1.0, "unit": "%"}
     with pytest.raises(PolicyError, match="scope"):
         release_evidence(raw, role="market", scope={"symbols": ["CREST_B"]})
+
+
+@pytest.mark.parametrize("key", ["name", "symbol", "pod", "container", "workload_id"])
+def test_hash_shaped_secret_is_not_a_domain_identifier(key):
+    planted = "deadbeef" * 8
+    raw = {
+        "state": "connected",
+        "data": {"series": [{"labels": {key: planted}, "values": [[1, 3.0]]}]},
+    }
+    assert planted not in json.dumps(release_evidence(raw))
+    assert planted not in json.dumps(release_payload("judge", {"evidence": [raw]}))
+    if key == "workload_id":
+        with pytest.raises(PolicyError, match="policy_scope_invalid"):
+            release_model_input("inspect", {key: planted}, [raw])
+    else:
+        assert planted not in json.dumps(release_model_input("inspect", {key: planted}, [raw]))
+
+
+def test_unknown_workload_cannot_be_hidden_by_projection():
+    with pytest.raises(PolicyError, match="scope"):
+        release_evidence(
+            {"data": {"name": "deadbeef" * 8, "desired": 1, "ready": 1}},
+            scope={"workload_id": "incident-demo"},
+        )
+
+
+def test_numeric_label_and_nested_key_collision_are_not_metrics():
+    raw = {
+        "state": "connected",
+        "data": {
+            "unit": "MiB",
+            "series": [
+                {
+                    "labels": {
+                        "ready": 7654321,
+                        "value": 7654321,
+                        "pod": "incident-demo-abcde",
+                        "container": "app",
+                    },
+                    "values": [[1, 32.0]],
+                }
+            ],
+        },
+    }
+    safe = release_evidence(raw)
+    assert "7654321" not in json.dumps(safe)
+    assert safe["data"]["series"][0]["labels"] == {"pod": "incident-demo-abcde", "container": "app"}
+    assert safe["data"]["series"][0]["values"] == [[1, 32.0]]
+    assert "7654321" not in json.dumps(release_model_input("review", {"value": 7654321}, []))
+    assert "7654321" not in json.dumps(release_evidence({"data": {"value": 7654321}}))

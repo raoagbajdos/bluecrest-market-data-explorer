@@ -18,3 +18,7 @@ Operator commands use `python -m market_explorer.agent_memory --store FILE` foll
 by `propose`, `review`/`approve`, `revoke` or `delete`. Reviewer values are the finite
 demonstration identities `local-reviewer` and `demo-reviewer`. No model tool exposes
 these commands, and retrieval cannot grant permissions or establish cluster health.
+
+MemoryScope.principal is an audit label only; this local file store establishes
+no per-principal or tenant authorization. Environment and workload scope come from
+trusted callers. Enterprise identity and access control remain production work.
