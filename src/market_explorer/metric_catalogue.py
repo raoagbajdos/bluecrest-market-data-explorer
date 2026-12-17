@@ -172,9 +172,9 @@ CATALOGUE = {
     "tool_failures": spec(
         "agent",
         "application",
-        'market_agent_tool_calls_total{selector,status="error"}',
+        'market_agent_tool_calls_total{selector,status=~"error|dependency_failure"}',
         "cumulative calls",
-        "Execution errors, excluding controlled denials",
+        "Execution and dependency errors, excluding cancellation, timeout and controlled denials",
     ),
     "request_rate": spec(
         "service",

@@ -7,7 +7,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from jsonschema.exceptions import ValidationError
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, start_http_server
+
+from market_explorer.budget import BudgetExceeded
 
 OPERATIONS = frozenset(
     {
@@ -18,6 +21,11 @@ OPERATIONS = frozenset(
         "get_recent_events",
         "get_recent_logs",
         "get_active_alerts",
+        "get_rollout_status",
+        "get_endpoints",
+        "get_termination_summaries",
+        "get_pod_conditions",
+        "get_recovery_proposals",
     }
 )
 TOOLS = OPERATIONS | {"describe_dataset", "calculate_metrics", "compare_symbols"}
@@ -44,6 +52,29 @@ STATUSES = {
 def controlled(value: str, allowed: set | frozenset) -> str:
     """Never turn questions, paths, resources or exception strings into labels."""
     return value if value in allowed else "other"
+
+
+def tool_failure_outcome(exc: BaseException) -> str:
+    """Count an attempted tool's outcome without exposing exception messages.
+
+    MCP cleanup can wrap one cancellation in several exception groups. Classify
+    leaves so that transport structure cannot turn a cancelled call into a real
+    execution failure. A mixed cancellation/error group remains an error rather
+    than hiding the real failing leaf behind the cancellation.
+    """
+    if isinstance(exc, BaseExceptionGroup):
+        outcomes = {tool_failure_outcome(child) for child in exc.exceptions}
+        return next(iter(outcomes)) if len(outcomes) == 1 else "error"
+    if isinstance(exc, asyncio.CancelledError):
+        return "cancelled"
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    # BudgetExceeded subclasses ValueError, so budgets must precede denials.
+    if isinstance(exc, BudgetExceeded):
+        return "budget_exhausted"
+    if isinstance(exc, (ValueError, ValidationError, PermissionError)):
+        return "policy_denied"
+    return "error"
 
 
 class Instruments:
