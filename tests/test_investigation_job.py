@@ -34,8 +34,9 @@ def test_default_has_no_investigator_job():
     assert not any(r and r["kind"] == "Job" for r in yaml.safe_load_all(result.stdout))
 
 
-def test_worker_requires_gateway_and_policy():
-    assert render("--set", "investigation.enabled=true").returncode != 0
+@pytest.mark.parametrize("extra", [[], ["--set", "gateway.enabled=true"]])
+def test_worker_requires_gateway_and_policy(extra):
+    assert render("--set", "investigation.enabled=true", *extra).returncode != 0
 
 
 def test_rendered_worker_has_no_api_identity_or_public_egress():
@@ -166,3 +167,76 @@ def test_connection_refusal_is_not_network_policy_denial(monkeypatch, capsys):
         exec(compile(module["NETWORK_PROBE"], "<fixed probe>", "exec"), {})
     assert e.value.code == 1
     assert not json.loads(capsys.readouterr().out)["api_denied"]
+
+
+def test_cancel_proof_rejects_foreign_job_before_mutation(tmp_path):
+    from types import SimpleNamespace
+
+    module = operator_module()
+    (tmp_path / ".local/evidence").mkdir(parents=True)
+
+    def kube(*args, **kwargs):
+        assert "delete" not in args and "create" not in args
+        return '{"metadata":{"labels":{"bluecrest.demo/owner":"foreign"}}}'
+
+    with pytest.raises(ValueError, match="unrelated"):
+        module["verify_cancellation"](
+            SimpleNamespace(root=tmp_path, kube=kube), {"owner": "ours"}, {}
+        )
+    assert not json.loads(
+        (tmp_path / ".local/evidence/investigation-cancellation.json").read_text()
+    )["passed"]
+
+
+@pytest.mark.parametrize("pods_remain", [False, True])
+def test_cancel_requires_pod_absence_and_removes_control_credential(tmp_path, pods_remain):
+    from types import SimpleNamespace
+
+    module = operator_module()
+    (tmp_path / ".local/evidence").mkdir(parents=True)
+    events = []
+
+    def kube(*args, **kwargs):
+        events.append(args)
+        if "get" in args and "Job" in args or ("get" in args and "job" in args):
+            return ""
+        if "create" in args:
+            body = json.loads(kwargs["input"])
+            container = body["spec"]["template"]["spec"]["containers"][0]
+            assert container["env"] == [{"name": "HOME", "value": "/tmp"}]
+            assert container["command"] == ["python", "-c", "import time; time.sleep(60)"]
+        if "get" in args and "pods" in args:
+            return json.dumps(
+                {"items": [{"metadata": {"name": "remaining"}}] if pods_remain else []}
+            )
+        return ""
+
+    job = {
+        "metadata": {"labels": {"demo-purpose": "investigation", "bluecrest.demo/owner": "ours"}},
+        "spec": {
+            "template": {
+                "spec": {
+                    "containers": [
+                        {
+                            "command": ["python", "-m", "worker"],
+                            "env": [
+                                {
+                                    "name": "OPS_GATEWAY_TOKEN",
+                                    "valueFrom": {"secretKeyRef": {"name": "secret"}},
+                                }
+                            ],
+                        }
+                    ]
+                }
+            }
+        },
+    }
+    demo = SimpleNamespace(root=tmp_path, kube=kube)
+    if pods_remain:
+        with pytest.raises(ValueError, match="still present"):
+            module["verify_cancellation"](demo, {"owner": "ours"}, job)
+    else:
+        module["verify_cancellation"](demo, {"owner": "ours"}, job)
+    assert any("delete" in call and "--cascade=foreground" in call for call in events)
+    report = json.loads((tmp_path / ".local/evidence/investigation-cancellation.json").read_text())
+    assert report["passed"] is (not pods_remain)

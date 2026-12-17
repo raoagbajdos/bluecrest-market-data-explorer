@@ -469,6 +469,63 @@ class Demo:
             timeout=100,
         )
 
+    def verify_image_release(self, image, sha):
+        """Exercise installed resources with no network, root rights or Git tree.
+
+        The host and image resolve the same reviewed manifest assets independently.
+        A successful build alone does not prove those assets survived packaging.
+        """
+        from market_explorer.agent_release import build_record
+
+        report = {"passed": False, "image": image, "commit": sha}
+        self.save("image-release.json", report)
+        expected = build_record(sha)
+        program = (
+            "import os,runpy,sys; assert os.getuid()==10001; "
+            "sys.argv=['agent_release','build-record']; "
+            "runpy.run_module('market_explorer.agent_release',run_name='__main__')"
+        )
+        raw = self.command(
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "--read-only",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--user",
+            "10001:10001",
+            "--tmpfs",
+            "/tmp:rw,size=32m",
+            "--entrypoint",
+            "python",
+            image,
+            "-c",
+            program,
+            timeout=60,
+        )
+        if len(raw.encode()) > 128000 or json.loads(raw) != expected:
+            raise DemoError("Installed image release/source binding differs from reviewed host")
+        details = json.loads(self.command("docker", "image", "inspect", image, timeout=15))
+        if len(details) != 1 or details[0].get("Config", {}).get("User") != "10001:10001":
+            raise DemoError("Image default user is not the expected non-root identity")
+        image_id = details[0].get("Id")
+        if not isinstance(image_id, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
+            raise DemoError("Local image content identity is unavailable")
+        report.update(
+            passed=True,
+            releases=expected["releases"],
+            image_id=image_id,
+            registry_digest=None,
+            installed_package=True,
+            nonroot=True,
+        )
+        self.save("image-release.json", report)
+        return report
+
     def up(self, profile):
         if not self.doctor(profile):
             raise DemoError(
@@ -491,6 +548,7 @@ class Demo:
         self.command(
             "docker", "build", "--build-arg", f"APP_COMMIT_SHA={sha}", "-t", image, ".", timeout=600
         )
+        self.verify_image_release(image, sha)
         self.command("kind", "load", "docker-image", image, "--name", CLUSTER, timeout=180)
         args = [
             "upgrade",

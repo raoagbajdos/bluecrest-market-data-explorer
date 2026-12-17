@@ -13,7 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def execute(demo, workload: str) -> dict:
     evidence = demo.root / ".local/evidence"
     evidence.mkdir(parents=True, exist_ok=True)
-    for name in ("investigation-job.json", "investigation-network.json"):
+    for name in (
+        "investigation-job.json",
+        "investigation-network.json",
+        "investigation-cancellation.json",
+    ):
         (evidence / name).write_text('{"passed":false,"status":"not_verified"}\n')
     state = demo.owned()
     if state.get("status") != "installed" or state.get("profile") != "full":
@@ -146,6 +150,7 @@ def execute(demo, workload: str) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     verify_network(demo, state, job)
+    verify_cancellation(demo, state, job)
     return result
 
 
@@ -309,6 +314,68 @@ def verify_network(demo, state, job):
         raise ValueError("Worker network boundary was not established")
     output = demo.root / ".local/evidence/investigation-network.json"
     output.write_text(json.dumps({"passed": True, "checks": checks}, indent=2) + "\n")
+
+
+def verify_cancellation(demo, state, job):
+    """Prove operator cancellation stops a finite Pod, not just deletes its Job.
+
+    This sleeping control has no gateway credential and performs no external
+    action. It tests controller cleanup separately from MCP timeout semantics.
+    """
+    import copy
+
+    name = "ops-investigator-cancel-proof"
+    output = demo.root / ".local/evidence/investigation-cancellation.json"
+    output.write_text('{"passed":false}\n')
+    verify_existing_resource(demo, "Job", name, state["owner"])
+    previous = demo.kube("-n", "bluecrest", "get", "job", name, "--ignore-not-found", "-o", "json")
+    if previous:
+        demo.kube(
+            "-n",
+            "bluecrest",
+            "delete",
+            "job",
+            name,
+            "--cascade=foreground",
+            "--wait=true",
+            "--timeout=30s",
+            timeout=35,
+        )
+    control = copy.deepcopy(job)
+    control["metadata"]["name"] = name
+    container = control["spec"]["template"]["spec"]["containers"][0]
+    container["command"] = ["python", "-c", "import time; time.sleep(60)"]
+    container.pop("args", None)
+    container["env"] = [{"name": "HOME", "value": "/tmp"}]
+    demo.kube("-n", "bluecrest", "create", "-f", "-", input=json.dumps(control), timeout=20)
+    demo.kube(
+        "-n",
+        "bluecrest",
+        "wait",
+        "--for=condition=Ready",
+        "pod",
+        "-l",
+        "job-name=" + name,
+        "--timeout=30s",
+        timeout=35,
+    )
+    demo.kube(
+        "-n",
+        "bluecrest",
+        "delete",
+        "job",
+        name,
+        "--cascade=foreground",
+        "--wait=true",
+        "--timeout=45s",
+        timeout=50,
+    )
+    remaining = json.loads(
+        demo.kube("-n", "bluecrest", "get", "pods", "-l", "job-name=" + name, "-o", "json")
+    )
+    if remaining.get("items") != []:
+        raise ValueError("Cancelled worker control Pod is still present")
+    output.write_text(json.dumps({"passed": True, "job_deleted": True, "pods_absent": True}) + "\n")
 
 
 def main() -> int:

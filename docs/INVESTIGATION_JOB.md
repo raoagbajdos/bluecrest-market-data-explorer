@@ -71,3 +71,23 @@ not the restricted worker and is not an enterprise network design.
 Review follow-up: nine focused tests passed (4.37s), including foreign identity/
 policy rejection, forged completed-result rejection and connection-refusal failure.
 Actual traffic acceptance still requires the supported named-cluster run.
+
+Image acceptance is now part of `demo-up`, between build and kind image load.
+A network-disabled, read-only container executes the installed release CLI as
+UID10001, compares all reviewed releases/source with the host, and records the
+observed local image ID separately from an unknown registry digest. Failure leaves
+`image-release.json` nonpassing. This is an executable acceptance check, not a claim
+that this Mac successfully ran Docker.
+
+The full workflow explicitly runs the worker/operator verification before incident
+injection and uploads only selected image/worker/network/cancellation JSON. A
+separate token-free sleeping control Job tests cancellation: foreground deletion
+must remove its Pod before the check passes. This tests Kubernetes cleanup, not
+cancellation of an unexecuted hosted model request. Worker and control Jobs remain
+bounded by deadlines and TTL; controls receive no gateway credential.
+
+Static platform verification passed eight base profiles (64 resources), full
+(28), Azure app (4) and worker (14), with zero invalid/errors/skips. Missing worker
+gateway, disabled worker network policy and invalid deadline are rejected. Focused
+image/lifecycle/worker tests passed32 cases; actual container/worker/CNI evidence
+still requires the supported runtime and is recorded separately in REPORT.
