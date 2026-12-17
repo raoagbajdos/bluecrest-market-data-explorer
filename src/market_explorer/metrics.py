@@ -34,6 +34,9 @@ STATUSES = {
     "unavailable",
     "source_unavailable",
     "budget_exhausted",
+    "cancelled",
+    "policy_denied",
+    "dependency_failure",
 }
 
 

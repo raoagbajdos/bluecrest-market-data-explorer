@@ -10,6 +10,8 @@ from datetime import UTC, datetime
 import requests
 from kubernetes import client, config
 
+from market_explorer.metric_catalogue import CATALOGUE
+
 OPERATIONS = {
     "get_workload_health",
     "get_deployment_details",
@@ -18,41 +20,15 @@ OPERATIONS = {
     "get_recent_events",
     "get_recent_logs",
     "get_active_alerts",
+    "get_rollout_status",
+    "get_endpoints",
+    "get_termination_summaries",
+    "get_pod_conditions",
+    "get_recovery_proposals",
 }
+
 METRICS = {
-    "cpu": (
-        'rate(container_cpu_usage_seconds_total{selector,container!="",container!="POD"}[2m]) * 1000',
-        "millicores",
-    ),
-    "memory": (
-        'container_memory_working_set_bytes{selector,container!="",container!="POD"} / 1048576',
-        "MiB",
-    ),
-    "cpu_requests": ('kube_pod_container_resource_requests{selector,resource="cpu"}', "cores"),
-    "cpu_limits": ('kube_pod_container_resource_limits{selector,resource="cpu"}', "cores"),
-    "memory_requests": (
-        'kube_pod_container_resource_requests{selector,resource="memory"} / 1048576',
-        "MiB",
-    ),
-    "memory_limits": (
-        'kube_pod_container_resource_limits{selector,resource="memory"} / 1048576',
-        "MiB",
-    ),
-    "restarts": ("kube_pod_container_status_restarts_total{selector}", "cumulative restarts"),
-    "calculation_duration": (
-        "rate(market_calculation_duration_seconds_sum{selector}[5m]) / rate(market_calculation_duration_seconds_count{selector}[5m])",
-        "seconds, mean",
-    ),
-    "agent_duration": (
-        "rate(market_agent_run_duration_seconds_sum{selector}[5m]) / rate(market_agent_run_duration_seconds_count{selector}[5m])",
-        "seconds, mean",
-    ),
-    "agent_errors": ('market_agent_runs_total{selector,status!="completed"}', "cumulative runs"),
-    "tool_calls": ("market_agent_tool_calls_total{selector}", "cumulative calls"),
-    "tool_failures": (
-        'market_agent_tool_calls_total{selector,status!="success"}',
-        "cumulative calls",
-    ),
+    name: (entry.query, entry.unit) for name, entry in CATALOGUE.items() if entry.query is not None
 }
 
 
@@ -172,6 +148,8 @@ class Operations:
         status = deployment.status
         return {
             "name": workload_id,
+            "uid": deployment.metadata.uid,
+            "resource_version": getattr(deployment.metadata, "resource_version", None),
             "namespace": self.namespace,
             "desired": deployment.spec.replicas,
             "updated": status.updated_replicas or 0,
@@ -209,13 +187,34 @@ class Operations:
             "created_at": str(pod.metadata.creation_timestamp),
             "age_seconds": age if age is not None and age >= 0 else None,
             "node": pod.spec.node_name,
+            "conditions": [
+                {"type": c.type, "status": c.status, "reason": getattr(c, "reason", None)}
+                for c in pod.status.conditions or []
+            ],
             "containers": [
                 {
                     "name": s.name,
                     "ready": s.ready,
                     "restarts": s.restart_count,
                     "waiting_reason": s.state.waiting.reason if s.state.waiting else None,
-                    "termination_reason": s.state.terminated.reason if s.state.terminated else None,
+                    "termination_reason": (
+                        s.state.terminated.reason
+                        if s.state.terminated
+                        else (
+                            s.last_state.terminated.reason
+                            if getattr(s, "last_state", None) and s.last_state.terminated
+                            else None
+                        )
+                    ),
+                    "termination_time": (
+                        str(s.state.terminated.finished_at)
+                        if s.state.terminated
+                        else (
+                            str(s.last_state.terminated.finished_at)
+                            if getattr(s, "last_state", None) and s.last_state.terminated
+                            else None
+                        )
+                    ),
                 }
                 for s in pod.status.container_statuses or []
             ],
@@ -270,6 +269,52 @@ class Operations:
             "untrusted_content": True,
         }
 
+    def get_rollout_status(self, workload_id):
+        return self.get_deployment_details(workload_id)
+
+    def get_pod_conditions(self, pod_id):
+        return self.get_pod_details(pod_id)
+
+    def get_termination_summaries(self, workload_id):
+        _, pods = self.workload(workload_id)
+        return {
+            "pods": [self.describe_pod(p) for p in pods],
+            "historical_ownership": "current owned Pods only; deleted Pod history unavailable",
+        }
+
+    def get_endpoints(self, workload_id):
+        deployment, pods = self.workload(workload_id)
+        _, core = self.connect()
+        service = core.read_namespaced_service(workload_id, self.namespace, _request_timeout=5)
+        # Service selectors discover candidates; actual target Pod UIDs authorize them.
+        owned = {p.metadata.uid for p in pods}
+        endpoints = core.read_namespaced_endpoints(workload_id, self.namespace, _request_timeout=5)
+        ready = sum(
+            1
+            for subset in endpoints.subsets or []
+            for address in subset.addresses or []
+            if address.target_ref
+            and address.target_ref.kind == "Pod"
+            and address.target_ref.uid in owned
+        )
+        return {
+            "name": workload_id,
+            "ready_endpoints": ready,
+            "service_uid": service.metadata.uid,
+            "deployment_uid": deployment.metadata.uid,
+        }
+
+    def get_recovery_proposals(self, workload_id):
+        from market_explorer.sre import classify, propose_recovery
+
+        data = self.get_deployment_details(workload_id)
+        observation = envelope(data, observed_at=now())
+        target = getattr(self, "target", None)
+        if target is None:
+            return {"state": "unavailable", "reason": "verified_target_required", "executed": False}
+        proposal = propose_recovery(target.safe_identity(), data, classify([observation]))
+        return {"proposal": proposal.model_dump(mode="json"), "executed": False}
+
     def prom(self, path, params):
         with requests.get(
             self.prometheus + path,
@@ -317,6 +362,18 @@ class Operations:
             + ",pod=~"
             + json.dumps("|".join(re.escape(p.metadata.name) for p in pods))
         )
+        entry = CATALOGUE[metric_id]
+        if entry.source in {"gateway", "application"}:
+            if entry.source == "application" and workload_id != "market-explorer":
+                return {
+                    "state": "unavailable",
+                    "series": [],
+                    "unit": entry.unit,
+                    "observed_at": None,
+                    "reason": "application_metric_not_attributable_to_workload",
+                }
+            service = "ops-gateway" if entry.source == "gateway" else "market-explorer"
+            selector = "namespace=" + json.dumps(self.namespace) + ",service=" + json.dumps(service)
         template, unit = METRICS[metric_id]
         query = template.replace("{selector}", "{" + selector + "}").replace(
             "{selector,", "{" + selector + ","
@@ -374,17 +431,29 @@ class Operations:
             "warming_up"
             if not any(v is not None for row in series for _, v in row["values"])
             or observed is None
-            else "stale" if datetime.now(UTC).timestamp() - min(raw_times) > 120 else "connected"
+            else (
+                "stale"
+                if datetime.now(UTC).timestamp() - min(raw_times) > 120
+                or max(raw_times) > datetime.now(UTC).timestamp() + 30
+                else "connected"
+            )
         )
         return {
             "state": state,
             "series": series,
             "unit": unit,
             "query": query,
+            "metric_id": metric_id,
+            "scope": (
+                "gateway service aggregate, not workload attribution"
+                if entry.source == "gateway"
+                else entry.scope
+            ),
             "step_seconds": step,
             "observed_at": observed,
             "current_source_observed_at": observed,
             "freshness_reference": "Latest raw source scrape as of fetch; not a selected-range sample timestamp",
+            "historical_ownership": "Current owned Pods only; replaced/deleted Pod history is unavailable, not proof of no incident",
             "limitations": "Missing/nonfinite samples are unavailable, never zero. Requests/limits may be unconfigured. Mean latency needs actual observations.",
         }
 
