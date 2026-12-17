@@ -1,4 +1,4 @@
-"""Operator-only Service routing proof from the actual application Pod network.
+"""Operator-only app Service proof and actual application-to-gateway routing proof.
 
 No new Pod joins the application's Service selector. No model receives kubectl
 exec. Gateway tokens stay inside the existing Pod and never enter CLI arguments.
@@ -50,6 +50,91 @@ except Exception:
     )
 
 
+def application_job(demo, state):
+    """An allowed-client Pod proves the app Service without joining its selector."""
+    name = "bluecrest-service-routing-proof"
+    labels = {
+        "access": "market-explorer",
+        "demo-purpose": "service-routing",
+        "bluecrest.demo/owner": state["owner"],
+    }
+    previous = demo.kube("-n", "bluecrest", "get", "job", name, "--ignore-not-found", "-o", "json")
+    if previous:
+        old = json.loads(previous)
+        old_labels = old.get("metadata", {}).get("labels", {})
+        if any(old_labels.get(k) != labels[k] for k in ["demo-purpose", "bluecrest.demo/owner"]):
+            raise ValueError("Refusing foreign routing proof Job")
+        demo.kube(
+            "-n", "bluecrest", "delete", "job", name, "--wait=true", "--timeout=30s", timeout=35
+        )
+    pod = {
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": False,
+        "securityContext": {
+            "runAsNonRoot": True,
+            "runAsUser": 10001,
+            "runAsGroup": 10001,
+            "seccompProfile": {"type": "RuntimeDefault"},
+        },
+        "containers": [
+            {
+                "name": "proof",
+                "image": state["image"],
+                "imagePullPolicy": "Never",
+                "resources": {
+                    "requests": {"cpu": "25m", "memory": "32Mi"},
+                    "limits": {"cpu": "100m", "memory": "64Mi"},
+                },
+                "securityContext": {
+                    "readOnlyRootFilesystem": True,
+                    "allowPrivilegeEscalation": False,
+                    "capabilities": {"drop": ["ALL"]},
+                },
+                "command": [
+                    "python",
+                    "-c",
+                    probe_program("app") + "\nif not all(checks.values()): raise SystemExit(1)\n",
+                ],
+            }
+        ],
+    }
+    job = {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"name": name, "namespace": "bluecrest", "labels": labels},
+        "spec": {
+            "backoffLimit": 0,
+            "activeDeadlineSeconds": 30,
+            "template": {"metadata": {"labels": labels}, "spec": pod},
+        },
+    }
+    demo.kube("-n", "bluecrest", "create", "-f", "-", input=json.dumps(job), timeout=20)
+    demo.kube(
+        "-n",
+        "bluecrest",
+        "wait",
+        "--for=condition=complete",
+        "job/" + name,
+        "--timeout=45s",
+        timeout=50,
+    )
+    result = json.loads(demo.kube("-n", "bluecrest", "get", "job", name, "-o", "json"))
+    if (
+        result.get("metadata", {}).get("labels", {}).get("bluecrest.demo/owner") != state["owner"]
+        or result.get("status", {}).get("succeeded") != 1
+    ):
+        raise ValueError("Routing proof Job did not succeed under the recorded owner")
+    return True
+
+
+def gateway_program():
+    code = probe_program("full")
+    start = code.index("checks['application_to_gateway_service']")
+    return (
+        "import json, os\nfrom urllib.request import Request, urlopen\nchecks = {}\n" + code[start:]
+    )
+
+
 def verify(demo, profile, output=None):
     """Use the production ownership guard and command boundary, not a fake runner."""
     path = Path(output) if output else demo.root / ".local/evidence/service-routing.json"
@@ -85,7 +170,8 @@ def verify(demo, profile, output=None):
         "profile": profile,
         "image": state["image"],
         "commit": state.get("commit"),
-        "operator_exec": True,
+        "operator_exec": profile == "full",
+        "application_probe_job": True,
         "passed": False,
         "checks": {key: False for key in sorted(expected)},
     }
@@ -93,28 +179,30 @@ def verify(demo, profile, output=None):
     # The outer deadline includes transport/startup; inner fixed HTTP deadlines
     # bound the individual operations. Captured output contains booleans only.
     try:
-        raw = demo.kube(
-            "-n",
-            "bluecrest",
-            "exec",
-            "deployment/market-explorer",
-            "-c",
-            "app",
-            "--",
-            "python",
-            "-c",
-            probe_program(profile),
-            timeout=35,
-        )
-        body = json.loads(raw)
-        if (
-            not isinstance(body, dict)
-            or set(body) != expected
-            or any(type(v) is not bool for v in body.values())
-        ):
-            raise ValueError("Malformed bounded routing observation")
-        report["checks"] = body
-        report["passed"] = all(body.values())
+        report["checks"]["application_service_http"] = application_job(demo, state)
+        if profile == "full":
+            raw = demo.kube(
+                "-n",
+                "bluecrest",
+                "exec",
+                "deployment/market-explorer",
+                "-c",
+                "app",
+                "--",
+                "python",
+                "-c",
+                gateway_program(),
+                timeout=35,
+            )
+            body = json.loads(raw)
+            if (
+                not isinstance(body, dict)
+                or set(body) != {"application_to_gateway_service"}
+                or any(type(v) is not bool for v in body.values())
+            ):
+                raise ValueError("Malformed bounded gateway observation")
+            report["checks"].update(body)
+        report["passed"] = all(report["checks"].values())
     except Exception:
         report["error"] = (
             "Routing command failed or returned an invalid observation; raw output omitted"

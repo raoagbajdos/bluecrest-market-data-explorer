@@ -26,10 +26,34 @@ class Demo:
             "profile": self.profile,
             "image": self.image,
             "commit": "a" * 40,
+            "owner": "owner-fixture",
         }
 
     def kube(self, *args, **kwargs):
         self.calls.append(args)
+        if "wait" in args:
+            assert kwargs["timeout"] == 50
+            return ""
+        if "job" in args:
+            if "get" in args:
+                if "--ignore-not-found" in args:
+                    return ""
+                return json.dumps(
+                    {
+                        "metadata": {"labels": {"bluecrest.demo/owner": "owner-fixture"}},
+                        "status": {"succeeded": 1},
+                    }
+                )
+            return ""
+        if "create" in args:
+            job = json.loads(kwargs["input"])
+            pod = job["spec"]["template"]["spec"]
+            assert not pod["automountServiceAccountToken"]
+            assert job["spec"]["activeDeadlineSeconds"] == 30
+            assert job["spec"]["backoffLimit"] == 0
+            assert job["spec"]["template"]["metadata"]["labels"].get("app") != "market-explorer"
+            exec(compile(pod["containers"][0]["command"][-1], "<proof-job>", "exec"), {})
+            return ""
         if "get" in args:
             return json.dumps(
                 {"spec": {"template": {"spec": {"containers": [{"image": self.image}]}}}}
@@ -118,11 +142,12 @@ def test_gateway_unavailable_cannot_be_a_pass(tmp_path, monkeypatch):
         '{"application_service_http":true,"unexpected":true}',
     ],
 )
-def test_malformed_exec_result_fails_without_exporting_raw_payload(tmp_path, raw):
-    demo = Demo(tmp_path)
+def test_malformed_exec_result_fails_without_exporting_raw_payload(tmp_path, raw, monkeypatch):
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Response(b"ok"))
+    demo = Demo(tmp_path, "full")
     demo.raw = raw
     with pytest.raises(ValueError):
-        M["verify"](demo, "app")
+        M["verify"](demo, "full")
     report = (tmp_path / ".local/evidence/service-routing.json").read_text()
     assert not json.loads(report)["passed"]
     assert raw not in report
@@ -137,3 +162,32 @@ def test_failed_ownership_clears_previous_success_before_any_exec(tmp_path, monk
         M["verify"](demo, "app", output)
     assert not json.loads(output.read_text())["passed"]
     assert not demo.calls
+
+
+def test_foreign_named_job_is_never_deleted(tmp_path, monkeypatch):
+    demo = Demo(tmp_path)
+
+    def foreign(*args, **kwargs):
+        assert "delete" not in args and "create" not in args
+        return '{"metadata":{"labels":{"bluecrest.demo/owner":"foreign"}}}'
+
+    monkeypatch.setattr(demo, "kube", foreign)
+    with pytest.raises(ValueError, match="foreign"):
+        M["application_job"](demo, demo.owned())
+
+
+def test_failed_bounded_job_cannot_produce_routing_pass(tmp_path, monkeypatch):
+    demo = Demo(tmp_path)
+    original = demo.kube
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Response(b"ok"))
+
+    def failed(*args, **kwargs):
+        if "wait" in args:
+            assert kwargs["timeout"] == 50
+            raise RuntimeError("deadline exceeded")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(demo, "kube", failed)
+    with pytest.raises(ValueError, match="proof failed"):
+        M["verify"](demo, "app")
+    assert not json.loads((tmp_path / ".local/evidence/service-routing.json").read_text())["passed"]
