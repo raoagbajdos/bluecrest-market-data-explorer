@@ -64,7 +64,7 @@ async def test_usage_aggregates_each_trial_once_without_inventing_missing_values
     async def evaluate(*args):
         return Trial(True, True, 1, 1, reported_tokens=5)
 
-    result = await Optimizer(spec()).run(["baseline"], evaluate)
+    result = await Optimizer(spec()).run(["baseline"], evaluate, mode="simulated")
     assert result["usage"]["reported_tokens"] == 20
     assert result["usage"]["cost"] is None
 
@@ -86,3 +86,29 @@ async def test_nested_actual_calls_work_at_concurrency_one_and_count_once():
     result = await Optimizer(spec()).run(["baseline"], evaluate, budget=shared)
     assert result["budget"]["model"] == result["budget"]["tool"] == 4
     assert result["budget"]["active"] == 0
+
+
+def test_holdout_claim_cannot_be_reopened_by_candidate_or_rubric_tuning(tmp_path):
+    from dataclasses import replace
+
+    from market_explorer.optimization import claim_holdout, holdout_identity
+
+    first = spec()
+    claim_holdout(first, tmp_path / "claims.json")
+    tuned = replace(first, incumbent="deployment_events", rubric_digest="new rubric", repetitions=3)
+    assert holdout_identity(first) == holdout_identity(tuned)
+    with pytest.raises(ValueError, match="consumed"):
+        claim_holdout(tuned, tmp_path / "claims.json")
+
+
+@pytest.mark.asyncio
+async def test_claimed_tool_counts_cannot_bypass_aggregate_budget():
+    async def invented(*args):
+        return Trial(True, True, 1, 100)
+
+    with pytest.raises(ValueError, match="counters"):
+        await Optimizer(spec()).run(["baseline"], invented)
+    with pytest.raises(BudgetExceeded, match="Aggregate"):
+        await Optimizer(spec()).run(
+            ["baseline"], invented, mode="simulated", budget=ExecutionBudget(Limits(tool_calls=3))
+        )

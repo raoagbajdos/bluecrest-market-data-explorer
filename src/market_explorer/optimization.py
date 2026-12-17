@@ -57,6 +57,7 @@ class Experiment:
     max_candidates: int = 3
     incumbent_release_digest: str = "controlled-fixture"
     trial_timeout: float = 30
+    case_set_digest: str = "controlled-fixture"
 
     def validate(self) -> None:
         if (
@@ -82,6 +83,46 @@ class Experiment:
     @property
     def fingerprint(self) -> str:
         return hashlib.sha256(json.dumps(vars(self), sort_keys=True).encode()).hexdigest()
+
+
+def holdout_identity(experiment: Experiment) -> str:
+    """Tuning strategies/rubrics must not reopen the same protected answers."""
+    return hashlib.sha256(
+        json.dumps(
+            {
+                "case_set": experiment.case_set_digest,
+                "memory": experiment.memory_digest,
+                "holdout": sorted(experiment.holdout),
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+
+
+def claim_holdout(experiment: Experiment, ledger: Path) -> None:
+    """Serialize local claims; legacy or malformed records require human review."""
+    import fcntl
+
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with ledger.open("a+") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        stream.seek(0)
+        raw = stream.read(2_000_001)
+        if len(raw) > 2_000_000:
+            raise ValueError("Holdout ledger exceeds limit")
+        rows = json.loads(raw) if raw else []
+        if not isinstance(rows, list) or any(
+            not isinstance(r, dict) or set(r) != {"holdout_key", "experiment_digest"} for r in rows
+        ):
+            raise ValueError("Legacy/invalid holdout ledger requires review")
+        key = holdout_identity(experiment)
+        if any(r["holdout_key"] == key for r in rows):
+            raise ValueError("Holdout already consumed; new reviewed partition required")
+        rows.append({"holdout_key": key, "experiment_digest": experiment.fingerprint})
+        stream.seek(0)
+        stream.truncate()
+        stream.write(json.dumps(rows) + "\n")
+        stream.flush()
 
 
 class Optimizer:
@@ -110,12 +151,23 @@ class Optimizer:
         self._used = True
         frozen = self.experiment.fingerprint
         reported_usage: list[int | None] = []
+        reported_tool_calls = 0
         shared = budget or ExecutionBudget(Limits(model_requests=0, tool_calls=64, deadline=30))
 
+        budget_policy = vars(shared.limits).copy()
+        budget_digest = hashlib.sha256(
+            json.dumps(budget_policy, sort_keys=True).encode()
+        ).hexdigest()
+        effective_digest = hashlib.sha256(
+            json.dumps({"spec": frozen, "budget": budget_digest}, sort_keys=True).encode()
+        ).hexdigest()
+
         async def trials(strategy, cases):
+            nonlocal reported_tool_calls
             rows = []
             for case in cases:
                 for _ in range(self.experiment.repetitions):
+                    before = shared.snapshot()
                     remaining = shared.remaining_seconds()
                     if remaining <= 0:
                         raise TimeoutError("Experiment deadline exhausted")
@@ -136,6 +188,16 @@ class Optimizer:
                         type(result.reported_tokens) is not int or result.reported_tokens < 0
                     ):
                         raise ValueError("Invalid reported usage")
+                    observed_calls = shared.snapshot()["tool"] - before["tool"]
+                    if mode == "controlled" and result.tool_calls != observed_calls:
+                        raise ValueError(
+                            "Reported tool calls differ from shared execution counters"
+                        )
+                    reported_tool_calls += result.tool_calls
+                    if reported_tool_calls > shared.limits.tool_calls:
+                        from market_explorer.budget import BudgetExceeded
+
+                        raise BudgetExceeded("Aggregate experiment tool budget exceeded")
                     reported_usage.append(result.reported_tokens)
                     rows.append({"case_id": case, **vars(result)})
             if self.experiment.incumbent_release_digest != "controlled-fixture":
@@ -143,6 +205,8 @@ class Optimizer:
 
                 if load_release("operations").digest != self.experiment.incumbent_release_digest:
                     raise ValueError("Frozen incumbent release changed")
+            if vars(shared.limits) != budget_policy:
+                raise ValueError("Frozen experiment budget changed")
             if frozen != self.experiment.fingerprint:
                 raise ValueError("Frozen experiment policy changed")
             return rows
@@ -204,10 +268,14 @@ class Optimizer:
             "evaluated_at": datetime.now(UTC).isoformat(),
             "commit": commit_identity(),
             "trial_evaluations": len(reported_usage),
+            "holdout_key": holdout_identity(self.experiment),
+            "reported_tool_calls": reported_tool_calls,
             "schema_version": "1",
             "mode": mode,
             "simulated": mode == "simulated",
-            "experiment_digest": frozen,
+            "experiment_digest": effective_digest,
+            "spec_digest": frozen,
+            "budget_policy": budget_policy,
             "selected_before_holdout": winner,
             "challenger_eligible": approved,
             "lineage": lineage,
@@ -248,7 +316,7 @@ def main() -> int:
     from market_explorer.evaluation_cases import load_cases
     from market_explorer.judge import rubric
 
-    _, _, cases = load_cases()
+    _, case_set_digest, cases = load_cases()
     from importlib.resources import files
 
     config = json.loads(
@@ -267,17 +335,14 @@ def main() -> int:
         hashlib.sha256(b"[]").hexdigest(),
         rubric()[1],
         incumbent_release_digest=load_release("operations").digest,
+        case_set_digest=case_set_digest,
     )
 
     async def simulated(strategy, case, budget):
         return Trial(True, True, 1.0, 2 if strategy == "deployment_events" else 4)
 
     ledger = Path(".local/optimization/consumed-holdouts.json")
-    consumed = json.loads(ledger.read_text()) if ledger.exists() else []
-    if spec.fingerprint in consumed:
-        raise ValueError("Holdout fingerprint already consumed; new reviewed partition required")
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    ledger.write_text(json.dumps([*consumed, spec.fingerprint]) + "\n")
+    claim_holdout(spec, ledger)
     report = asyncio.run(
         Optimizer(spec).run(["deployment_events", "metrics_first"], simulated, mode="simulated")
     )

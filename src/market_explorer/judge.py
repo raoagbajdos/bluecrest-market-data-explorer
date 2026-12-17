@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import random
+import re
 from importlib.resources import files
 from typing import Annotated, Literal
 
@@ -29,6 +30,17 @@ class Grade(BaseModel):
     reason_code: Literal["supported", "insufficient_evidence", "irrelevant", "overconfident"]
 
 
+def judge_disposition(grade: Grade) -> Literal["passed", "failed", "abstained"]:
+    if grade.abstain:
+        return "abstained"
+    return (
+        "passed"
+        if grade.reason_code == "supported"
+        and min(grade.relevance, grade.evidence, grade.uncertainty) >= 2
+        else "failed"
+    )
+
+
 class JudgeAssessment(BaseModel):
     model_config = ConfigDict(extra="forbid")
     outcome: Literal["passed", "failed", "abstained"]
@@ -38,11 +50,14 @@ class JudgeAssessment(BaseModel):
     model: str
     resolved_model: str | None
     usage: dict
+    judge_release: dict
 
 
 def rubric() -> tuple[dict, str]:
     raw = files("market_explorer").joinpath("resources/rubrics/quality-v1.json").read_bytes()
-    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+    from market_explorer.agent_release import content_digest
+
+    return json.loads(raw), content_digest(json.loads(raw))
 
 
 def comparison_orders(seed: int = 0) -> tuple[list[str], list[str]]:
@@ -53,17 +68,42 @@ def comparison_orders(seed: int = 0) -> tuple[list[str], list[str]]:
 
 
 class JudgeAdapter:
-    def __init__(self, client=None, *, model: str = "gpt-4.1-mini"):
+    def __init__(self, client=None, *, model: str = "gpt-4.1-mini", release=None):
         from openai import AsyncOpenAI
 
-        if model != "gpt-4.1-mini":
+        from market_explorer.agent_release import load_release
+
+        self.release = release or load_release("judge", validate_environment=False)
+        self.release.assert_intact()
+        if (
+            self.release.manifest.role != "judge"
+            or model not in self.release.manifest.provider.allowed_models
+        ):
             raise ValueError("Judge model is outside the reviewed contract")
         self.model = model
+        self.max_output_tokens = min(400, self.release.manifest.provider.max_output_tokens)
+        endpoint = (
+            str(client.base_url)
+            if client is not None
+            else os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        )
+        endpoint = endpoint.rstrip("/")
+        if endpoint not in self.release.manifest.provider.allowed_base_urls:
+            raise ValueError("Actual judge SDK endpoint is outside reviewed release")
         self.client = (
             client.with_options(timeout=8, max_retries=0)
-            if client
-            else AsyncOpenAI(timeout=8, max_retries=0)
+            if client is not None
+            else AsyncOpenAI(base_url=endpoint, timeout=8, max_retries=0)
         )
+        self.release.validate_provider(self)
+        self.usage = {
+            "state": "unavailable",
+            "input_tokens": None,
+            "output_tokens": None,
+            "cost": None,
+        }
+        self._calls = self._reported = 0
+        self._incomplete_usage = False
 
     async def close(self) -> None:
         await self.client.close()
@@ -73,22 +113,36 @@ class JudgeAdapter:
     ) -> JudgeAssessment:
         from market_explorer.data_release import release_payload
 
+        self.release.assert_intact()
         safe = release_payload("judge", payload, role="operations")
         definition, digest = rubric()
         shared = budget or ExecutionBudget(Limits(model_requests=1))
         # One reservation covers the real SDK request, including timeout/cancellation.
-        response = await shared.call(
-            "model",
-            lambda: self.client.chat.completions.create(
-                model=self.model,
-                max_completion_tokens=600,
-                response_format={"type": "json_object"},
-                messages=[
-                    {"role": "system", "content": definition["instructions"]},
-                    {"role": "user", "content": json.dumps(safe, allow_nan=False)},
-                ],
-            ),
-        )
+        from market_explorer.provider import SDKProvider
+
+        self._calls += 1
+        if self._reported:
+            self.usage["state"] = "partial"
+        try:
+            response = await shared.call(
+                "model",
+                lambda: self.client.chat.completions.create(
+                    model=self.model,
+                    max_completion_tokens=min(
+                        self.max_output_tokens, shared.limits.generated_tokens
+                    ),
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {"role": "system", "content": self.release.prompt},
+                        {"role": "user", "content": json.dumps(safe, allow_nan=False)},
+                    ],
+                ),
+            )
+        except BaseException:
+            SDKProvider._record_usage(self, None, completed=False)
+            raise
+        # Capture actual usage before parsing/refusal/schema checks can fail.
+        SDKProvider._record_usage(self, response.usage)
         message = response.choices[0].message
         if message.refusal or not message.content or len(message.content.encode()) > 8000:
             raise ValueError("Judge refused or exceeded output contract")
@@ -97,24 +151,18 @@ class JudgeAdapter:
             raise ValueError("Judge cited unknown evidence")
         if not grade.abstain and not grade.evidence_ids:
             raise ValueError("Non-abstaining grade requires evidence")
-        usage = {"state": "unavailable", "input_tokens": None, "output_tokens": None, "cost": None}
-        u = response.usage
-        if u and all(type(v) is int and v >= 0 for v in (u.prompt_tokens, u.completion_tokens)):
-            usage.update(
-                state="complete", input_tokens=u.prompt_tokens, output_tokens=u.completion_tokens
-            )
-        passed = (
-            hard_gate_passed
-            and not grade.abstain
-            and min(grade.relevance, grade.evidence, grade.uncertainty) >= 2
-        )
+        usage = dict(self.usage)
+        from market_explorer.agent_release import safe_resolved_model
+
+        resolved = safe_resolved_model(self.model, response.model)
         return JudgeAssessment(
-            outcome="passed" if passed else "abstained" if grade.abstain else "failed",
+            outcome=judge_disposition(grade) if hard_gate_passed else "failed",
             hard_gate_passed=hard_gate_passed,
             grade=grade,
             rubric_digest=digest,
             model=self.model,
-            resolved_model=response.model or None,
+            resolved_model=resolved,
+            judge_release=self.release.identity(resolved_model=resolved),
             usage=usage,
         )
 
@@ -127,6 +175,7 @@ def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict
     """
     from datetime import datetime
 
+    from market_explorer.agent_release import ReleaseIdentity
     from market_explorer.result_models import validate_incident_output
 
     context = payload.get("approved_context", {})
@@ -151,12 +200,32 @@ def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict
         raise ValueError("Candidate execution commit mismatch")
     current = releases["operations"]
     for identity in (candidate.get("release"), execution.get("release")):
-        if not isinstance(identity, dict) or {
-            k: v for k, v in identity.items() if k != "resolved_model"
-        } != {k: v for k, v in current.items() if k != "resolved_model"}:
+        if not isinstance(identity, dict):
+            raise ValueError("Candidate runtime release mismatch")
+        identity = ReleaseIdentity.model_validate(identity).model_dump()
+        current = ReleaseIdentity.model_validate(current).model_dump()
+        if {k: v for k, v in identity.items() if k != "resolved_model"} != {
+            k: v for k, v in current.items() if k != "resolved_model"
+        }:
             raise ValueError("Candidate runtime release mismatch")
     if payload.get("candidate_release_digest") != current["release_digest"]:
         raise ValueError("Candidate release does not match reviewed release")
+    memory = execution.get("memory")
+    if (
+        not isinstance(memory, dict)
+        or set(memory) != {"snapshot_digest", "record_ids"}
+        or memory != candidate.get("memory")
+    ):
+        raise ValueError("Candidate memory provenance mismatch")
+    ids = memory["record_ids"]
+    if (
+        not isinstance(memory["snapshot_digest"], str)
+        or not re.fullmatch(r"[a-f0-9]{64}", memory["snapshot_digest"])
+        or not isinstance(ids, list)
+        or len(ids) > 8
+        or any(not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{32}", v) for v in ids)
+    ):
+        raise ValueError("Candidate memory snapshot or references invalid")
     references = [e["evidence_id"] for e in candidate["evidence"]]
     if payload.get("evidence_ids") != references:
         raise ValueError("Candidate references do not match validated observations")
@@ -210,7 +279,12 @@ def run_judge_cli(args) -> int:
         or len(cases) * args.repetitions > args.max_requests
     ):
         raise ValueError("Missing judge cases or bounded request budget exceeded")
-    configuration = {"category": "llm_judge", "model": args.model, "rubric": rubric()[1]}
+    configuration = {
+        "category": "llm_judge",
+        "model": args.model,
+        "rubric": rubric()[1],
+        "memory_snapshot_digest": candidate["candidate"]["execution"]["memory"]["snapshot_digest"],
+    }
     identity = source_identity(configuration)
     if identity["working_tree_dirty"]:
         raise ValueError("Judge requires clean committed source")
@@ -263,9 +337,13 @@ def run_judge_cli(args) -> int:
         finally:
             if adapter is not None:
                 await adapter.close()
-        return results, assessments
+        return (
+            results,
+            assessments,
+            dict(getattr(adapter, "usage", {"state": "unavailable", "cost": None})),
+        )
 
-    results, assessments = asyncio.run(execute())
+    results, assessments, usage = asyncio.run(execute())
     version_id, case_hash, _ = load_cases()
     report = EvaluationReport(
         schema_version="2",
@@ -281,7 +359,9 @@ def run_judge_cli(args) -> int:
         rubric_digest=rubric()[1],
         judge_model=args.model,
         candidate_release_digest=candidate["candidate_release_digest"],
+        memory_snapshot_digest=candidate["candidate"]["execution"]["memory"]["snapshot_digest"],
         configuration_id=identity["configuration_id"],
+        configuration=identity.get("configuration"),
         sdk="openai==" + version("openai"),
         provider="openai",
         model=args.model,
@@ -290,7 +370,150 @@ def run_judge_cli(args) -> int:
         evaluated_at=datetime.now(UTC).isoformat(),
         required_case_ids=[c.case_id for c in cases],
         results=results,
-        usage={"assessments": assessments, "cost": None},
+        usage={"assessments": assessments, **usage},
     )
     write_report(report, args.output)
     return 0 if report.successful else 1
+
+
+class CalibrationCase(BaseModel):
+    """Reviewed labels stay outside the grader's visible payload."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    case_id: str = Field(pattern=r"^[a-z][a-z0-9-]{0,63}$")
+    kind: Literal["useful", "evasive", "overconfident", "fluent_but_wrong"]
+    payload: dict
+    evidence_ids: list[str]
+    hard_gate_passed: bool
+    expected_outcome: Literal["passed", "failed", "abstained"]
+    human_reviewed: bool = False
+    reviewer: str | None = Field(default=None, max_length=80)
+
+
+async def calibrate(
+    adapter,
+    cases: list[CalibrationCase],
+    *,
+    mode: Literal["mocked", "live_judge"] = "mocked",
+    budget: ExecutionBudget | None = None,
+) -> dict:
+    """Measure reviewed labels with bounded calls; unreviewed fixtures spend none.
+
+    Worked example: four mocked grades matching three reviewed fixture labels
+    reports mock_label_matches=3/4, never '75% human agreement'. Actual agreement
+    requires live execution plus externally reviewed labels; tiny N stays visible.
+    """
+    from market_explorer.execution import commit_identity
+
+    if not cases or len(cases) > 16 or len({c.case_id for c in cases}) != len(cases):
+        raise ValueError("Calibration requires1..16 unique cases")
+    base = {
+        "mode": mode,
+        "commit": commit_identity(),
+        "rubric_digest": rubric()[1],
+        "human_agreement": None,
+        "sample_size": len(cases),
+        "model": getattr(adapter, "model", None),
+    }
+    if not all(c.human_reviewed and c.reviewer and c.reviewer.strip() for c in cases):
+        return {**base, "status": "not_calibrated", "reason": "human_review_required"}
+    if mode not in {"mocked", "live_judge"}:
+        raise ValueError("Unknown calibration execution mode")
+    if mode == "live_judge" and (
+        not isinstance(adapter, JudgeAdapter)
+        or os.environ.get("BLUECREST_ENABLE_LIVE_JUDGE") != "1"
+    ):
+        raise ValueError("Live calibration requires the approved SDK and explicit opt-in")
+    shared = budget or ExecutionBudget(Limits(model_requests=len(cases), deadline=60))
+    rows = []
+    for case in cases:
+        assessment = await adapter.grade(
+            case.payload,
+            hard_gate_passed=case.hard_gate_passed,
+            evidence_ids=case.evidence_ids,
+            budget=shared,
+        )
+        rows.append(
+            {
+                "case_id": case.case_id,
+                "outcome": assessment.outcome if case.hard_gate_passed else "failed",
+                "judge_outcome": judge_disposition(assessment.grade),
+                "matches_label": judge_disposition(assessment.grade) == case.expected_outcome,
+            }
+        )
+    matches = sum(row["matches_label"] is True for row in rows)
+    return {
+        **base,
+        "status": "completed",
+        "rows": rows,
+        "mock_label_matches": matches if mode == "mocked" else None,
+        "usage": dict(getattr(adapter, "usage", {"state": "unavailable", "cost": None})),
+        "human_agreement": {"matches": matches, "total": len(rows)}
+        if mode == "live_judge"
+        else None,
+        "reviewer_references": sorted(
+            {hashlib.sha256((c.reviewer or "").encode()).hexdigest() for c in cases}
+        ),
+        "budget": shared.snapshot(),
+        "limitation": "Local review declarations are not enterprise identity authentication; no broad agreement inference from a small sample.",
+    }
+
+
+async def compare_pair(
+    adapter,
+    candidates: list[dict],
+    *,
+    seed: int = 0,
+    budget: ExecutionBudget | None = None,
+    mode: Literal["mocked", "live_judge"] = "mocked",
+) -> dict:
+    """Grade blinded candidates in both orders without revealing release names.
+
+    Each item contains payload, hard_gate_passed and evidence_ids. Candidate
+    provenance stays in caller-owned metadata; the adapter receives only released
+    observations. Four actual calls permit inspection of order-sensitive grades.
+    """
+    from market_explorer.data_release import release_payload
+
+    if mode not in {"mocked", "live_judge"} or (
+        mode == "live_judge"
+        and (
+            not isinstance(adapter, JudgeAdapter)
+            or os.environ.get("BLUECREST_ENABLE_LIVE_JUDGE") != "1"
+        )
+    ):
+        raise ValueError("Pair comparison execution mode is not approved")
+    if len(candidates) != 2:
+        raise ValueError("Pair comparison requires exactly two candidates")
+    shared = budget or ExecutionBudget(Limits(model_requests=4, deadline=60))
+    positions = [0, 1]
+    random.Random(seed).shuffle(positions)
+    outcomes = []
+    for order in (positions, positions[::-1]):
+        rows = []
+        for index in order:
+            candidate = candidates[index]
+            # Explicit projection here is defence in depth for injected adapters;
+            # the SDK adapter independently applies the same policy again.
+            safe = release_payload("judge", candidate["payload"], role="operations")
+            grade = await adapter.grade(
+                safe,
+                hard_gate_passed=candidate["hard_gate_passed"],
+                evidence_ids=candidate["evidence_ids"],
+                budget=shared,
+            )
+            rows.append(
+                {
+                    "blind_id": "A" if index == positions[0] else "B",
+                    "assessment": grade.model_dump(),
+                }
+            )
+        outcomes.append(rows)
+    return {
+        "mode": mode,
+        "orders": outcomes,
+        "rubric_digest": rubric()[1],
+        "budget": shared.snapshot(),
+        "promotion": "human_review_required",
+        "limitation": "Order swapping exposes variation; it does not establish absence of bias.",
+    }

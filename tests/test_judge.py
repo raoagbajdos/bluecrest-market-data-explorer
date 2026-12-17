@@ -232,9 +232,8 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     )
     monkeypatch.setattr(evaluation, "write_report", lambda report, path: captured.append(report))
     source = tmp_path / "candidate.json"
-    source.write_text(
-        json.dumps({"required_reports": str(tmp_path), "candidate_release_digest": "d" * 64})
-    )
+    fixture, _ = candidate_fixture()
+    source.write_text(json.dumps({**fixture, "required_reports": str(tmp_path)}))
     args = SimpleNamespace(
         allow_live=True,
         model="gpt-4.1-mini",
@@ -278,6 +277,7 @@ def candidate_fixture():
             data=dict(name="incident-demo", desired=1, updated=1, ready=1, available=1, pods=[])
         )
     ]
+    memory = {"snapshot_digest": "e" * 64, "record_ids": []}
     result = dict(
         workload_id="incident-demo",
         observation_period={k: context[k] for k in ("start", "end")},
@@ -291,8 +291,13 @@ def candidate_fixture():
         evidence=evidence,
         trace=[],
         release=identity,
+        memory=memory,
         execution=dict(
-            commit="a" * 40, release=identity, outcome="completed", termination_reason="completed"
+            commit="a" * 40,
+            release=identity,
+            outcome="completed",
+            termination_reason="completed",
+            memory=memory,
         ),
     )
     return dict(
@@ -332,5 +337,243 @@ def test_unrelated_green_reports_cannot_authorise_invalid_candidate(mutation):
         payload["evidence_ids"] = ["f" * 20]
     if mutation == "timeout":
         payload["candidate"]["execution"]["outcome"] = "timeout"
+    with pytest.raises(ValueError):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+@pytest.mark.asyncio
+async def test_received_usage_survives_invalid_grade():
+    def handle(request):
+        return httpx.Response(
+            200,
+            json={
+                "id": "g",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "gpt-4.1-mini",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "not-json"},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 11, "completion_tokens": 2, "total_tokens": 13},
+            },
+        )
+
+    client = AsyncOpenAI(
+        api_key="fixture-only", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    )
+    adapter = JudgeAdapter(client)
+    try:
+        with pytest.raises(ValueError):
+            await adapter.grade({}, hard_gate_passed=True, evidence_ids=[])
+        assert adapter.usage["input_tokens"] == 11 and adapter.usage["output_tokens"] == 2
+    finally:
+        await adapter.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["overconfident", "insufficient_evidence", "irrelevant"])
+async def test_negative_reason_cannot_pass_even_with_perfect_scores(reason):
+    def handle(request):
+        return httpx.Response(
+            200,
+            json={
+                "id": "g",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "gpt-4.1-mini",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": json.dumps(
+                                dict(
+                                    relevance=4,
+                                    evidence=4,
+                                    uncertainty=4,
+                                    evidence_ids=["a" * 20],
+                                    abstain=False,
+                                    reason_code=reason,
+                                )
+                            ),
+                        },
+                        "finish_reason": "stop",
+                    }
+                ],
+            },
+        )
+
+    adapter = JudgeAdapter(
+        AsyncOpenAI(
+            api_key="fixture-only",
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
+        )
+    )
+    try:
+        assert (
+            await adapter.grade({}, hard_gate_passed=True, evidence_ids=["a" * 20])
+        ).outcome == "failed"
+    finally:
+        await adapter.close()
+
+
+@pytest.mark.asyncio
+async def test_unreviewed_calibration_spends_nothing_and_mocks_are_not_human_statistics():
+    from types import SimpleNamespace
+
+    from market_explorer.judge import CalibrationCase, calibrate, compare_pair
+
+    called = []
+
+    class Mocked:
+        async def grade(self, payload, **kwargs):
+            async def model():
+                return {"outcome": "passed"}
+
+            await kwargs["budget"].call("model", model)
+            called.append(payload)
+            return SimpleNamespace(
+                outcome="passed",
+                grade=Grade(
+                    relevance=3,
+                    evidence=3,
+                    uncertainty=3,
+                    evidence_ids=["a" * 20],
+                    abstain=False,
+                    reason_code="supported",
+                ),
+                model_dump=lambda: {"outcome": "passed"},
+            )
+
+    case = CalibrationCase(
+        case_id="useful",
+        kind="useful",
+        payload={},
+        evidence_ids=[],
+        hard_gate_passed=True,
+        expected_outcome="passed",
+    )
+    assert (await calibrate(Mocked(), [case]))["status"] == "not_calibrated"
+    assert not called
+    reviewed = case.model_copy(update={"human_reviewed": True, "reviewer": "fixture-reviewer"})
+    result = await calibrate(Mocked(), [reviewed])
+    assert result["mock_label_matches"] == 1 and result["human_agreement"] is None
+    called.clear()
+    pair = [
+        dict(
+            payload={
+                "release_name": "private-release-one",
+                "candidate": {"status": "completed", "facts": ["confidential"]},
+            },
+            hard_gate_passed=True,
+            evidence_ids=[],
+        ),
+        dict(
+            payload={"release_name": "private-release-two"}, hard_gate_passed=False, evidence_ids=[]
+        ),
+    ]
+    compared = await compare_pair(Mocked(), pair)
+    assert [r["blind_id"] for r in compared["orders"][0]] == ["A", "B"]
+    assert [r["blind_id"] for r in compared["orders"][1]] == ["B", "A"]
+    assert "private-release" not in json.dumps(called) and "confidential" not in json.dumps(called)
+    assert compared["budget"]["model"] == 4 and compared["mode"] == "mocked"
+
+
+@pytest.mark.asyncio
+async def test_actual_sdk_sees_stable_transformed_evidence_references():
+    from market_explorer.data_release import release_evidence
+
+    payload, _ = candidate_fixture()
+    evidence = release_evidence(
+        payload["candidate"]["evidence"][0], scope=payload["approved_context"]
+    )
+    expected = evidence["evidence_id"]
+    captured = []
+
+    def handle(request):
+        body = json.loads(request.content)
+        released = json.loads(body["messages"][1]["content"])
+        captured.append(released)
+        assert released["evidence"][0]["evidence_id"] == expected
+        return httpx.Response(
+            200,
+            json={
+                "id": "g",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "gpt-4.1-mini",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": json.dumps(
+                                dict(
+                                    relevance=3,
+                                    evidence=3,
+                                    uncertainty=3,
+                                    evidence_ids=[expected],
+                                    abstain=False,
+                                    reason_code="supported",
+                                )
+                            ),
+                        },
+                        "finish_reason": "stop",
+                    }
+                ],
+            },
+        )
+
+    adapter = JudgeAdapter(
+        AsyncOpenAI(
+            api_key="fixture-only",
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
+        )
+    )
+    try:
+        result = await adapter.grade(
+            {
+                "evidence": [evidence],
+                "approved_context": payload["approved_context"],
+                "candidate": {"status": "completed", "evidence_ids": [expected]},
+            },
+            hard_gate_passed=True,
+            evidence_ids=[expected],
+        )
+        assert result.outcome == "passed" and captured
+    finally:
+        await adapter.close()
+
+
+@pytest.mark.asyncio
+async def test_judge_rejects_actual_unreviewed_sdk_endpoint_before_dispatch():
+    def handle(request):
+        raise AssertionError("No dispatch permitted")
+
+    client = AsyncOpenAI(
+        api_key="fixture-only",
+        base_url="https://unexpected.invalid/v1",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
+    )
+    try:
+        with pytest.raises(ValueError, match="endpoint"):
+            JudgeAdapter(client)
+    finally:
+        await client.close()
+
+
+@pytest.mark.parametrize("mutation", ["mismatch", "unsafe_reference"])
+def test_candidate_memory_metadata_must_match_and_remain_scoped_references(mutation):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture()
+    if mutation == "mismatch":
+        payload["candidate"]["memory"] = {"snapshot_digest": "b" * 64, "record_ids": []}
+    else:
+        payload["candidate"]["memory"]["record_ids"] = ["confidential lesson text"]
     with pytest.raises(ValueError):
         validate_judge_candidate(payload, releases, "a" * 40)

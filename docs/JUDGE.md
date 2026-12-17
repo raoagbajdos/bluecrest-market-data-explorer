@@ -53,3 +53,43 @@ This remains semantic validation of an operator-selected artifact, not enterpris
 signature authentication of its telemetry origin. Follow-up focused checks passed
 24 tests, including unsupported facts, stale commit/release, unrelated references
 and partial-timeout rejection.
+
+## Reviewed calibration and blinded comparison API
+
+`calibrate(adapter, cases, mode='mocked')` accepts bounded typed `CalibrationCase`
+records. Every label needs `human_reviewed=True` and a reviewer declaration before
+any call; otherwise it returns not_calibrated and no agreement metric. Reviewer
+references are hashed in the report and never sent to a model. Mocked execution
+reports mock_label_matches only, with human_agreement unavailable. Live execution
+requires the actual SDK adapter and explicit live-judge opt-in. It retains sample
+size, rubric/source identity and usage; this repository has not run paid human
+calibration. The synthetic packaged examples remain independently unreviewed.
+
+Agreement compares the judge's raw disposition to the reviewed label, separately
+from the final hard-gated decision. For example, a judge saying 'passed' on a wrong
+answer is a disagreement even though a deterministic check forces final failure.
+This avoids inflating judge agreement with the application's safety veto.
+
+`compare_pair` makes four calls: shuffled blinded A/B, then the swapped order.
+Release names and arbitrary candidate prose are removed before even an injected
+adapter receives material. The SDK adapter independently re-applies the disclosure
+boundary. Returned orders and component assessments expose variation; they do not
+prove that position bias is absent or justify automatic promotion.
+
+The judge now loads its own packaged reviewed release before client construction.
+It checks the actual SDK endpoint (including injected clients), executes the pinned
+prompt, caps output at the release limit and filters provider-resolved model metadata.
+Rubric identity uses canonical JSON hashing, not incidental whitespace. Received SDK
+usage is retained even if refusal, oversized content or schema validation fails;
+failed-case reports retain the adapter's aggregate usage without summing cumulative
+per-call snapshots. Negative reason codes cannot pass merely because scores are high.
+
+Controlled review checks passed32 tests before the endpoint-specific addition; no
+paid calibration, live comparison or human agreement statistic was produced.
+
+Final focused verification with the reviewed judge release loaded:35 combined tests
+passed in6.55s; Ruff lint/format passed and mypy passed both modules. Candidate
+memory provenance must agree between result and execution: a64-character snapshot
+digest and bounded unique32-character lesson references. The v2 judge report binds
+that memory snapshot and the canonical source-configuration snapshot. These checks
+remain controlled/offline; paid grading and human calibration are still unexecuted.

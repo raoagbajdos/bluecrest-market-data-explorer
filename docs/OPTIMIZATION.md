@@ -43,3 +43,25 @@ and tool calls reserve shared counters exactly once, including concurrency1.
 Each trial has a frozen timeout capped by the remaining global deadline; individual
 SDK/tool deadlines still apply. Reported token totals count each returned trial
 once, retain a known subtotal when incomplete and never invent a zero total.
+
+The protected holdout key is separate from the complete experiment digest: it binds
+case-set identity, sorted holdout partition and immutable memory snapshot. Changing
+a candidate, incumbent, rubric, budget or repetition count does not reopen those
+answers. Local ledger claims use a process lock and reject legacy/invalid records
+rather than silently accepting them. The report also fingerprints the effective
+shared budget and rejects mutation of that policy during callbacks.
+
+Controlled evaluators must report tool counts matching the actual shared counter
+delta. Simulated estimates are labelled and checked against an aggregate cap, never
+silently treated as real calls. Callback calls already reserved by the shared
+budget are checked rather than charged twice.
+
+Review verification passed32 combined judge/optimisation tests, including tuning a
+rubric/strategy without reopening holdout, aggregate-tool overflow, actual counter
+mismatch rejection and nested concurrency1 execution. These are controlled contracts,
+not measured live-agent improvement.
+
+Final combined verification with current packaged release contracts:35 tests passed
+in6.55s, with Ruff and mypy clean. Reports include effective shared-budget policy,
+case/holdout identity, source commit and run timestamp so a saved simulation cannot
+silently become proof for another configuration.
