@@ -49,6 +49,12 @@ These targeted checks do not claim a full local checkout, Helm execution, a new
 full-profile cluster run or cloud deployment. Subsequent branch Actions are the
 source of evidence for the integrated change, with their own commit/run identities.
 
+The first branch Checks run at `a1c0777` (50087320427; PR run50087336263) exposed
+one extra trailing blank line in `.github/workflows/checks.yml`. The strict YAML
+job correctly failed; the workflow was normalised to one final newline and pinned
+yamllint 1.38.0 passed locally with the repository's actual configuration. Those
+initial failures remain historical; a subsequent commit must pass its own checks.
+
 The verified baseline already covers unit/contract/regression tests, actual SDK
 controlled transport, real MCP subprocesses, UI smoke, required app-kind acceptance
 and a separately successful full-kind scenario. Remaining supply-chain work is

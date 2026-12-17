@@ -237,4 +237,3 @@ jobs:
         with: {pattern: 'eval-*', path: '.local/evals/reports', merge-multiple: true}
       - run: uv sync --locked
       - run: uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit "$GITHUB_SHA"
-
