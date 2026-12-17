@@ -82,7 +82,9 @@ spec:
             - {name: OPS_PROMETHEUS_URL, value: {{ .Values.gateway.prometheusUrl | quote }}}
             - name: OPS_GATEWAY_TOKEN
               valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
-          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+          # One bounded CPU burst lets five fresh workers fit the unchanged 30s
+          # investigation budget. API scope and per-call deadlines stay fixed.
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}

@@ -1310,3 +1310,18 @@ Focused worker/tool/metrics45tests, Black/Ruff/mypy/YAML/actionlint passed after
 repairing the recurring workspace-only macOS hidden editable-import flags. Earlier
 collection failures remain in local logs. Current release digests are recorded in
 `docs/evidence/azure-sre/patch-release-2.0.3.json`; full acceptance must rerun.
+
+
+The bbd1e6c full retry produced definitive
+[deadline evidence](docs/evidence/azure-sre/worker-deadline-failure.json): the worker
+returned timeout, with four connected observations and cancellation on
+get_recovery_proposals (model5/tool5). Its Pod exited1/Error; no worker OOM was
+reported. This establishes the loop deadline failure, not a particular underlying
+latency cause. No deadline or permission was relaxed.
+
+The image now precompiles locked package bytecode during build, retaining the
+read-only runtime and PYTHONDONTWRITEBYTECODE=1. Gateway CPU burst limit increases
+from500m to1core; its50mrequest/512Milimit stay fixed. Five fresh read workers still
+perform live UID checks and remain individually killable.43package/render/worker
+checks and all applicable static platform checks passed. Live completion within
+the original budget remains subject to the next exact-commit CI result.

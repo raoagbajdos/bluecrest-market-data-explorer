@@ -1,0 +1,63 @@
+{
+  "source_commit": "bbd1e6cec2ececfbe61ecbf612bf9196139b3e3b",
+  "workflow": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50143732643",
+  "workflow_outcome": "failed",
+  "diagnostics": {
+    "jobs": [
+      {
+        "budget": {
+          "active": 0,
+          "model": 5,
+          "retry": 0,
+          "tool": 5
+        },
+        "job": "ops-investigator",
+        "namespace": "bluecrest",
+        "observation_states": [
+          "connected",
+          "connected",
+          "connected",
+          "connected"
+        ],
+        "pods": [
+          {
+            "containers": [
+              {
+                "exit_code": 1,
+                "reason": "Error"
+              }
+            ],
+            "phase": "Failed"
+          }
+        ],
+        "tools": [
+          {
+            "outcome": "success",
+            "tool": "get_deployment_details"
+          },
+          {
+            "outcome": "success",
+            "tool": "get_endpoints"
+          },
+          {
+            "outcome": "success",
+            "tool": "get_termination_summaries"
+          },
+          {
+            "outcome": "success",
+            "tool": "get_metric_series"
+          },
+          {
+            "outcome": "cancelled",
+            "tool": "get_recovery_proposals"
+          }
+        ],
+        "worker_status": "timeout"
+      }
+    ],
+    "passed": false
+  },
+  "established": "Four reads connected; global30second deadline cancelled fifth read; worker exited1 withtimeout.",
+  "not_established": "Which portion of CPU/import/API latency caused deadline exhaustion; no gateway CPU or OOM claim inferred.",
+  "followup": "Precompile locked bytecode during image build; gateway CPU burst cap1core, same50mrequest/512Mimemory; preserve fresh workers/UIDchecks and8s/30slimits; rerun acceptance."
+}

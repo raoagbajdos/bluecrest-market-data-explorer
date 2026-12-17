@@ -509,3 +509,12 @@ field and foreign-job refusal tests. Lazy schema import avoids unnecessary gatew
 startup work but is explicitly not claimed as a proven fix. Patch2.0.3 preserves
 published manifests and all hard deadlines/permissions. All45focused checks passed;
 new live acceptance remains pending until actually executed.
+
+
+Retained sanitized CI failure data established a30second loop timeout during the
+fifth read, after four connected observations. Optimized startup by compiling locked
+bytecode in the image and increasing only the bounded gateway CPU burst cap to one
+core. No permission,8scall,30sloop, request-count or retry control was relaxed.
+43focused package/render/worker checks passed; the next CI run must prove live
+completion. Published agent2.0.3 source/resources remain unchanged by these image/
+chart changes; build commit and observed image identity record the deployment change.

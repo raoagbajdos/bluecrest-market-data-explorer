@@ -5,7 +5,9 @@ ENV APP_COMMIT_SHA=$APP_COMMIT_SHA
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY src ./src
-RUN uv sync --locked --no-dev --no-editable
+# Fresh bounded gateway workers must not repeatedly parse the entire SDK stack.
+# Compile trusted locked packages during build; the runtime filesystem stays read-only.
+RUN uv sync --locked --no-dev --no-editable --compile-bytecode
 RUN .venv/bin/python -m market_explorer.agent_release build-record --output /app/agent-build-record.json
 FROM python:3.12-slim
 ARG APP_COMMIT_SHA=unavailable
