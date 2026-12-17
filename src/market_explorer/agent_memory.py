@@ -68,6 +68,18 @@ class Lesson(BaseModel):
         return self
 
 
+def _validated_lesson(value: dict) -> Lesson:
+    """Prevent schema diagnostics from copying rejected secrets into callers' logs.
+
+    Pydantic normally includes input values in validation errors. The store is a
+    data boundary, so its public operations expose a fixed reason instead.
+    """
+    try:
+        return Lesson.model_validate(value)
+    except ValueError:
+        raise ValueError("Memory lesson rejected by policy") from None
+
+
 @dataclass(frozen=True)
 class MemorySnapshot:
     digest: str
@@ -99,7 +111,7 @@ class MemoryStore:
         raw = json.loads(self.path.read_text())
         if not isinstance(raw, list) or len(raw) > 128:
             raise ValueError("Invalid memory store")
-        rows = [Lesson.model_validate(r) for r in raw]
+        rows = [_validated_lesson(r) for r in raw]
         if len({r.identity for r in rows}) != len(rows):
             raise ValueError("Duplicate memory identity")
         return rows
@@ -139,7 +151,7 @@ class MemoryStore:
         identity = digest(
             {**content, "created_at": now.isoformat(), "expires_at": expires_at.isoformat()}
         )[:32]
-        row = Lesson(identity=identity, **content)
+        row = _validated_lesson({"identity": identity, **content})
         rows = self._read()
         if any(r.identity == identity for r in rows):
             raise ValueError("Duplicate proposal")
@@ -154,7 +166,7 @@ class MemoryStore:
             if r.identity == identity:
                 if r.status != "pending":
                     raise ValueError("Only pending lessons may be reviewed")
-                r = Lesson.model_validate(
+                r = _validated_lesson(
                     {
                         **r.model_dump(),
                         "reviewer": reviewer,
@@ -174,7 +186,7 @@ class MemoryStore:
             raise ValueError("Unknown memory identity")
         self._write(
             [
-                Lesson.model_validate({**r.model_dump(), "status": "revoked"})
+                _validated_lesson({**r.model_dump(), "status": "revoked"})
                 if r.identity == identity
                 else r
                 for r in rows

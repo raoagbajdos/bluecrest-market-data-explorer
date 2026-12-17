@@ -66,3 +66,27 @@ def test_unknown_scope_and_oversize_context_fail(tmp_path):
         MemoryStore(tmp_path / "x").retrieve(
             MemoryScope("kind-bluecrest-demo", "incident-demo"), limit=4
         )
+
+
+def test_rejected_store_and_proposal_errors_never_echo_private_content(tmp_path):
+    import json
+
+    planted = "sk-privatepayload123456 confidential order"
+    store = MemoryStore(tmp_path / "memory.json")
+    store.path.write_text(json.dumps([{"unexpected": planted}]))
+    with pytest.raises(ValueError) as captured:
+        store.retrieve(MemoryScope("kind-bluecrest-demo", "incident-demo"), now=NOW)
+    assert str(captured.value) == "Memory lesson rejected by policy"
+    assert planted not in str(captured.value)
+    store.path.unlink()
+    with pytest.raises(ValueError) as captured:
+        store.propose(
+            MemoryScope("kind-bluecrest-demo", "incident-demo"),
+            symptom="rollout_stalled",
+            advice_codes=[planted],
+            evidence_refs=["a" * 20],
+            expires_at=NOW + timedelta(days=1),
+            now=NOW,
+        )
+    assert str(captured.value) == "Memory lesson rejected by policy"
+    assert not store.path.exists()
