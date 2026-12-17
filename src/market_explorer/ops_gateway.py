@@ -49,7 +49,11 @@ async def operation_call(operation: str, request: Request):
         # Blocking API calls run off the ASGI event loop.
         from starlette.concurrency import run_in_threadpool
 
-        result = await run_in_threadpool(Operations().call, operation, arguments)
+        def execute():
+            with Operations() as service:
+                return service.call(operation, arguments)
+
+        result = await run_in_threadpool(execute)
     except (ValueError, TypeError):
         status = "rejected"
         return JSONResponse(

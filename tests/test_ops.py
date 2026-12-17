@@ -315,3 +315,11 @@ def test_null_metrics_never_healthy(monkeypatch):
     )
     assert result["state"] == "warming_up"
     assert 'container!="POD"' in result["query"]
+
+
+def test_service_closes_api_on_failure():
+    closed = []
+    api = NS(close=lambda: closed.append(True))
+    with pytest.raises(ValueError), Operations(api=api) as service:
+        service.call("delete_pod")
+    assert closed == [True]

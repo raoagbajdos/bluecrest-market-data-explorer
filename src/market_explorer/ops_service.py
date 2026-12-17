@@ -86,6 +86,17 @@ class Operations:
         self.api = api
         self.prometheus = os.environ.get("OPS_PROMETHEUS_URL", "http://127.0.0.1:9090").rstrip("/")
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def close(self):
+        if self.api is not None and hasattr(self.api, "close"):
+            self.api.close()
+            self.api = None
+
     def connect(self):
         if self.api is None:
             if os.environ.get("OPS_IN_CLUSTER") == "true":
