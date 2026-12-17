@@ -1,8 +1,9 @@
 # Optional Lens desktop review
 
 **Status: documented setup, not an executed acceptance result.** This guide is
-based on repository source at `0da7a47e9c243eafe197785aff86e615e719f608` and official
-Lens documentation checked on 17 December 2026. No successful cluster connection,
+based on the existing controller and official Lens documentation checked on
+17 December 2026. Lens was not found under `/Applications` or the user Applications
+directory; desktop activation and licensing remain reviewer prerequisites. No successful cluster connection,
 Lens GUI session, or Lens metrics display was established during this documentation
 update. Record subsequent results in [REPORT.md](../REPORT.md).
 
@@ -49,39 +50,37 @@ Lens absence does not fail the application's core verification.
 
 In Lens, open **Preferences → Kubernetes → Manage Kubeconfigs → Add from
 filesystem** and select the absolute path to this checkout's
-`.local/demo/kubeconfig`. Open **Kubernetes Clusters → Local Kubeconfigs**, then
+`.local/lens-reviewer.kubeconfig` created below. Open **Kubernetes Clusters → Local Kubeconfigs**, then
 select context **`kind-bluecrest-demo`**. This follows the official
 [local-cluster setup](https://docs.lenshq.io/k8slens/getting-started/add-clusters/add-local-cluster/).
 Do not merge this configuration into a global kubeconfig or commit its contents.
 
-**This kind kubeconfig is an operator credential, not a read-only identity.**
-Read-only commands and careful UI use do not reduce its granted permissions. The
-application's gateway uses a separate restricted identity; Streamlit has no
-Kubernetes API token. A future restricted reviewer configuration needs its own
-credential, Roles/RoleBindings, and verified denials.
-
-These read-only checks use the same explicit file and context. The workspace
-binary path assumes the optional repository CLI installer was used.
+Create the dedicated identity only after the owned local cluster exists:
 
 ```sh
-# Show workload summaries without dumping configuration or credentials.
-.local/bin/kubectl --kubeconfig .local/demo/kubeconfig \
-  --context kind-bluecrest-demo -n bluecrest get deployments,pods,services
+uv run python scripts/lens-reviewer.py
+```
 
-# Observe this specific rollout; this command does not initiate a deployment.
-.local/bin/kubectl --kubeconfig .local/demo/kubeconfig \
-  --context kind-bluecrest-demo -n bluecrest \
-  rollout status deployment/market-explorer --timeout=30s
+The script checks controller ownership, always uses explicit `kind-bluecrest-demo`,
+applies [reviewer RBAC](../infra/rbac/lens-reviewer.yaml), mints a one-hour token,
+and writes an ignored mode-0600 kubeconfig. It constructs a new user from a public
+CA and endpoint; administrator users/certificates are never copied. The script
+requires successful Pod list / Deployment watch checks, and denied Secrets, logs,
+exec, Pod deletion and Node inventory. Failed checks delete the generated file.
+Rerun to renew expiry; do not merge it into global config or mount it into runtime
+containers. The script is implemented and unit-tested; live RBAC is unverified
+while the supported kind runtime is unavailable.
 
-# Discover the configured monitoring Service and its exposed ports.
+This identity reads only Pods, Services, Endpoints, Events, Deployments and
+ReplicaSets in `bluecrest`. Lens cluster-wide inventory, monitoring namespace,
+logs and administrative UI actions may show permission errors by design. Do not
+resolve these by copying the operator kubeconfig. Inspect the operator-created
+Prometheus service with a separate explicit operator terminal if necessary:
+
+```sh
 .local/bin/kubectl --kubeconfig .local/demo/kubeconfig \
   --context kind-bluecrest-demo -n monitoring \
   get service bluecrest-monitoring-kube-prometheus
-
-# Check an operator permission without exercising it. This may correctly say yes:
-# it describes this operator identity, not the restricted runtime gateway.
-.local/bin/kubectl --kubeconfig .local/demo/kubeconfig \
-  --context kind-bluecrest-demo -n bluecrest auth can-i patch deployments
 ```
 
 ## 3. Reuse Prometheus; do not install a second stack
@@ -115,8 +114,7 @@ are not a fix for a desktop metrics problem.
 
 Inspect `bluecrest` Deployments and Pods, ready replicas, restart counts, events,
 probes, requests/limits, Services, and scoped RBAC. Compare the actual container
-image with the recorded demo build. Inspect the two synthetic desk namespaces only
-within the demo scope. Free-text logs/events may contain sensitive information in
+image with the recorded demo build. The reviewer identity intentionally excludes the separate synthetic desk namespaces. Free-text logs/events may contain sensitive information in
 a real environment; do not paste them into models or export them indiscriminately.
 
 Use the existing alternatives in separate terminals when useful:
@@ -157,5 +155,21 @@ The explicitly invoked `ops-investigator` Job is described in
 Prometheus instance. Inspect its finite status, non-root security context,
 `automountServiceAccountToken: false`, Secret reference (never its value), and
 worker/gateway NetworkPolicy selectors. A rendered Job is not an executed Job;
-Lens access still uses the operator credential described above. No Lens GUI
+Lens access uses the restricted reviewer identity described above. No Lens GUI
 acceptance was performed during the worker implementation.
+
+## Acceptance checklist and current limits
+
+Record the source commit/image digest, Lens version/licence, context and namespace,
+identity expiry, allowed/denied permission output, actual Pod readiness, restart
+counts/events and deployment requests/limits. Compare those values to the existing
+Prometheus/Grafana views from the same owned cluster. Do not install another stack.
+The restricted identity cannot proxy arbitrary monitoring Services: use the
+existing loopback Prometheus/Grafana forwards and record Lens metrics as blocked
+unless a separately reviewed narrow access path is verified. Missing metrics must
+not become healthy zeros or a fabricated Lens screenshot.
+
+Current result: desktop unavailable, GUI connection and Lens-native metrics not
+executed; local RBAC script unexecuted against a real cluster. Existing browser
+Grafana evidence is a separate result, never Lens acceptance. A reviewer can use
+this checklist without requiring Lens for the core demo.

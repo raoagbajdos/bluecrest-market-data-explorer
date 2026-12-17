@@ -1,0 +1,41 @@
+{
+  "servers": {
+    "azureGuidance": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.local/operator-mcp/azure/azmcp",
+      "args": [
+        "server",
+        "start",
+        "--read-only",
+        "--disable-proxy-tools",
+        "--tool",
+        "get_azure_bestpractices_get",
+        "--tool",
+        "get_azure_bestpractices_ai_app",
+        "--tool",
+        "azureterraformbestpractices_get"
+      ],
+      "env": {
+        "AZURE_CONFIG_DIR": "${workspaceFolder}/.local/operator-mcp/credentials"
+      }
+    },
+    "aksOperator": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.local/operator-mcp/aks-mcp",
+      "args": [
+        "--access-level",
+        "readonly",
+        "--enabled-components",
+        "kubectl",
+        "--allow-namespaces",
+        "bluecrest",
+        "--timeout",
+        "15"
+      ],
+      "env": {
+        "AZURE_CONFIG_DIR": "${workspaceFolder}/.local/operator-mcp/credentials",
+        "KUBECONFIG": "${workspaceFolder}/.local/lens-reviewer.kubeconfig"
+      }
+    }
+  }
+}

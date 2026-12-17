@@ -1,0 +1,17 @@
+# Opt-in project example: merge selected entries into .codex/config.toml.
+# Launch Codex at repository root; no global configuration is changed.
+
+[mcp_servers.azureGuidance]
+enabled = false
+command = "./.local/operator-mcp/azure/azmcp"
+args = ["server", "start", "--read-only", "--disable-proxy-tools", "--tool", "get_azure_bestpractices_get", "--tool", "get_azure_bestpractices_ai_app", "--tool", "azureterraformbestpractices_get"]
+[mcp_servers.azureGuidance.env]
+AZURE_CONFIG_DIR = "./.local/operator-mcp/credentials"
+
+[mcp_servers.aksOperator]
+enabled = false
+command = "./.local/operator-mcp/aks-mcp"
+args = ["--access-level", "readonly", "--enabled-components", "kubectl", "--allow-namespaces", "bluecrest", "--timeout", "15"]
+[mcp_servers.aksOperator.env]
+AZURE_CONFIG_DIR = "./.local/operator-mcp/credentials"
+KUBECONFIG = "./.local/lens-reviewer.kubeconfig"
