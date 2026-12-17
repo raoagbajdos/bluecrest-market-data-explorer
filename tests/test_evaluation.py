@@ -51,3 +51,29 @@ def test_deliberate_failure_preserves_process_exit_and_report(tmp_path):
     assert not report.successful
     with pytest.raises(ValueError):
         check(tmp_path, ["deterministic"])
+
+
+def test_evaluation_timeout_kills_pytest_descendants(tmp_path):
+    import subprocess
+    import sys
+    import time
+
+    from market_explorer.evaluation import bounded_process
+
+    script = (
+        "import subprocess,sys,time; "
+        "subprocess.Popen([sys.executable,'-c',"
+        "\"import time;from pathlib import Path;time.sleep(1);Path('escaped').write_text('bad')\"]); "
+        "time.sleep(30)"
+    )
+    with pytest.raises(subprocess.TimeoutExpired):
+        bounded_process(
+            [sys.executable, "-c", script],
+            cwd=tmp_path,
+            timeout=0.25,
+            capture_output=True,
+            check=False,
+            text=True,
+        )
+    time.sleep(1.2)
+    assert not (tmp_path / "escaped").exists()

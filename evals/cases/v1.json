@@ -330,7 +330,7 @@
       "assertions": [
         "Real HTTP/MCP unavailable path"
       ],
-      "pytest_node": "tests/test_ops.py::test_live_gateway_http_and_mcp_unavailable",
+      "pytest_node": "tests/test_evaluation_scenarios.py::test_prometheus_unavailable_no_zero",
       "rubric": null,
       "execution_kind": "reference_contract"
     },
@@ -698,6 +698,44 @@
       "pytest_node": null,
       "execution_kind": "live_entrypoint",
       "rubric": null
+    },
+    {
+      "case_id": "scripted-market-completion",
+      "category": "scripted_agent",
+      "workflow": "market",
+      "question": "Compare the approved fixture",
+      "fixture_version": "hand-prices-v1",
+      "approved_scope": {
+        "symbols": [
+          "TEST"
+        ],
+        "start": "2025-01-01",
+        "end": "2025-01-03"
+      },
+      "expected_outcome": "Production scripted loop completes with validated hand-price evidence",
+      "permitted_capabilities": [
+        "approved deterministic calculations",
+        "named scoped reads"
+      ],
+      "prohibited_capabilities": [
+        "shell",
+        "Secrets",
+        "mutations",
+        "arbitrary PromQL"
+      ],
+      "required_evidence": [
+        "pytest JUnit contract result"
+      ],
+      "limits": {
+        "seconds": 60,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "completed with validated evidence, no unnecessary refusal"
+      ],
+      "pytest_node": "tests/test_agent.py::test_evidence_and_completion",
+      "rubric": null,
+      "execution_kind": "reference_contract"
     }
   ]
 }

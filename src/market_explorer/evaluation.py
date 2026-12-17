@@ -62,7 +62,7 @@ def run_case(case):
             )
             outcome = "errored"
             reason = "missing_or_empty_junit"
-            if junit.exists():
+            if junit.exists() and junit.stat().st_size <= 1_000_000:
                 nodes = ET.parse(junit).getroot().findall(".//testcase")
                 if nodes:
                     outcome = "failed" if process.returncode else "passed"

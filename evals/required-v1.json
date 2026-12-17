@@ -19,6 +19,7 @@
     "repeated-tools",
     "child-scope-expansion",
     "parent-contradiction",
-    "live-known-market-comparison"
+    "live-known-market-comparison",
+    "scripted-market-completion"
   ]
 }

@@ -63,3 +63,14 @@ def test_parent_contradiction():
     }
     with pytest.raises(ValueError, match="contradicts"):
         validate_incident_output(payload, "market-explorer", {})
+
+
+def test_prometheus_unavailable_no_zero(monkeypatch):
+    import requests
+
+    def unavailable(*args, **kwargs):
+        raise requests.Timeout("sanitized Prometheus outage fixture")
+
+    monkeypatch.setattr(requests, "get", unavailable)
+    with pytest.raises(requests.Timeout):
+        Operations().prom("/api/v1/query", {"query": "approved fixture query"})

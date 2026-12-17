@@ -9,13 +9,21 @@ from market_explorer.evaluation_models import load_reports
 
 
 def check(directory, categories, commit=None):
-    _, digest, cases = load_cases()
+    if not categories:
+        raise ValueError("No required categories selected")
+    version, digest, cases = load_cases()
     reports = load_reports(Path(directory))
     for category in categories:
         matches = [r for r in reports if r.category == category]
         if len(matches) != 1:
             raise ValueError("Missing or duplicate required report: " + category)
         report = matches[0]
+        if (
+            report.case_set_version != version
+            or report.prompt_version != "proposal-v1"
+            or report.tool_contract_version != "bounded-tools-v1"
+        ):
+            raise ValueError("Report contract versions do not match required versions")
         expected_kind = "live_entrypoint" if category == "live_agent" else "reference_contract"
         if report.execution_kind != expected_kind:
             raise ValueError("Report execution kind does not match category")
