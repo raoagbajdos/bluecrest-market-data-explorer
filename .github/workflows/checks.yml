@@ -47,6 +47,7 @@ jobs:
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm template bluecrest-monitoring prometheus-community/kube-prometheus-stack --version "$(cat infra/monitoring/chart-version)" -n monitoring -f infra/monitoring/values.yaml > /tmp/monitoring.yaml
           kubeconform -strict -summary -kubernetes-version 1.35.0 -ignore-missing-schemas /tmp/application.yaml
+          python3 infra/monitoring/verify-static.py
           promtool check rules infra/monitoring/alerts.json
           promtool test rules infra/monitoring/rules.test.yaml
           bash -n scripts/*.sh

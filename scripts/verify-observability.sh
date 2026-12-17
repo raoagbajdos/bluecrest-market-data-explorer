@@ -59,15 +59,28 @@ assert any(g['name']=='bluecrest-demo' for g in rules)
 Path('.local/evidence/scrape-verification.txt').write_text(f'Gateway counter observed: {base} -> {current}\nTargets healthy: {len(selected)}\nAlert rules discovered\n')
 print('Actual gateway request counter increment collected; both targets healthy; rules discovered')
 PY
+# Capture the live app's operation counter BEFORE the browser performs actual loads.
+uv run python - <<'PYBEFORE'
+from pathlib import Path
+import requests
+r=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",status="success"})'},timeout=5)
+r.raise_for_status()
+rows=r.json()['data']['result']
+# Before the app has loaded a page, an absent counter is an uninitialised baseline.
+Path('.local/evidence/app-counter-before').write_text(rows[0]['value'][1] if rows else '0')
+PYBEFORE
 # Render the live application, producing CSV/calculation samples in its own process.
 uv run python scripts/browser-smoke.py --url http://127.0.0.1:18501
 uv run python - <<'PY'
 import time,requests
+from pathlib import Path
+before=float(Path('.local/evidence/app-counter-before').read_text())
 for _ in range(12):
     body=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'market_dataset_rows{namespace="bluecrest"}'},timeout=5).json()
     rows=body.get('data',{}).get('result',[])
-    if rows and float(rows[0]['value'][1])==520:
-        print('Real application dataset gauge collected: 520 rows')
+    counter=requests.get('http://127.0.0.1:19090/api/v1/query',params={'query':'sum(market_csv_load_total{namespace="bluecrest",status="success"})'},timeout=5).json()['data']['result']
+    if rows and float(rows[0]['value'][1])==520 and counter and float(counter[0]['value'][1])>before:
+        print('Real application dataset gauge collected: 520 rows; CSV operation counter increased',before,'->',counter[0]['value'][1])
         break
     time.sleep(5)
 else:
