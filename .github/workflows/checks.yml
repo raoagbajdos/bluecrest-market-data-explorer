@@ -141,6 +141,8 @@ jobs:
       - run: bash scripts/install-demo-tools.sh
       - run: make doctor
       - run: make demo-up PROFILE=app
+      - if: always()
+        run: make demo-down
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -152,8 +154,6 @@ jobs:
             .local/demo/verification.json
             .local/demo/diagnostics.json
             .local/demo/screenshots/*.png
-      - if: always()
-        run: make demo-down
   required-results:
     if: always()
     needs: [python-browser, yaml-workflows, manifests-rules, sdk-mcp, evaluation-contracts, local-kind]

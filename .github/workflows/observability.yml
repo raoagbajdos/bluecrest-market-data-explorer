@@ -23,6 +23,8 @@ jobs:
           bash scripts/incident-demo.sh collect
           bash scripts/incident-demo.sh recover
           bash scripts/incident-demo.sh cleanup
+      - if: always()
+        run: make demo-down
       - name: Select safe integration metadata for upload
         if: always()
         env: {INTEGRATION_OUTCOME: '${{ job.status }}'}
@@ -40,5 +42,3 @@ jobs:
             .local/demo/diagnostics.json
             .local/evidence/incidents/*.json
             .local/evidence/desks/*.txt
-      - if: always()
-        run: make demo-down
