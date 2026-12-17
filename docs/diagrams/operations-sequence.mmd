@@ -1,18 +1,26 @@
 sequenceDiagram
- participant U as User
- participant A as Operations agent
- participant M as Operations MCP
- participant G as Authenticated gateway
+ participant U as Trusted caller or finite Job
+ participant R as Packaged release loader
+ participant A as Existing operations loop
+ participant M as Reviewed memory
+ participant T as MCP and scoped gateway
  participant K as Kubernetes or Prometheus
- U->>A: Question and approved workload
- A->>M: Deployment details first
- M->>G: Named bounded HTTP operation
- G->>K: Ownership-scoped status read
- K-->>A: Evidence via gateway and MCP
- A->>M: Named metrics, events and justified logs
- M->>G: Same scope and budgets
- G->>K: Fixed query or approved read
- K-->>A: Timestamped evidence
- A->>A: Validate findings and uncertainty
- A-->>U: Facts, hypotheses and next operator checks
- Note over U,K: Remediation is an operator action, not an agent tool
+ participant P as Structured release policy
+ participant L as Optional model SDK
+ U->>R: Role and approved release selection
+ R-->>A: Verified assets and configuration digest
+ A->>M: Trusted environment and workload scope
+ M-->>A: Approved unexpired advisory codes and snapshot identity
+ A->>T: Validated named operation with shared budget
+ T->>K: Owner-scoped read or named query
+ K-->>T: Current observation
+ T-->>A: Hashed source envelope
+ A->>P: Validate provenance and project approved fields
+ P-->>A: Safe envelope with source reference and new identity
+ opt Explicit live mode outside restricted worker
+ A->>L: Released intent, structured evidence and separate advice
+ L-->>A: Untrusted proposal
+ end
+ A->>A: Enforce tool scope, budgets and deterministic findings
+ A-->>U: Released report with release and memory provenance
+ Note over U,L: Historical advice is not current evidence and remediation remains operator-only

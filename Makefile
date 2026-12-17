@@ -9,3 +9,16 @@ doctor demo-up demo-verify demo-access demo-down:
 .PHONY: azure-doctor azure-validate azure-check azure-deploy azure-verify azure-down
 azure-doctor azure-validate azure-check azure-deploy azure-verify azure-down:
 	uv run --locked python scripts/azure.py $(@:azure-%=%)
+
+# Format deliberately: changing implementation bytes also changes agent release pins.
+.PHONY: format format-check lint
+format:
+	uv run --locked black .
+
+format-check:
+	uv run --locked black --check .
+
+# YAML linting validates ordinary YAML. Rendered Helm has a separate platform gate.
+lint:
+	uv run --locked ruff check .
+	uv run --locked yamllint --strict .yamllint .github infra azure.yaml

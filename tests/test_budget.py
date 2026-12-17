@@ -105,9 +105,7 @@ async def test_real_runtime_children_jointly_exhaust_shared_parent():
     from market_explorer.provider import ScriptedSteps
 
     snapshot = load_dataset()
-    parent = ExecutionBudget(
-        Limits(model_requests=3, concurrency=2), scope={"symbols": ["CREST_A", "CREST_B"]}
-    )
+    parent = ExecutionBudget(Limits(model_requests=3), scope={"symbols": ["CREST_A", "CREST_B"]})
 
     async def work(symbol):
         child = parent.child({"symbols": [symbol]})
@@ -125,7 +123,8 @@ async def test_real_runtime_children_jointly_exhaust_shared_parent():
             budget=child,
         )
 
-    answers = await asyncio.gather(work("CREST_A"), work("CREST_B"))
+    # Released specialists are serial; separate runs still debit one parent.
+    answers = [await work("CREST_A"), await work("CREST_B")]
     assert {answer["status"] for answer in answers} == {"completed", "budget_exhausted"}
     assert parent.snapshot()["model"] == 3
     assert all(answer["execution"]["parent_run_id"] == parent.run_id for answer in answers)

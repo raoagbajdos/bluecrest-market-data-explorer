@@ -1,0 +1,5 @@
+# Reviewed false positive: the simulated experiment's deterministic holdout identity.
+# Independently recomputed from public case-set, empty-memory and holdout IDs.
+# This exact immutable commit/file/rule/line grants no authentication capability.
+# Other commits, files, lines and findings remain subject to the full history scan.
+33aca57f1d613ed9f212b3a842ff94917d77fd58:docs/evidence/agent-lifecycle/simulated-experiment.json:generic-api-key:6

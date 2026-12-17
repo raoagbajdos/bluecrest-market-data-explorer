@@ -1,6 +1,7 @@
 name: Checks
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+# New pushes supersede old checks for this ref; no deployment credential is used.
 concurrency: {group: 'checks-${{ github.ref }}', cancel-in-progress: true}
 jobs:
   python-browser:
@@ -13,7 +14,15 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
         with: {version: '0.13.13'}
       - run: uv sync --locked
-      - run: uv run ruff check . && uv run ruff format --check . && uv run mypy src
+      # Black owns formatting. Ruff checks code/imports; mypy checks source types.
+      # Keeping one formatter avoids editor/CI rewrites fighting each other.
+      - run: uv run --locked black --check . && uv run --locked ruff check . && uv run --locked mypy src
+      - name: Install pinned Kubernetes render-test tools
+        # pytest renders the investigation chart. Do not rely on the runner's
+        # changing preinstalled Helm version or on binaries from another job.
+        run: |
+          bash scripts/install-demo-tools.sh
+          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
       - run: uv run pytest
       - run: uv run python -m market_explorer.startup
       - run: uv run python -m playwright install --with-deps chromium
@@ -26,9 +35,18 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:18501/_stcore/health && break; sleep 1; done
           uv run python scripts/browser-smoke.py --expect-unavailable --screenshots .local/evidence/screenshots
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Select safe browser failure evidence
+        id: browser_evidence
         if: failure()
-        with: {name: browser-evidence, path: .local/evidence, include-hidden-files: true}
+        # Raw application output stays local; only selected synthetic evidence uploads.
+        run: python scripts/sanitize-browser-evidence.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure() && steps.browser_evidence.outcome == 'success'
+        with:
+          name: browser-evidence
+          path: .local/browser-safe-evidence
+          include-hidden-files: true
+          if-no-files-found: error
   yaml-workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -124,6 +142,12 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with: {version: '0.13.13'}
       - run: uv sync --locked
+      - name: Install pinned worker-render prerequisites
+        if: matrix.category == 'integration'
+        # The integration catalogue executes real Helm rendering in the worker tests.
+        run: |
+          bash scripts/install-demo-tools.sh
+          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
       - run: uv run python -m market_explorer.evaluation --category ${{ matrix.category }} --output .local/evals/reports
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -183,6 +207,8 @@ jobs:
             .local/security/secrets.json
             .local/security/dependencies.json
   local-kind:
+    # Build and exercise the application in a disposable named cluster, then clean up.
+    # The separate full workflow also verifies monitoring, RBAC and the agent Job.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -208,6 +234,7 @@ jobs:
             .local/demo/doctor.json
             .local/demo/verification.json
             .local/demo/diagnostics.json
+            .local/demo/image-release.json
             .local/evidence/service-routing.json
             .local/demo/screenshots/*.png
             .local/demo/screenshots/failure.json
@@ -223,6 +250,7 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with: {version: '0.13.13'}
       - name: Reject failed or skipped prerequisites
+        # Missing/skipped work must never become an apparently green aggregate.
         env: {NEEDS_JSON: '${{ toJSON(needs) }}'}
         run: python -c 'import json,os; outcomes=json.loads(os.environ["NEEDS_JSON"]); assert outcomes and all(job["result"]=="success" for job in outcomes.values()), outcomes'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

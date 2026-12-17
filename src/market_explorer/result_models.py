@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from market_explorer.agent_release import ReleaseIdentity
+
 Status = Literal[
     "completed",
     "rejected",
@@ -24,6 +26,8 @@ class MarketAnalysis(BaseModel):
     model_calls: int = 0
     tool_calls: int = 0
     execution: dict = Field(default_factory=dict)
+    release: ReleaseIdentity | None = None
+    memory: dict | None = None
     observation_period: dict
     dataset_id: str
     status: Status
@@ -39,6 +43,8 @@ class IncidentReport(BaseModel):
     workload_id: str
     observation_period: dict
     execution: dict = Field(default_factory=dict)
+    release: ReleaseIdentity | None = None
+    memory: dict | None = None
     status: Status
     termination_reason: Status
     mode: str
@@ -111,7 +117,7 @@ def validate_incident_output(payload, workload_id, context):
         data = item.get("data")
         if isinstance(data, dict) and "desired" in data and data.get("name") != workload_id:
             raise ValueError("Workload identity mismatch")
-        if result["status"] == "completed" and item.get("state") == "unavailable":
+        if result["status"] == "completed" and item.get("state") in {"unavailable", "withheld"}:
             raise ValueError("Failed specialist evidence cannot establish success")
     # Facts must be deterministic reconstructions, never parent-written claims.
     from market_explorer.ops_agent import findings

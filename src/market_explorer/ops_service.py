@@ -374,9 +374,7 @@ class Operations:
             "warming_up"
             if not any(v is not None for row in series for _, v in row["values"])
             or observed is None
-            else "stale"
-            if datetime.now(UTC).timestamp() - min(raw_times) > 120
-            else "connected"
+            else "stale" if datetime.now(UTC).timestamp() - min(raw_times) > 120 else "connected"
         )
         return {
             "state": state,

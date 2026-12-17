@@ -30,8 +30,8 @@ def check_opt_in(args):
         != "https://api.openai.com/v1"
     ):
         raise ValueError("This live evaluation profile permits the official provider endpoint only")
-    if not 1 <= args.repetitions <= 3 or not 1 <= args.max_requests <= 12:
-        raise ValueError("Repetitions must be 1..3 and total requests 1..12")
+    if not 1 <= args.repetitions <= 3 or not 1 <= args.max_requests <= 7:
+        raise ValueError("Repetitions must be 1..3 and total requests 1..7")
     if source_identity({"category": "live_agent"})["working_tree_dirty"]:
         raise ValueError("Live evaluation requires clean, reviewed executable source")
 
@@ -69,7 +69,7 @@ async def run_live(args):
     case = selected[0]
     snapshot = load_dataset(ROOT / "evals/fixtures/hand-prices-v1.csv")
     budget = ExecutionBudget(
-        Limits(model_requests=args.max_requests, tool_calls=8, deadline=120, concurrency=1),
+        Limits(model_requests=args.max_requests, tool_calls=6, deadline=30, concurrency=1),
         scope={"symbols": ["TEST"], "start": "2025-01-01", "end": "2025-01-03"},
     )
     repetitions = []
@@ -127,12 +127,12 @@ async def run_live(args):
     available = any(row.get("input_tokens") is not None for row in usage_rows)
     usage = {
         "state": "complete" if complete else "partial" if available else "unavailable",
-        "input_tokens": sum(row.get("input_tokens") or 0 for row in usage_rows)
-        if available
-        else None,
-        "output_tokens": sum(row.get("output_tokens") or 0 for row in usage_rows)
-        if available
-        else None,
+        "input_tokens": (
+            sum(row.get("input_tokens") or 0 for row in usage_rows) if available else None
+        ),
+        "output_tokens": (
+            sum(row.get("output_tokens") or 0 for row in usage_rows) if available else None
+        ),
         "cost": None,
         "repetitions": len(repetitions),
         "budget": budget.snapshot(),
@@ -140,13 +140,19 @@ async def run_live(args):
     outcome = (
         "errored"
         if any(row["outcome"] == "errored" for row in repetitions)
-        else "passed"
-        if all(row["outcome"] == "passed" for row in repetitions)
-        else "failed"
+        else "passed" if all(row["outcome"] == "passed" for row in repetitions) else "failed"
     )
     run_id = str(uuid.uuid4())
     detail_name = f"live-repetitions-{run_id}.jsonl"
+    from market_explorer.agent_memory import empty_snapshot
+    from market_explorer.agent_release import current_release_identities
+
     report = EvaluationReport(
+        schema_version="2",
+        release_identities=current_release_identities(),
+        prompt_version="release-v1",
+        tool_contract_version="bounded-tools-v2",
+        memory_snapshot_digest=empty_snapshot().digest,
         category="live_agent",
         execution_kind="live_entrypoint",
         run_id=run_id,
@@ -176,12 +182,14 @@ async def run_live(args):
                 case_id=case.case_id,
                 outcome=outcome,
                 duration_seconds=time.monotonic() - started,
-                termination_reason="all_repetitions_passed"
-                if outcome == "passed"
-                else "required_repetition_failed",
+                termination_reason=(
+                    "all_repetitions_passed"
+                    if outcome == "passed"
+                    else "required_repetition_failed"
+                ),
                 evidence=[detail_name],
                 explanation=f"{len(repetitions)} live repetitions on hand-prices-v1; all repetitions required. No broad reliability claim.",
-                process_exit_code=0 if outcome == "passed" else 1,
+                process_exit_code=None,
             )
         ],
     )

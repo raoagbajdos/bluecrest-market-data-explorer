@@ -127,6 +127,14 @@ class ExecutionBudget:
             with root._lock:
                 root._active -= 1
 
+    def remaining_seconds(self) -> float:
+        """Orchestrators share the deadline without reserving a model/tool slot.
+
+        For example, a trial with two real tool calls charges two calls, not
+        three merely because an outer coroutine awaits the whole trial.
+        """
+        return max(0.0, self._root._expires - time.monotonic())
+
     def snapshot(self):
         with self._root._lock:
             return {

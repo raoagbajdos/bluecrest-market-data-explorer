@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "completed": {
+    "ownership": true,
+    "resource_discovery": true,
+    "scrape_config": true,
+    "forwards": true,
+    "gateway_counter": true,
+    "targets": true
+  },
+  "observations": {
+    "gateway_counter_before": 0,
+    "gateway_counter_after": 4.0,
+    "healthy_target_count": 2
+  },
+  "active_check": "rules",
+  "failed_check": "rules"
+}

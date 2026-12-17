@@ -1,4 +1,6 @@
 extends: default
+# Helm files contain Go-template syntax rather than standalone YAML. CI renders
+# every supported profile, then checks the rendered Kubernetes resource schemas.
 ignore: |
   infra/helm/market-explorer/templates/
 rules:

@@ -12,7 +12,7 @@ def args(tmp_path, **overrides):
         **{
             "allow_live": True,
             "provider": "openai",
-            "model": "explicit-test-model",
+            "model": "gpt-4.1-mini",
             "repetitions": 2,
             "max_requests": 6,
             "output": str(tmp_path),
@@ -25,13 +25,14 @@ def allow_test_configuration(monkeypatch):
     monkeypatch.setenv("BLUECREST_ENABLE_LIVE_EVAL", "1")
     monkeypatch.setenv("OPENAI_API_KEY", "test-only-never-sent")
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    original_identity = live_evaluation.source_identity
     monkeypatch.setattr(
         live_evaluation,
         "source_identity",
         lambda *a, **k: {
+            **original_identity(*a, **k),
             "commit": "a" * 40,
             "working_tree_dirty": False,
-            "configuration_id": "d" * 64,
         },
     )
 

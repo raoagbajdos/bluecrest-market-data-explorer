@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": {
+    "api_token_absent": true,
+    "gateway_allowed": true,
+    "workload_rejected": true,
+    "api_denied": true,
+    "cross_namespace_denied": true,
+    "unexpected_destination_denied": true
+  }
+}

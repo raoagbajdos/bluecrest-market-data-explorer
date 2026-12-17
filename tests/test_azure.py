@@ -255,9 +255,11 @@ def test_production_deploy_build_helm_observation_and_browser_agree(tmp_path, mo
                                 "spec": {
                                     "containers": [
                                         {
-                                            "image": image
-                                            if mode != "wrong-image"
-                                            else image + "foreign"
+                                            "image": (
+                                                image
+                                                if mode != "wrong-image"
+                                                else image + "foreign"
+                                            )
                                         }
                                     ]
                                 }

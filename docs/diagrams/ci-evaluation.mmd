@@ -1,24 +1,24 @@
 flowchart TB
- C[Commit] --> D[Deterministic checks]
- C --> I[SDK and MCP integration]
- C --> S[Scripted evaluations]
- C --> H[Helm and rule checks]
- C --> B[Browser smoke]
- C --> A[Azure static schema and Bicep - no credentials]
- C --> X[Secret and locked-dependency scans]
- C --> K0[Ephemeral app kind deployment and teardown]
- D --> R[Category reports]
- I --> R
- S --> R
+ C[Committed clean source] --> PY[Python checks and complete regression]
+ C --> W[Wheel resources outside source tree]
+ C --> R[Release and data-policy boundary tests]
+ C --> E[Single evaluation catalogue - offline categories]
+ C --> H[Helm schemas and monitoring contracts]
+ C --> SEC[Secret and locked dependency scans]
+ C --> AZ[Azure static only]
+ C --> K[Existing app kind acceptance and teardown]
+ E --> REP[Schema-v2 reports with release identities]
+ REP --> G[Shared exact-source required gate]
+ PY --> G
+ W --> G
+ R --> G
  H --> G
- B --> G
- A --> G
- X --> G
- K0 --> G
- R --> G[Required-result aggregation]
- G -->|missing, failed, skipped or invalid required evidence| F[Fail]
- G -->|all required evidence valid| P[Pass]
- W[Manual trusted-code workflow] --> L[Optional live evaluations]
- W --> K[Optional full kind integration]
- L --> LR[Separate live report]
- K --> KR[Actual integration evidence]
+ SEC --> G
+ AZ --> G
+ K --> G
+ G -->|Missing failed skipped stale or invalid| FAIL[Fail]
+ G -->|All mandatory evidence valid| PASS[Pass]
+ OPT[Explicit optional execution] --> FULL[Full profile and investigation Job traffic proof]
+ OPT --> LIVE[Live candidate or tool-free judge]
+ LIVE --> SEP[Separate execution kind and usage evidence]
+ FULL --> ACT[Actual infrastructure evidence - not rendered YAML]

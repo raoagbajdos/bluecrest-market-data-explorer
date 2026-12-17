@@ -243,21 +243,38 @@ def investigate():
     if submit:
         # Failed replacement requests must not inherit a prior successful finding.
         st.session_state.pop("ops_answer", None)
+        from market_explorer.agent_memory import MemoryStore
         from market_explorer.ops_agent import investigate as run
+
+        memory_path = os.environ.get("OPS_MEMORY_STORE")
+        # Only trusted process configuration selects the readonly store; a model
+        # cannot choose a tenant/path or approve a lesson from the UI.
+        memory_options = (
+            {"memory_store": MemoryStore(memory_path, readonly=True)} if memory_path else {}
+        )
 
         try:
             with st.spinner("Collecting scoped operational evidence…"):
                 st.session_state["ops_answer"] = (
                     workload,
-                    asyncio.run(run(question, workload_id=workload)),
+                    asyncio.run(
+                        run(
+                            question,
+                            workload_id=workload,
+                            **memory_options,
+                        )
+                    ),
                 )
-        except Exception as exc:  # noqa: BLE001 - isolate optional investigation failures
-            st.error(f"Investigation unavailable: {exc}")
+        except Exception:  # noqa: BLE001 - isolate optional investigation failures
+            st.error("Provider unavailable or investigation rejected; raw diagnostics withheld.")
     saved = st.session_state.get("ops_answer")
     if saved and saved[0] != workload:
         st.info("Workload changed. Submit again for matching incident evidence.")
     answer = saved[1] if saved and saved[0] == workload else None
     if answer:
+        from market_explorer.quality import render_runtime_provenance
+
+        render_runtime_provenance(answer)
         st.caption(str(answer.get("mode", "Unknown mode")))
         st.write(answer.get("summary", "No summary available"))
         for field in ("facts", "hypotheses", "next_checks", "evidence", "trace"):

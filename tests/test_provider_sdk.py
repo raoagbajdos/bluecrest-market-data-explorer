@@ -139,9 +139,11 @@ def sse_chunk(content, usage=None):
                 "object": "chat.completion.chunk",
                 "created": 1,
                 "model": "test-model",
-                "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": None}]
-                if content is not None
-                else [],
+                "choices": (
+                    [{"index": 0, "delta": {"content": content}, "finish_reason": None}]
+                    if content is not None
+                    else []
+                ),
                 "usage": usage,
             }
         )
@@ -249,7 +251,7 @@ def test_missing_credentials_and_invalid_model_fail_before_activity(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_sdk_environment_endpoint_auth_and_model_request(monkeypatch):
+async def test_sdk_environment_endpoint_auth_and_model_request(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_MODEL", "configured-model")
     monkeypatch.setenv("OPENAI_BASE_URL", "https://controlled.example/v1")
     requests = []
@@ -261,7 +263,20 @@ async def test_sdk_environment_endpoint_auth_and_model_request(monkeypatch):
     client = AsyncOpenAI(
         api_key="fixture-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
     )
-    provider = OpenAIProvider(client)
+    import shutil
+    from importlib.resources import files
+
+    from market_explorer.agent_release import CURRENT_RELEASE_VERSION, load_release
+
+    resources = tmp_path / "reviewed"
+    shutil.copytree(files("market_explorer").joinpath("resources"), resources)
+    path = resources / f"releases/market-{CURRENT_RELEASE_VERSION}.json"
+    manifest = json.loads(path.read_text())
+    manifest["provider"]["allowed_models"].append("configured-model")
+    manifest["provider"]["allowed_base_urls"].append("https://controlled.example/v1")
+    path.write_text(json.dumps(manifest))
+    release = load_release("market", resource_root=resources)
+    provider = OpenAIProvider(client, release=release)
     try:
         assert provider.client.max_retries == 0 and provider.client.timeout == 8
         assert await provider.propose("test", {}, []) == {"final": True}

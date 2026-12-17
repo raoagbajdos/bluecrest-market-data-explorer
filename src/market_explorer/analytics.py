@@ -96,13 +96,13 @@ def calculate(
     changes = returns(prices)
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         values = {
-            "price_change": float((prices.iloc[-1] / prices.iloc[0] - 1) * 100)
-            if len(prices) > 1
-            else None,
+            "price_change": (
+                float((prices.iloc[-1] / prices.iloc[0] - 1) * 100) if len(prices) > 1 else None
+            ),
             "max_drawdown": float(drawdown(prices).min() * 100) if len(prices) > 1 else None,
-            "volatility": float(changes.std(ddof=1) * np.sqrt(252) * 100)
-            if len(changes) > 1
-            else None,
+            "volatility": (
+                float(changes.std(ddof=1) * np.sqrt(252) * 100) if len(changes) > 1 else None
+            ),
         }
     if any(value is not None and not np.isfinite(value) for value in values.values()):
         raise ValueError("Calculation exceeds finite numeric range")

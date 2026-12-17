@@ -21,34 +21,88 @@ from market_explorer.evaluation_models import CaseResult, EvaluationReport
 
 def source_identity(configuration=None):
     """Identity covers executable source, cases and fixtures, excluding outputs/caches."""
-    changed = subprocess.check_output(
-        ["git", "diff", "--name-only", "HEAD"], cwd=ROOT, text=True
-    ).splitlines()
-    changed += subprocess.check_output(
-        ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, text=True
-    ).splitlines()
+    immutable_build = False
+    try:
+        changed = subprocess.check_output(
+            ["git", "diff", "--name-only", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).splitlines()
+        changed += subprocess.check_output(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).splitlines()
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        import re
+
+        commit = os.environ.get("APP_COMMIT_SHA", "")
+        if not re.fullmatch(r"[0-9a-f]{40,64}", commit) or not os.environ.get("AGENT_BUILD_RECORD"):
+            raise ValueError("No verified source/build identity") from None
+        changed = []
+        immutable_build = True
     relevant = []
     for name in changed:
         path = Path(name)
         if "__pycache__" in path.parts or path.suffix == ".pyc":
             continue
         if name.startswith(
-            ("src/", "tests/", "scripts/", ".github/", "evals/cases/", "evals/fixtures/")
-        ) or name in {"pyproject.toml", "uv.lock", "evals/required-v1.json"}:
+            (
+                "src/",
+                "tests/",
+                "scripts/",
+                ".github/",
+                "infra/",
+                "agent_releases/",
+                "prompts/",
+                "policies/",
+                "memory/",
+                "evals/cases/",
+                "evals/fixtures/",
+            )
+        ) or name in {
+            "pyproject.toml",
+            "uv.lock",
+            "Dockerfile",
+            "azure.yaml",
+            "evals/required-v1.json",
+        }:
             relevant.append(name)
     _, case_hash, _ = load_cases()
+    from market_explorer.agent_memory import empty_snapshot
+    from market_explorer.agent_release import current_release_identities
+
+    releases = current_release_identities()
+    configuration = configuration or {}
+    allowed = {
+        "category",
+        "mode",
+        "provider",
+        "model",
+        "rubric",
+        "memory_snapshot_digest",
+        "repetitions",
+        "max_requests",
+        "limits",
+    }
+    if set(configuration) - allowed:
+        raise ValueError("Evaluation configuration contains unapproved fields")
     identity = {
         "case_set_hash": case_hash,
+        "source_kind": "immutable_build" if immutable_build else "worktree",
+        "releases": releases,
+        "memory_snapshot": configuration.get("memory_snapshot_digest", empty_snapshot().digest),
         "sdk": importlib.metadata.version("openai"),
-        "prompt": "proposal-v1",
-        "tool_contract": "bounded-tools-v1",
+        "prompt": "release-v1",
+        "tool_contract": "bounded-tools-v2",
         "configuration": configuration or {},
     }
     return {
-        "commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-        ).strip(),
+        "commit": commit,
         "working_tree_dirty": bool(relevant),
+        "configuration": identity,
         "configuration_id": hashlib.sha256(
             json.dumps(identity, sort_keys=True).encode()
         ).hexdigest(),
@@ -186,6 +240,7 @@ def write_report(report, directory):
         f"# {report.category}\n\nRun: `{report.run_id}` · Commit: `{report.commit}`\n\n"
         + f"Evaluated: {report.evaluated_at} · Mode: {report.mode}\n\n"
         + f"Case set: {report.case_set_version} / `{report.case_set_hash}`\n\n"
+        + f"Schema: {report.schema_version} · Release identities: {json.dumps(report.release_identities, sort_keys=True)}\n\n"
         + f"Prompt: {report.prompt_version} · Tools: {report.tool_contract_version} · SDK: {report.sdk}\n\n"
         + f"Provider: {report.provider or 'not used'} · Model: {report.model or 'not used'} · Dirty source: {report.working_tree_dirty}\n\n"
         + ", ".join(f"{v} {k}" for k, v in counts.items())
@@ -232,7 +287,7 @@ def main():
     parser.add_argument(
         "--category",
         required=True,
-        choices=["deterministic", "integration", "scripted_agent", "live_agent"],
+        choices=["deterministic", "integration", "scripted_agent", "live_agent", "llm_judge"],
     )
     parser.add_argument("--output", default=".local/evals/reports")
     parser.add_argument("--allow-live", action="store_true")
@@ -240,7 +295,18 @@ def main():
     parser.add_argument("--provider", default="openai", choices=["openai"])
     parser.add_argument("--repetitions", type=int, default=2)
     parser.add_argument("--max-requests", type=int, default=6)
+    parser.add_argument("--candidate-input")
+    for role in ("market", "operations", "judge"):
+        parser.add_argument(f"--{role}-release")
     args = parser.parse_args()
+    for role in ("market", "operations", "judge"):
+        selected = getattr(args, role + "_release")
+        if selected:
+            os.environ[role.upper() + "_AGENT_RELEASE"] = selected
+    if args.category == "llm_judge":
+        from market_explorer.judge import run_judge_cli
+
+        return run_judge_cli(args)
     if args.category == "live_agent":
         from market_explorer.live_evaluation import run_live_cli
 
@@ -257,7 +323,15 @@ def main():
         or identity["commit"] != finished_identity["commit"]
         or identity["configuration_id"] != finished_identity["configuration_id"]
     )
+    from market_explorer.agent_memory import empty_snapshot
+    from market_explorer.agent_release import current_release_identities
+
     report = EvaluationReport(
+        schema_version="2",
+        release_identities=current_release_identities(),
+        prompt_version="release-v1",
+        tool_contract_version="bounded-tools-v2",
+        memory_snapshot_digest=empty_snapshot().digest,
         category=args.category,
         run_id=str(uuid.uuid4()),
         **identity,

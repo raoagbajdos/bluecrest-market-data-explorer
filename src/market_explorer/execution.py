@@ -26,7 +26,28 @@ def commit_identity():
         return "unavailable"
 
 
-def record(role, mode, budget, case_id=None, parent_run_id=None):
+def record(
+    role,
+    mode,
+    budget,
+    case_id=None,
+    parent_run_id=None,
+    *,
+    release=None,
+    memory_snapshot=None,
+    runtime_configuration=None,
+    requested_model=None,
+):
+    from market_explorer.agent_release import load_release, validate_build_binding
+
+    release = release or load_release(role, validate_environment=False)
+    release.validate_budget(budget.limits)
+    identity = release.identity(requested_model=requested_model)
+    memory = (
+        {"snapshot_digest": memory_snapshot.digest, "record_ids": list(memory_snapshot.record_ids)}
+        if memory_snapshot
+        else None
+    )
     commit = commit_identity()
     return {
         "run_id": budget.run_id,
@@ -35,9 +56,20 @@ def record(role, mode, budget, case_id=None, parent_run_id=None):
         "case_id": case_id,
         "commit": commit,
         "configuration_id": hashlib.sha256(
-            json.dumps(vars(budget.limits), sort_keys=True).encode()
-        ).hexdigest()[:16],
+            json.dumps(
+                {
+                    "limits": vars(budget.limits),
+                    "build": validate_build_binding(release),
+                    "release": identity,
+                    "memory": memory,
+                    "runtime": runtime_configuration or {},
+                },
+                sort_keys=True,
+            ).encode()
+        ).hexdigest(),
         "mode": mode,
+        "release": identity,
+        "memory": memory,
         "start": stamp(),
         "end": None,
         "outcome": "running",
@@ -60,7 +92,36 @@ def finish(execution, answer, budget, provider):
         termination_reason=answer["status"],
         budget=budget.snapshot(),
     )
-    execution["usage"] = getattr(provider, "usage", execution["usage"])
+    from market_explorer.agent_release import ReleaseIdentity, safe_resolved_model
+
+    supplied = getattr(provider, "usage", {})
+    execution["usage"] = {
+        "state": (
+            supplied.get("state")
+            if supplied.get("state") in {"complete", "partial", "unavailable"}
+            else "unavailable"
+        ),
+        "input_tokens": (
+            supplied.get("input_tokens")
+            if type(supplied.get("input_tokens")) is int and supplied["input_tokens"] >= 0
+            else None
+        ),
+        "output_tokens": (
+            supplied.get("output_tokens")
+            if type(supplied.get("output_tokens")) is int and supplied["output_tokens"] >= 0
+            else None
+        ),
+        "cost": None,
+    }
+    identity = {
+        **execution["release"],
+        "resolved_model": safe_resolved_model(
+            execution["release"]["requested_model"], getattr(provider, "resolved_model", None)
+        ),
+    }
+    execution["release"] = ReleaseIdentity.model_validate(identity).model_dump()
+    answer["release"] = execution["release"]
+    answer["memory"] = execution["memory"]
     answer["execution"] = execution
     budget.check_size(answer, budget.limits.output_bytes)
     return answer
@@ -86,7 +147,11 @@ def tool_event(execution, budget, name, arguments, started, outcome, evidence_id
     Arguments have already passed the runtime dispatcher. The second finite key
     allowlist protects execution records even if a future tool grows extra fields.
     """
-    safe = {key: value for key, value in arguments.items() if key in APPROVED_ARGUMENTS}
+    from market_explorer.data_release import release_payload
+
+    safe = release_payload(
+        "trace", {key: value for key, value in arguments.items() if key in APPROVED_ARGUMENTS}
+    )
     event = {
         "run_id": execution["run_id"],
         "parent_run_id": execution["parent_run_id"],

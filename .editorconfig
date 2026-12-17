@@ -11,5 +11,9 @@ indent_size = 2
 [*.py]
 indent_size = 4
 
+[Makefile]
+# Make recipes require tabs; the general two-space rule belongs to YAML/JSON.
+indent_style = tab
+
 [*.md]
 trim_trailing_whitespace = false

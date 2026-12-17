@@ -1,0 +1,232 @@
+{
+  "$defs": {
+    "ReleaseIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "market",
+            "operations",
+            "judge"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "release_id": {
+          "title": "Release Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "release_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Release Digest",
+          "type": "string"
+        },
+        "prompt_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Prompt Digest",
+          "type": "string"
+        },
+        "tool_contract_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tool Contract Digest",
+          "type": "string"
+        },
+        "result_schema": {
+          "title": "Result Schema",
+          "type": "string"
+        },
+        "data_release_policy_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Data Release Policy Digest",
+          "type": "string"
+        },
+        "memory_policy_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Memory Policy Digest",
+          "type": "string"
+        },
+        "requested_model": {
+          "title": "Requested Model",
+          "type": "string"
+        },
+        "resolved_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Model"
+        },
+        "rubric_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rubric Digest"
+        }
+      },
+      "required": [
+        "role",
+        "release_id",
+        "version",
+        "release_digest",
+        "prompt_digest",
+        "tool_contract_digest",
+        "result_schema",
+        "data_release_policy_digest",
+        "memory_policy_digest",
+        "requested_model"
+      ],
+      "title": "ReleaseIdentity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "workload_id": {
+      "title": "Workload Id",
+      "type": "string"
+    },
+    "observation_period": {
+      "additionalProperties": true,
+      "title": "Observation Period",
+      "type": "object"
+    },
+    "execution": {
+      "additionalProperties": true,
+      "title": "Execution",
+      "type": "object"
+    },
+    "release": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReleaseIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "memory": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Memory"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "rejected",
+        "timeout",
+        "model_budget",
+        "tool_budget",
+        "source_unavailable",
+        "budget_exhausted"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "termination_reason": {
+      "enum": [
+        "completed",
+        "rejected",
+        "timeout",
+        "model_budget",
+        "tool_budget",
+        "source_unavailable",
+        "budget_exhausted"
+      ],
+      "title": "Termination Reason",
+      "type": "string"
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "facts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "hypotheses": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "next_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Checks",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "trace": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Trace",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workload_id",
+    "observation_period",
+    "status",
+    "termination_reason",
+    "mode",
+    "summary",
+    "facts",
+    "hypotheses",
+    "next_checks",
+    "evidence",
+    "trace"
+  ],
+  "title": "IncidentReport",
+  "type": "object"
+}

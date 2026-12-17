@@ -49,7 +49,16 @@ plausible-looking invented values.
 
 ![Market sequence](diagrams/market-sequence.svg)
 
-[Mermaid source](diagrams/market-sequence.mmd). Request → input check → provider proposal → scope/budget check → MCP → pure calculation → evidence → validated output.
+[Mermaid source](diagrams/market-sequence.mmd).
+
+Explicit submit → input/scope check → verified packaged release → local scripted
+choice or minimised SDK input → validated tool proposal → market MCP → pure
+calculation over the startup-validated CSV → verified source hash → approved
+structured observation with source reference and new transformed hash → next
+bounded proposal or independently validated output with release/build provenance.
+The live SDK receives an allowlisted task intent rather than arbitrary question
+prose. The default scripted path performs no model request. Neither path permits a
+model to calculate authoritative values or broaden instrument/date scope.
 
 Implementation: `agent.py, market_mcp.py, result_models.py` (source modules are under `src/market_explorer`).
 
@@ -172,3 +181,92 @@ The required lifecycle now verifies application Service routing with an allowed-
 Job, then browser behaviour. The full profile also requires an authenticated gateway
 Service request from the actual app Pod; this is a fixed operator check, outside
 the model tool registry. Permission verification uses explicit subresource flags.
+
+
+## Governed lifecycle implementation
+
+The implementation retains the existing application-owned market and operations
+loops. Release loading, disclosure controls, memory retrieval and grading are
+separate deterministic services or adapters, not additional orchestration frameworks.
+See [the lifecycle decision](decisions/agent-lifecycle.md) and
+[the implementation request](AGENT_LIFECYCLE_REQUEST.md).
+
+- [Operations sequence](diagrams/operations-sequence.svg), [source](diagrams/operations-sequence.mmd).
+  Trusted scope → verified release → advisory memory → existing MCP/gateway → current
+  observation → structured data release → optional model proposal → deterministic
+  validation → released report. Calculations remain Python functions over the
+  startup-validated CSV; models never calculate authoritative financial evidence.
+- [Deployment boundary](diagrams/deployment-trust.svg), [source](diagrams/deployment-trust.mmd).
+  Dashboard or explicitly invoked Job → operations MCP → gateway → scoped Kubernetes
+  and Prometheus reads. Only the gateway has Kubernetes read credentials. Worker
+  ingress and egress selectors are explicit; its only allowed egress is gateway/DNS.
+  Hosted model egress remains disabled for the worker without a reviewed route.
+- [Required CI flow](diagrams/ci-evaluation.svg), [source](diagrams/ci-evaluation.mmd).
+  Committed source → unit/SDK/MCP/package/profile checks → schema-v2 category reports
+  → shared required gate. Missing, stale, failed, skipped or invalid evidence fails.
+  Optional live grading cannot substitute for mandatory deterministic checks.
+- [Release promotion](diagrams/release-promotion.svg), [source](diagrams/release-promotion.mmd).
+  Frozen incumbent → finite candidates → development hard gates → selected challenger
+  → holdout → comparison → human review → separately reviewed release. The optimiser
+  does not edit running releases, memory, permissions or Kubernetes workloads.
+
+### Data and provenance
+
+`agent_release.py` verifies packaged role manifests, prompts, contracts and policies
+before dependent runtime work. Asset and implementation fingerprints bind the
+configuration; a separate build/source identity avoids a self-referential commit
+hash. Resources resolve through the installed distribution without `.git`.
+Unknown resolved model/image identity stays unknown rather than copying a requested
+name or tag and calling it observed identity. Wheel and container checks establish
+separate properties; actual current results belong in [REPORT](../REPORT.md).
+
+`data_release.py` projects approved structured fields before model dispatch, memory
+persistence and trace export. Unknown free text, logs and labels are not made safe
+by truncation. Source references remain separate from transformed-envelope hashes.
+Typed dates, finite numeric samples, reviewed aliases and context-specific metric
+labels preserve useful evidence while withholding unapproved material. This is a
+confidentiality boundary in addition to permission checks, not a claim that prompt
+injection or enterprise data classification is solved.
+
+`agent_memory.py` stores reviewed, scoped, expiring lessons as finite advice codes.
+Retrieval records snapshot/record identity in a separate advisory field. It cannot
+populate current facts or authorize tools. Local reviewer labels demonstrate the
+workflow and do not authenticate enterprise users; the principal audit label is not
+per-tenant isolation. Production retention, deletion, backups and authenticated
+review remain [roadmap work](PRODUCTION_ROADMAP.md).
+
+### Evidence scope
+
+The tool-free judge uses the existing ordinary SDK and the single evaluation
+framework with a distinct execution kind. Controlled transport tests are not paid
+model grading or human calibration. Invalid, missing or abstained grades cannot
+replace hard correctness and permission gates. Optional comparison/order helpers
+are not evidence of measured position bias or human agreement.
+
+The optimisation CLI explicitly demonstrates simulated outcomes. The bounded
+comparison algorithm records lineage, consumed holdout identity, regressions and
+usage availability, but no measured live-agent improvement is claimed. Promotion
+requires a human decision outside the optimiser. See the release-promotion diagram.
+
+The investigation Job implementation reuses the operations loop with no API token,
+read-only filesystem, bounded resources/deadline, gateway credential Secret reference
+and no remediation tools. Rendered manifests and controlled tests establish neither
+live Job execution nor CNI enforcement. This Mac's unsupported runtime remains a
+blocker; current cluster/remote CI results must be read from REPORT rather than
+inferred from configuration. Existing historical cluster passes predate this worker.
+[Lens](LENS.md) remains an optional operator desktop using the existing cluster and
+Prometheus; no Lens GUI verification or enterprise model gateway is implied.
+
+
+### Optional production alternatives
+
+[Lens](LENS.md) remains separate operator desktop tooling. Foundry hosting and
+Azure SRE Agent are optional enterprise alternatives, not capabilities supplied
+by AKS. An alert-driven investigator Deployment would additionally require
+deduplication, backpressure, cooldown and a kill switch. The independently invoked
+Job and local structured minimisation are implemented as described above; neither
+establishes approved enterprise model-egress routing.
+
+See the concurrently reviewed [Automatic/quality addendum](AKS_AUTOMATIC_AND_QUALITY.md)
+for optional infrastructure work. Automatic remains proposed and must retain the
+same data, identity and application-owned orchestration boundaries.

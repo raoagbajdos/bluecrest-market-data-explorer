@@ -1,3 +1,4 @@
+# Session-local Streamlit state is verified with one replica; scaling is separate work.
 replicas: 1
 image:
   repository: bluecrest-market-explorer
@@ -18,3 +19,11 @@ monitoring:
 
 desks:
   enabled: false
+
+investigation:
+  # The operator explicitly creates this finite worker through the scoped gateway.
+  enabled: false
+  workload: incident-demo
+  release: operations-1.0.1
+  activeDeadlineSeconds: 90
+  ttlSecondsAfterFinished: 600

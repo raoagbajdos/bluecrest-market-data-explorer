@@ -13,6 +13,8 @@ spec:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
       ports: [{port: 9100, protocol: TCP}]
   egress:
+    # Only the gateway and DNS are permitted. Hosted model egress needs a separate
+    # reviewed design and real connectivity tests; changing an agent prompt cannot grant it.
     - to: [{podSelector: {matchLabels: {app: ops-gateway}}}]
       ports: [{port: 8080, protocol: TCP}]
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
@@ -27,6 +29,10 @@ spec:
   ingress:
     - from: [{podSelector: {matchLabels: {app: market-explorer}}}]
       ports: [{port: 8080, protocol: TCP}]
+{{- if .Values.investigation.enabled }}
+    - from: [{podSelector: {matchLabels: {app: ops-investigator}}}]
+      ports: [{port: 8080, protocol: TCP}]
+{{- end }}
     - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
       ports: [{port: 9100, protocol: TCP}]
   egress:
@@ -35,4 +41,21 @@ spec:
     - ports: [{port: 443, protocol: TCP}, {port: 6443, protocol: TCP}] # Service VIP and kind API endpoint after DNAT.
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+{{- if .Values.investigation.enabled }}
+---
+# Namespace operators can create labelled Pods: labels express this local trust
+# assumption, not an authenticated tenant boundary. No hosted-model egress exists.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ops-investigator}
+spec:
+  podSelector: {matchLabels: {app: ops-investigator}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{podSelector: {matchLabels: {app: ops-gateway}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+{{- end }}
 {{- end }}

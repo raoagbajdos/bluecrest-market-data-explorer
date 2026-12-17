@@ -128,10 +128,22 @@ are exportable; owner.json is not an authentication credential but is not export
 
 [Optional azd/AKS](AZURE.md) reuses this chart with a Bicep-owned infrastructure path
 and explicit hook. It requires separate approval/credentials and consumes billable
-Azure resources; it is never called by make or ordinary CI. No replay/batch or
+Azure resources; it is never invoked by default local-kind commands or ordinary CI. No replay/batch or
 exactly-once scheduling is claimed: the required CSV-on-startup path is preserved.
 
 Sources: [kind release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.31.0),
 [Calico kind guidance](https://docs.tigera.io/calico/latest/getting-started/kubernetes/kind).
 See REPORT.md for actual results, which distinguish controlled contracts, static
-renders, configured CI and unexecuted live acceptance.
+renders, configured CI, executed kind acceptance and unexecuted Azure/live-model acceptance.
+
+## Optional Lens review and planned investigator
+
+Use [LENS.md](LENS.md) for the desktop setup and existing Prometheus service.
+Lens is optional and subject to its installation/licence. Import the dedicated
+kubeconfig only after the owned cluster passes verification; the normal kind
+operator credential is not read-only and must never be supplied to an agent.
+
+The [next implementation brief](AGENT_LIFECYCLE_REQUEST.md) proposes a one-shot
+investigation Job. No worker command, image execution, Lens GUI connection or
+model assessment is claimed by this documentation addition. Record those results
+separately when implemented; a rendered chart or passing SDK fixture is insufficient.

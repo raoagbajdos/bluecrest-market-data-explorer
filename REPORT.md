@@ -1,5 +1,337 @@
 # Implementation and verification report
 
+## Main consolidation, Black and reviewer comments — 2026-12-17
+
+The owner explicitly requested merging the verified remote branches into `main`,
+deleting merged branches, and working from main thereafter. The remote inventory
+contained `main` at `4df764a` and one feature branch at `174ba42`. That feature branch
+includes the owner's newer VS Code lifecycle implementation and the earlier
+documentation/hardening work; the older staging snapshot was not used as its base.
+All 396 source blobs and the canonical tree/commit were verified before editing.
+Uncommitted or unpushed files on the owner's laptop are outside this remote inventory.
+
+### Consolidation changes
+
+- Black 26.12.0 is now the single Python formatter in project configuration,
+  VS Code, Make and CI. Ruff remains the linter/import checker, with mypy for source
+  types. The lock adds Black, platformdirs and pytokens without upgrading or
+  removing any existing package version. CI's exact uv0.13.13 successfully checks
+  and installs that lock in an isolated environment.
+- All 85 tracked Python files pass Black. Comments explain data-release projection,
+  evidence identities, scope checks, advisory memory, MCP contracts and release
+  fingerprints. Helm/workflow comments explain API-token separation, permissions,
+  readiness, bounded worker execution, network scope and evidence selection.
+- The three current releases are `market-1.0.1`, `operations-1.0.1` and
+  `judge-1.0.1`. New manifests bind the final commented/formatted implementation;
+  all three 1.0.0 manifests remain byte-identical to the source baseline. Six new
+  regressions cover archive mismatch, overwrite denial, isolated compatible
+  proposals, invalid versions and incompatible schema rejection. Rollback still
+  requires matching historical code/image; an old identifier is not a bypass.
+- The Python and integration-catalogue jobs explicitly install pinned render-test
+  tools. Tests prefer an explicit `HELM_BINARY`, then the workspace installation,
+  instead of a hardcoded parent-directory path or an accidental runner version.
+- Full local observability acceptance now runs for relevant PR/main changes and
+  remains manually available. It verifies the actual worker, monitoring, RBAC,
+  network denials, incident/recovery and cleanup. Ordinary jobs use scripted
+  decisions and controlled provider transports, without paid model calls.
+- README's stale planned-lifecycle table is replaced with implemented capabilities
+  and genuinely optional platform work. Main-only workflow guidance, the original
+  build brief, release guide, standards and production roadmap now agree.
+  [kagent/Komodor options](docs/SRE_AGENT_PLATFORM_OPTIONS.md) records current
+  requirements, conflicting kagent version guidance and the separate Komodo product.
+  No external SRE platform, cloud resource or vendor account was installed.
+
+### Executed local verification
+
+`PATH="$PWD/.local/bin:$PATH" uv run --locked pytest -q` completed with **411 passed**,
+0 failures/errors/skips and 3 upstream deprecation warnings in 50.78s. This includes
+the actual installed-wheel, SDK controlled-transport, MCP subprocess and Helm-render
+contracts. `black --check`, Ruff and mypy passed; mypy checked 35 source modules.
+Strict yamllint passed for the configured workflow/infrastructure scope. The
+checksum-verified local installer supplied kind0.31.0, kubectl1.35.0 and Helm3.19.0;
+installing those CLIs is not a local cluster deployment.
+
+An earlier focused run had four missing-Helm prerequisite failures and one SDK test
+that accidentally initialized the host's SOCKS proxy. Providing the pinned Helm
+binary and an explicit fail-on-use controlled transport fixed those causes; the
+full 411-test run passed afterwards. No failing assertion was removed or converted
+into a skip. An independent review found 19 formatting-only Python ASTs unchanged,
+checked the intentional release/default/test changes and verified old manifest bytes.
+
+These local results describe the consolidation candidate before publication.
+Exact-source required and full-profile Actions must pass before the authorized
+merge. Their final run identities, merge outcome and branch cleanup are recorded
+on [PR1](https://github.com/raoagbajdos/bluecrest-market-data-explorer/pull/1), rather
+than relabelling older evidence. Historical reports below retain their original
+revisions. Azure provisioning, real judge calibration and Lens GUI acceptance
+remain separate, unexecuted capabilities.
+
+## Governed lifecycle implementation — 2026-12-17
+
+Work is isolated on `feat/agent-lifecycle-and-enterprise-roadmap` under
+`.local/worktrees/agent-lifecycle`; the original main worktree/UI was preserved.
+The reviewed request from draft PR1 was merged with the newer executable baseline.
+
+**Verified executable revision: `1bea41099c414e99fd39f70edf4cecefe2e4110e`.**
+[Required CI](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095181293)
+passed all11 jobs and405 tests; [full CI](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095179621)
+passed actual monitoring, worker/network/cancellation, incident/rollback and owned
+cleanup. [Machine-readable evidence](docs/evidence/agent-lifecycle/verification-summary.json)
+retains commands, scope, results and complete release identities. A subsequent
+documentation-only commit preserves this evaluated SHA rather than relabelling it.
+
+A transient merge-resolution mistake was corrected in a follow-up commit without
+rewriting history. [Baseline metadata](docs/evidence/agent-lifecycle/baseline.json)
+retains the actual prerequisite blocker and36-test baseline, not future acceptance.
+
+### Implemented
+
+- Structured data minimisation before runtime SDK dispatch, judge input, memory
+  persistence and trace export. Logs, event prose, labels and secrets are withheld;
+  transformed envelopes carry a new hash and separate source reference. Actual
+  controlled SDK requests verify planted values absent while useful readiness and
+  metric observations remain. Fixed boundary errors withhold rejected values.
+- Three packaged role releases bind prompts, actual MCP schemas, result schemas,
+  provider/model/endpoint settings, budgets, policies and implementation bytes.
+  Runtime rejects incompatible configuration before dependent work. An installed
+  wheel is exercised outside the checkout; Docker carries a separate source/build
+  record, and the controller requires a network-disabled non-root image check.
+- Reviewed, scoped, expiring operational memory with immutable retrieval snapshots,
+  separate proposal/reviewer/revoke/delete commands and readonly runtime retrieval.
+  Historical advice cannot populate current facts. Local reviewer names are a
+  demonstration workflow, without enterprise authentication or multiwriter storage.
+- Optional tool-free SDK judge, strict component grades, hard-gate veto, usage and
+  actual rubric/candidate/memory provenance through the existing evaluation system.
+  Schema1 remains readable history; current schema2 requires complete configuration
+  and clean exact-source identity. Mocked grading never becomes paid quality proof.
+- Finite offline strategy search, frozen controls/partitions, aggregate budgets,
+  regression rejection and a one-use holdout ledger. The CLI is explicitly simulated;
+  an injected real evaluator is supported but no performance gain was measured.
+  Human review records cannot change a running release, memory or deployment.
+- Opt-in investigation Job reusing the production operations loop and scoped gateway,
+  without Kubernetes API credentials or remediation tools. Reciprocal gateway ingress
+  and DNS/gateway-only egress are explicit. Hosted model egress remains disabled.
+  Full-profile acceptance invokes worker, reachable network controls, denied paths
+  and owned cancellation; static render alone does not establish these behaviours.
+- Quality and investigation views expose release/memory/evaluation/experiment
+  provenance. Lens remains optional operator desktop tooling. Architecture, process,
+  promotion diagrams, worked examples, project skills and recreation instructions
+  describe the actual contracts and remaining enterprise work.
+
+### Executed verification
+
+| Check | Actual result |
+| --- | --- |
+| `make doctor PROFILE=full` on this Mac | **Blocked**, exit2: unsupported Podman shim/no supported Docker Engine daemon. No local cluster created/adopted. |
+| Integrated complete Python suite | **381 passed** at `57b8521`, zero failures/errors/skips,58.12s;3 upstream deprecation warnings. The earlier370-test integration pass preceded final privacy, control-probe and concurrent artifact checks. [Sanitised JUnit](docs/evidence/agent-lifecycle/full-suite.xml). |
+| First integration failure | **308 passed/56 failed**,53.60s. Two fixture assumptions and concurrent implementation-pin invalidation were corrected; failures were not called skips. [Retained failure metadata](docs/evidence/agent-lifecycle/integration-failures.json). |
+| Python static/startup | Ruff check passed;142 files formatted; mypy35 source modules passed; startup validated520 synthetic rows. |
+| Installed package |12 release tests include actual wheel build, independent locked environment install and three-role resource loading outside source/Git. No editable link substitutes for this check. |
+| Actual SDK/MCP boundaries | Controlled real AsyncOpenAI requests and real MCP subprocesses passed; no hosted model request or billing. |
+| Helm/platform | Strict schema checks passed64 base,28 full,4 Azure and14 worker resources;0 invalid/errors/skips. Invalid dependency/policy/deadline controls failed as required. |
+| Worker/image acceptance contract tests |32 focused controller/worker tests passed3.86s. Actual local image/Job/CNI execution remains blocked. |
+| Rendered browser | LocalChrome smoke at port8502 passed charts/controls/CSV, real scripted MCP, release display, all navigation and narrow layout;0 page errors. Actual captures under `.local/lifecycle-ui`. Public original logo/navy theme retained. |
+| Simulated optimiser | One explicitly dirty-source simulation at6ceaaea completed10 trial evaluations;32 estimated calls and0 actual model/tool calls. Repeating it failed holdout-reuse protection. No release approval or measured improvement is claimed. |
+| Paid/judge preflight | No opt-in, missing credentials and missing human approval each failed closed in actual unpaid CLI checks. No paid grading or human calibration agreement was measured. |
+| Source/dependency security | Gitleaks8.30.1 scanned103 commits with0 leaks; pip-audit2.10.1 reported0 known advisories in applicable locked dependencies. No automatic fixes. |
+
+Two preliminary exact-source gates correctly failed after concurrent branch
+reconciliation and the worker-control correction changed source during execution.
+All29 cases executed, but commit/dirty-source checks refused acceptance; neither
+was reclassified as success. The control now runs credential-free in monitoring,
+which the existing desk ingress allows, while worker probes remain in bluecrest.
+No traffic policy was broadened. A subsequent local browser repeat failed at the
+provenance tab after CSV download, with0 JavaScript page errors. Download now
+uses prepared bytes without a server rerun, avoiding the tab-selection race;
+19 focused app/Quality tests passed after this change. The complete local browser recheck passed after the download change, including
+provenance, scripted MCP, release display and narrow layout;0 page errors. Actual
+[desktop](docs/evidence/agent-lifecycle/markets-desktop.png),
+[narrow](docs/evidence/agent-lifecycle/markets-narrow.png) and
+[Quality](docs/evidence/agent-lifecycle/quality-&-evals.png) captures are retained.
+All29 offline cases and the exact-source shared gate also passed at `d9c8746`;
+they overlap the collected pytest suite and are not an additional29 unique tests. Concurrent artifact-export hardening, gateway
+seccomp and the optional AKS Automatic design were preserved by a normal merge.
+
+At `57b8521`, all29 offline cases passed (11 deterministic,7 integration,
+11 scripted), and the shared clean-source exact-commit gate passed.
+[Checks50092418538](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50092418538)
+passed all11 required jobs, including actual non-root image/package/source binding,
+app-kind rollout, Service routing, browser/MCP and owned teardown.
+[Image evidence](docs/evidence/agent-lifecycle/app-57b8521-image-release.json) records
+local image ID `sha256:00cb5f56fbeb70d5195e4bf573e23e4d57cde56acc0769298732fe5d914c36f1`;
+a registry digest remains unknown. This Mac's unsupported runtime is a separate
+local blocker, not a substitute for or denial of actual supported-runner success.
+
+Full-profile run50092412127 at57b8521 **failed**, not skipped/pass. Image,
+rollout, Service and deployed browser/MCP passed, then monitoring reached two
+healthy targets and gateway counter0→4 but failed the immediate rule check.
+[Failure verification](docs/evidence/agent-lifecycle/full-57b8521-failed-verification.json)
+and [monitoring stages](docs/evidence/agent-lifecycle/full-57b8521-failed-monitoring.json)
+preserve the actual boundary. Worker/incident steps did not run; owned teardown
+passed. A second run50093412690 atd9c8746 failed the earlier immediate target check
+after gateway counter0→5; its rollout/Service/browser and owned teardown passed.
+The coarse metadata does not establish the missing/unhealthy target or rule cause.
+Bounded strict target/rule readiness and safe reason/count evidence are being
+validated; neither dependency is accepted until its actual predicate passes. Superseded full run50091999111 was
+cancelled, not passed. Full workflow50094378095 atd806a30 subsequently **passed** actual monitoring,
+desk isolation, worker report/network/cancellation, incident collection, rollback,
+scenario cleanup and cluster teardown. The latest1bea410 required
+[Checks50095181293](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095181293)
+passed all11 jobs: **405 collected tests**, zero failures/skips,42.32s, plus the
+three category reports (29 overlapping cases) and shared exact-commit gate.
+CI Ruff check/format and mypy35 modules passed; deployed browser had0 page errors.
+The installed image check runs asUID10001 with a read-only filesystem and no
+network, and the worker used no Kubernetes API token. The latest full run50095179621 at1bea410 also **passed**. Its actual counters
+were gateway2→5 and appCSV7→8, gauge520; two targets, five recently evaluated rules
+and13 RBAC expectations passed. Worker evidence shows three scripted decisions,
+two real gateway-backed MCP tool calls, completed termination and empty advisory
+memory snapshot. Six network checks passed, and cancellation removed its Pod.
+Broken revision generation2 retained old Service availability; recovery generation3
+and both scripted incident reports completed. Scenario/cluster teardown passed.
+[Current full evidence](docs/evidence/agent-lifecycle/full-1bea410-github.json),
+[worker](docs/evidence/agent-lifecycle/worker-1bea410.json),
+[network](docs/evidence/agent-lifecycle/worker-1bea410-network.json),
+[cancellation](docs/evidence/agent-lifecycle/worker-1bea410-cancellation.json) and
+[recorded connected UI](docs/evidence/agent-lifecycle/kubernetes-connected-1bea410.png)
+are selected actual artefacts, without kubeconfig, token or raw logs;
+the earlier final-integration CI runs remain historical. Required failures,
+missing reports and unexpected skips remain failures. No paid model calls, cloud
+provisioning, Lens GUI inspection or approved model-gateway egress were executed.
+
+
+### Reviewed secret-scan finding in the evidence commit
+
+Documentation commit33aca57 failed the secret-scan job on one `generic-api-key`
+finding: the simulated experiment's deterministic holdout identity. Coordinator
+and independent reviewer reproduced it exactly as SHA256 of canonical public
+case-set, empty-memory and holdout-case identifiers. It grants no service access
+and contains no credential. [.gitleaksignore](.gitleaksignore) exempts only that
+immutable commit/file/rule/line fingerprint; other history and future findings
+remain scanned. Changing a current field would not remove the historical finding.
+The original source-security job failure remains recorded; its superseded
+overall workflow was cancelled when the correction was pushed. Actual full-history redacted Gitleaks then
+scanned116 commits with0 unignored findings, and the locked dependency audit
+reported0 known advisories. [Review evidence](docs/evidence/agent-lifecycle/secret-scan-review.json)
+records the scope; no blanket file/rule exception or history rewrite was used.
+
+### Evaluated release identities and commands
+
+All three initial releases are version1.0.0. Their complete canonical digests are:
+
+| Role | Release digest |
+| --- | --- |
+| market | `11bca94f9f5de54085ad7ef1a6705e6a5da9c5f53089c9abe246a8d0e2c57b6c` |
+| operations | `2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1` |
+| judge | `26fa385e46b8a1590e04157c1122daef565dd8a8c2328a6a63d1e33a89334840` |
+
+Commands actually executed in the locked environment included:
+
+```sh
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run pytest
+uv run python -m market_explorer.startup
+uv run python -m market_explorer.evaluation --category deterministic --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category integration --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category scripted_agent --output .local/evals/reports
+uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit 1bea41099c414e99fd39f70edf4cecefe2e4110e
+```
+
+The explicit SHA above identifies these recorded results. Regenerating evidence
+for a later clean checkout must use that checkout’s actual HEAD. The category/gate
+commands also ran locally through `.venv/bin/python`
+using the locked environment; direct invocation avoided concurrent editable rebuilds
+on this Mac. Installed-wheel checks use an independent environment. The supported
+full runner executed doctor/up, the explicit worker command, all five incident
+steps and down. No paid model call or cloud provisioning is implied by those runs.
+
+### Reviewer demonstration and production limits
+
+Open **http://localhost:8502** for this worktree's scripted UI, or follow README's
+clean checkout startup. Inspect a CSV chart → Quality releases/report status → the
+explicitly simulated comparison. With a supported Docker daemon use
+`make doctor PROFILE=full`, `make demo-up PROFILE=full`, `make demo-verify`, then
+`uv run python scripts/run-investigation-job.py --workload market-explorer` and
+`make demo-access`. Inspect observed deployment/metric evidence and the Job's
+release/empty-or-approved advisory memory separately. `make demo-down` removes
+only proven-owned resources. A missing dependency stays unavailable.
+
+See [release guide](docs/AGENT_RELEASES.md), [worker](docs/INVESTIGATION_JOB.md),
+[memory](docs/AGENT_MEMORY.md), [Lens](docs/LENS.md) and
+[production roadmap](docs/PRODUCTION_ROADMAP.md). Production work includes
+enterprise data classification/identity and authenticated review, transactional
+memory/retention/deletion, signed releases, a verified enforcing model gateway,
+real human-labelled judge calibration, representative protected evaluation data,
+AKS-specific identity/client integration and rollout/rollback assurance. Interview
+context does not establish a company infrastructure inventory.
+
+
+## AKS Automatic review and targeted hardening — 2026-12-17
+
+This increment reconciles the earlier documentation branch with inspected `main`
+at `4df764a1da5fc18f40e737d491f925b94604c153`, preserving the implementation and
+execution evidence below. The current baseline [Checks run 50078643867](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50078643867)
+completed all 11 jobs successfully. Its Python job reports **252 passed**, and its
+required kind job exercised the deployed application. The earlier successful full
+profile remains attributed to `bf4616c` and run50076159932; neither baseline is
+evidence for subsequent untested changes.
+
+### Actual changes
+
+- The browser failure upload previously included the whole `.local/evidence`
+  directory, including raw Streamlit output. It now runs a small standard-library
+  exporter and uploads only a fresh allowlisted directory after that exporter
+  succeeds. No raw logs, unknown files or unrestricted error text are selected.
+  Original job failures remain failures. There is no evidence that an actual
+  secret was exposed by the previous synthetic CI runs.
+- Four new subprocess regression tests execute the real exporter. They cover
+  planted secrets in excluded logs/metadata, strict safe-value selection, symlink
+  inputs/output parents, stale output directories and oversized metadata. Fixed
+  screenshots are copied unchanged: this is a synthetic-demo artifact boundary,
+  **not screenshot redaction for confidential production interfaces**.
+- The gateway Pod now explicitly selects `seccompProfile: RuntimeDefault`, matching
+  the application's existing setting. Existing identities and permissions are
+  unchanged. Helm/rendered and runtime acceptance remain separate evidence.
+- [AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) specifies an
+  optional Automatic profile through the existing azd/Bicep/Helm ownership chain,
+  required identity/network/admission adaptations, quality gates and at most three
+  small feature additions. The lifecycle Codex brief, Azure guide, interview notes
+  and README now reflect the passing baseline rather than the earlier cluster
+  blocker. **The Automatic profile itself is not implemented or provisioned.**
+
+### Verification and remaining work
+
+Focused local execution: **5 passed** in `tests/test_artifact_hygiene.py`, comprising
+the four new browser-export regressions and the existing integration-export test.
+The unchanged integration exporter was fetched at the inspected main SHA for this
+focused run; no wider local checkout is implied. Ruff 0.17.7 checks
+and formatting passed for the changed Python files. Workflow YAML parsed, and the
+gateway's literal security context parsed with the expected seccomp profile.
+Documentation checks parsed 16 Markdown files, resolved 156 local links against
+the inspected tree plus additions, and syntax-checked 26 shell example blocks.
+Examples were not executed; no new diagram-rendering result is claimed. Current
+main content was preserved apart from three reviewed stale-wording corrections.
+These targeted checks do not claim a full local checkout, Helm execution, a new
+full-profile cluster run or cloud deployment. Subsequent branch Actions are the
+source of evidence for the integrated change, with their own commit/run identities.
+
+The first branch Checks run at `a1c0777` (50087320427; PR run50087336263) exposed
+one extra trailing blank line in `.github/workflows/checks.yml`. The strict YAML
+job correctly failed; the workflow was normalised to one final newline and pinned
+yamllint 1.38.0 passed locally with the repository's actual configuration. Those
+initial failures remain historical; a subsequent commit must pass its own checks.
+
+The verified baseline already covers unit/contract/regression tests, actual SDK
+controlled transport, real MCP subprocesses, UI smoke, required app-kind acceptance
+and a separately successful full-kind scenario. Remaining supply-chain work is
+explicit: exact-image OS/package scanning and SBOM, base-image digests with updates,
+and verified archives for all downloaded platform tools. Remote branch-protection
+enforcement could not be established through the available read permissions.
+Azure authentication, provisioning and live cloud smoke remain unexecuted; no paid
+cloud resource or live-model call was performed in this increment.
+
 ## Final integration pass — 2026-12-17
 
 The executable implementation was verified at `bf4616c`. Work began on clean
@@ -794,3 +1126,56 @@ Then verify optional NetworkPolicy with a policy-capable network provider and ac
 
 Final pytest rerun: **30 passed in 9.22 seconds**. Final Ruff lint and formatting: all checks passed, 36 files formatted. Effective remote visibility confirmed PRIVATE. Earlier mypy found inference/content-union issues; these were corrected rather than ignored. A concurrent-cache mypy internal error prompted a fresh nonincremental run. Source typing deliberately skips following third-party implementation imports (see AI_WORKFLOW for limitation).
 Final fresh type check: `uv run mypy --no-incremental src` succeeded, no issues in 9 source files. After the schema-registry typing correction, the real MCP subprocess regression reran: 1 passed in 2.68 seconds. Local Streamlit server remains available on port 8501 for inspection. Five coherent implementation commits plus this verification record were made locally; no push occurred.
+
+## Agent lifecycle documentation and production roadmap — 2026-12-17
+
+### Delivered scope
+
+This is a **documentation-only change** based on inspected source
+`0da7a47e9c243eafe197785aff86e615e719f608`. Application code, Docker, Helm,
+GitHub workflow configuration and runtime dependencies were not changed.
+The new implementation request is `docs/AGENT_LIFECYCLE_REQUEST.md`; the operator
+guide is `docs/LENS.md`; the enterprise TODOs are `docs/PRODUCTION_ROADMAP.md`.
+Related README, architecture, inventory, evaluation, SDK, reviewer, Azure,
+interview and evidence documents now link and explain the proposed extension.
+
+The proposed work covers complete agent release identity, reviewed/scoped memory,
+optional LLM judging, bounded offline hill climbing, a finite in-cluster SRE
+investigation Job, Lens review and possible Foundry/SRE Agent integration.
+None is promoted to implemented or executed status by this documentation update.
+
+Source review identified concrete prerequisites: obtain a successful existing
+Kubernetes acceptance on a supported container runtime; implement disclosure
+controls before sending sensitive tool data to models; plan an explicitly
+constrained model-egress path; and migrate report schema/CLI/gates/UI together.
+Current bounded logs are not redacted logs. Existing version strings and the
+reserved judge category do not establish full release management or a judge runner.
+
+### Documentation verification actually performed
+
+- Parsed all **15 staged Markdown documents**, checked fence closure and confirmed
+  that existing document content was preserved. No structural errors were found.
+- Resolved **126 local Markdown link targets** against staged documents and the
+  pinned repository tree; zero missing targets. This was not a full external-link
+  availability test.
+- Ran `bash -n` on **25 shell example blocks**; all passed syntax checking. Their
+  application, cluster and cloud commands were not executed in this session.
+- Reviewed **four new Mermaid diagrams** for flow and trust boundaries, including
+  explicit hard-failure rejection, optional judging and human approval/decline.
+  Graphical rendering was not performed. An attempted parse with a bundled Mermaid
+  module could not run in the available Node DOM environment; it is not recorded
+  as a successful render or parse.
+- An independent source/documentation review found no outstanding substantive
+  defects after the diagram corrections. It separately checked local links,
+  Lens commands/service naming and the cited official product distinctions.
+
+No application regression suite, live Kubernetes acceptance, Lens GUI, hosted-model
+evaluation or Azure deployment was run locally during this documentation review.
+Publishing the branch and PR triggers configured GitHub Actions; their actual
+status/results belong to that commit's checks and are not established by the
+documentation checks above. Historical counts and environment blockers below
+retain their original scope and source identity; they are not verification of
+these proposed features.
+
+Primary documentation was checked on 17 December 2026. Product status remains a
+dated reference, not proof of tenant entitlement or a working integration.

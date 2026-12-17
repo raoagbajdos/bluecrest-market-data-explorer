@@ -1,0 +1,135 @@
+{
+  "tools": [
+    {
+      "inputSchema": {
+        "$defs": {
+          "Calculation": {
+            "additionalProperties": false,
+            "properties": {
+              "end": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "title": "End",
+                "type": "string"
+              },
+              "metrics": {
+                "items": {
+                  "enum": [
+                    "price_change",
+                    "max_drawdown",
+                    "volatility"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "minItems": 1,
+                "title": "Metrics",
+                "type": "array"
+              },
+              "start": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "title": "Start",
+                "type": "string"
+              },
+              "symbol": {
+                "maxLength": 24,
+                "minLength": 1,
+                "pattern": "^[A-Z0-9_-]+$",
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "start",
+              "end",
+              "metrics"
+            ],
+            "title": "Calculation",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "request": {
+            "$ref": "#/$defs/Calculation"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "title": "calculate_metricsArguments",
+        "type": "object"
+      },
+      "name": "calculate_metrics"
+    },
+    {
+      "inputSchema": {
+        "$defs": {
+          "Comparison": {
+            "additionalProperties": false,
+            "properties": {
+              "end": {
+                "title": "End",
+                "type": "string"
+              },
+              "metrics": {
+                "items": {
+                  "enum": [
+                    "price_change",
+                    "max_drawdown",
+                    "volatility"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "minItems": 1,
+                "title": "Metrics",
+                "type": "array"
+              },
+              "start": {
+                "title": "Start",
+                "type": "string"
+              },
+              "symbols": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "minItems": 1,
+                "title": "Symbols",
+                "type": "array"
+              }
+            },
+            "required": [
+              "symbols",
+              "start",
+              "end",
+              "metrics"
+            ],
+            "title": "Comparison",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "request": {
+            "$ref": "#/$defs/Comparison"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "title": "compare_symbolsArguments",
+        "type": "object"
+      },
+      "name": "compare_symbols"
+    },
+    {
+      "inputSchema": {
+        "properties": {},
+        "title": "describe_datasetArguments",
+        "type": "object"
+      },
+      "name": "describe_dataset"
+    }
+  ],
+  "version": "bounded-tools-v2"
+}

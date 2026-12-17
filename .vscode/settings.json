@@ -3,12 +3,14 @@
   "python.analysis.typeCheckingMode": "off",
   "editor.formatOnSave": false,
   "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.defaultFormatter": "ms-python.black-formatter",
     "editor.codeActionsOnSave": {
       "source.fixAll": "never",
       "source.organizeImports": "never"
     }
   },
+  "black-formatter.path": ["${workspaceFolder}/.venv/bin/black"],
+  "black-formatter.showNotification": "onError",
   "ruff.configuration": "${workspaceFolder}/pyproject.toml",
   "files.associations": {
     "**/infra/helm/**/templates/*.yaml": "helm"

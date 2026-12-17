@@ -1,0 +1,78 @@
+{
+  "first_full_run": {
+    "passed": 308,
+    "failed": 56,
+    "skipped": 0,
+    "seconds": 53.6,
+    "outcome": "failed",
+    "causes": [
+      "Endpoint fixture used an unapproved prompt before testing endpoint rejection",
+      "Shared-parent fixture requested concurrency above released ceiling; changed to serial shared-parent runs, preserving original hard limits",
+      "Concurrent memory implementation change invalidated release pins; required explicit reviewed regeneration"
+    ]
+  },
+  "rerun": {
+    "passed": 370,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 56.12,
+    "scope": "Integrated source during feature completion; subsequent focused changes and exact clean-commit evaluations recorded separately"
+  },
+  "raw_payloads_exported": false,
+  "exact_source_attempts": [
+    {
+      "started_at_commit": "a8326f1",
+      "outcome": "failed",
+      "reason": "Report commit mismatch after safe reconciliation of concurrently advanced remote branch",
+      "cases_passed": 29,
+      "gate_bypassed": false
+    },
+    {
+      "started_at_commit": "88d9c51",
+      "outcome": "failed",
+      "reason": "Required report has dirty or unavailable source provenance during worker control-probe correction",
+      "cases_passed": 29,
+      "gate_bypassed": false
+    }
+  ],
+  "browser_repeat_failure": {
+    "source_commit": "57b85216afc4695ff7db0eec264748f2ea19e400",
+    "outcome": "failed",
+    "stage": "data provenance",
+    "page_error_count": 0,
+    "safe_metadata": {
+      "stage": "data provenance",
+      "error_type": "AssertionError",
+      "health_status": 200,
+      "page_error_count": 0
+    },
+    "correction": "CSV download uses prepared bytes with on_click=ignore to avoid a server rerun racing subsequent tab selection; actual browser recheck recorded separately"
+  },
+  "full_profiles": [
+    {
+      "commit": "57b8521",
+      "run_id": 50092412127,
+      "outcome": "failed",
+      "failed_stage": "rules",
+      "preceding_observations": {
+        "gateway_counter_before": 0,
+        "gateway_counter_after": 4,
+        "healthy_targets": 2
+      },
+      "worker_executed": false,
+      "owned_teardown": "passed"
+    },
+    {
+      "commit": "d9c8746",
+      "run_id": 50093412690,
+      "outcome": "failed",
+      "failed_stage": "targets",
+      "preceding_observations": {
+        "gateway_counter_before": 0,
+        "gateway_counter_after": 5
+      },
+      "worker_executed": false,
+      "owned_teardown": "passed"
+    }
+  ]
+}

@@ -88,7 +88,7 @@ def test_scripted_investigation_with_real_mcp(monkeypatch):
 
 def test_provider_failure_preserves_dashboard(monkeypatch):
     async def fail(*args):
-        raise RuntimeError("Provider unavailable")
+        raise RuntimeError("Provider unavailable; sk-seeded-private-customer-order")
 
     monkeypatch.setattr("market_explorer.agent.investigate", fail)
     app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
@@ -96,6 +96,7 @@ def test_provider_failure_preserves_dashboard(monkeypatch):
     assert not app.exception
     assert len(app.metric) == 6
     assert any("Investigation failed: Provider unavailable" in item.value for item in app.error)
+    assert not any("sk-seeded-private" in item.value for item in app.error)
 
 
 def test_operational_navigation_is_available_without_monitoring(monkeypatch):

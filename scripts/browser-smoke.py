@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
+from market_explorer.agent_release import CURRENT_RELEASE_VERSION
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -151,6 +153,9 @@ def main():
             page.get_by_role("button", name="Investigate", exact=True).click()
             expect(page.get_by_text("Status: completed", exact=False)).to_be_visible(timeout=40000)
             expect(page.get_by_role("heading", name="Validated evidence")).to_be_visible()
+            expect(
+                page.get_by_text(f"Release: market-{CURRENT_RELEASE_VERSION}", exact=False)
+            ).to_be_visible()
             page.get_by_text("Execution trace (no hidden model reasoning)", exact=True).click()
             expect(page.get_by_text('"compare_symbols"', exact=True)).to_be_visible()
 
@@ -184,6 +189,16 @@ def main():
                 if screen == "Quality & Evals":
                     expect(
                         page.get_by_role("tab", name="Live runtime model evaluations", exact=True)
+                    ).to_be_visible()
+                    page.get_by_text("Current agent releases", exact=True).click()
+                    expect(
+                        page.get_by_text(f'"operations-{CURRENT_RELEASE_VERSION}"', exact=True)
+                    ).to_be_visible()
+                    expect(
+                        page.get_by_text(f'"judge-{CURRENT_RELEASE_VERSION}"', exact=True)
+                    ).to_be_visible()
+                    expect(
+                        page.get_by_text("Offline strategy comparisons", exact=True)
                     ).to_be_visible()
                 if args.screenshots:
                     page.screenshot(

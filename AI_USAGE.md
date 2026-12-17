@@ -255,3 +255,184 @@ require and record completed status/termination; prior timeout/failure runs rema
 historical evidence. Required run50076161529 also passed all11 jobs. The saved
 reports preserve those source identities; later documentation commits do not
 rewrite the evaluated SHA.
+
+
+
+## Lifecycle design and documentation session — 2026-12-17
+
+The user asked ChatGPT to inspect the connected repository and prepare a Codex
+prompt covering LLM-as-judge, agent versioning, memory, offline hill climbing,
+an in-cluster SRE-style agent, Lens, and a production roadmap for the reported
+hybrid/on-premises environment. The user also requested direct documentation updates.
+
+The session used the GitHub connector to inspect root/nested instructions, README,
+reports, source contracts, workflows and deployment configuration. The documentation
+branch starts from `0da7a47e9c243eafe197785aff86e615e719f608`; main was advancing
+during inspection. Three native development tasks performed lifecycle design,
+official Lens/Microsoft research, and an independent source/evaluation audit.
+Two tasks then drafted disjoint new documents; the coordinator integrated existing
+documentation and requested independent review. No different runtime agent framework
+or external company-system access was introduced.
+
+Key prompt summaries (not reconstructed verbatim logs):
+
+- Inspect the actual repository; distinguish implemented behaviour from proposed
+  judge, memory and optimisation features; retain application-owned loops.
+- Identify exact release/evaluation schema seams and tests, using one catalogue and
+  common gate; do not let a judge overrule deterministic correctness or permissions.
+- Research current official Lens, Foundry and SRE Agent capabilities, licensing and
+  private-network boundaries; write an optional operator guide and staged roadmap.
+- Prioritise the blocked existing Kubernetes acceptance, then implement bounded
+  extensions with explicit data-disclosure controls, human promotion and honest
+  evidence. Keep paid operations opt-in.
+
+The full user-ready implementation prompt is
+[AGENT_LIFECYCLE_REQUEST.md](docs/AGENT_LIFECYCLE_REQUEST.md).
+Corrections from review include: bounded logs are not redacted logs; current
+NetworkPolicy does not permit live hosted-model egress; a reserved judge category
+is not a working judge; Lens operator credentials are not the agent's identity;
+memory retrieval does not change model weights.
+
+This session authored documentation only. No model API request, cluster deployment,
+Azure resource, Lens installation or runtime feature implementation was performed.
+Automated Actions triggered by publishing the branch/PR are separate execution
+evidence; their status must be read from the corresponding commit checks.
+Earlier runtime test counts remain historical; this session's documentation checks
+are recorded separately in REPORT.md. No exact coding-assistant model identifier
+or subscription entitlement is inferred.
+
+
+## Governed lifecycle implementation
+
+The user requested implementation of the complete reviewed lifecycle specification,
+preserving concurrent work and the newer executable baseline. Coordinator inspected
+cleanmain, fetched the documentation branch, read all three documents and repository
+instructions/skills, and created an isolated worktree. A merge-resolution mistake
+was corrected openly in a follow-up commit; history was not rewritten. Ownership
+was agreed for data policy/memory, judge/optimisation, worker/Helm, and coordinator
+release/runtime/evaluation/UI/packaging integration. Independent reviews found and
+assigned fixes for hex identifier/numeric-label disclosure, repeated projection IDs,
+false network denials, insufficient worker report binding, actual SDK endpoints,
+resolved-model metadata, holdout reuse and invalid-grade usage loss. Tests and
+results are recorded separately; planned or controlled capabilities are not live
+model or infrastructure evidence. No external company system or paid model was used.
+
+The integrated coordinator added packaged role release loading, runtime/build and
+schema-v2 evaluation binding, actual MCP discovery verification, shared SDK usage
+utilities and Quality/UI provenance. Specialist follow-up review found rejected
+Pydantic lesson values and judge preflight errors could escape through exception
+messages; fixed boundary errors and planted-value regressions were required. The
+first complete run failed56 cases (two stale fixtures and implementation-pin
+mismatches during concurrent edits); after explicit review/pin regeneration the
+integrated suite passed370 tests, zero skips. The real browser passed desktop/narrow
+navigation, charts, scripted MCP and release display. A finite simulated experiment
+ran once; its second invocation refused holdout reuse. Neither run is live-agent
+quality evidence. The original worktree/UI was preserved, and the lifecycle UI uses
+port8502. Subsequent exact-source, container and CI results belong in REPORT.md.
+
+## AKS Automatic and quality review — 2026-12-17
+
+The user asked whether AKS Automatic fits the Azure CLI setup, whether tests and
+cloud/code/infrastructure/Kubernetes practices are implemented, and how to add
+useful features without excess complexity. ChatGPT inspected the actual connected
+repository at `4df764a1da5fc18f40e737d491f925b94604c153`, the successful current
+required Actions run, and the earlier full-profile run. Current official Microsoft
+documentation informed the optional Automatic design; it was not treated as proof
+that the project's Azure profile had been executed.
+
+Three development tasks divided official Azure research, current CI/source audit,
+and feature/deployment review. The CI reviewer implemented the allowlisted browser
+failure exporter and four executable regression tests. The deployment reviewer
+aligned gateway seccomp with the app and independently reviewed/reran the exporter
+tests. The Azure researcher drafted the bounded Automatic/quality addendum. The
+coordinator reconciled the documentation branch with newer main, reviewed the
+actual changes and updated the implementation prompt, report and claim map.
+
+Key prompt summaries, not reconstructed verbatim transcripts:
+
+- Inspect actual workflow results and implementation before claiming missing or
+  passing tests. Preserve each run's source identity and existing user changes.
+- Verify Automatic's CLI, identity, networking, policy and cost requirements from
+  official sources; retain kind as the no-Azure default and one Bicep/Helm owner.
+- Fix concrete raw-artifact exposure with a small executable exporter and tests
+  that plant private values; never describe screenshot copying as redaction.
+- Keep additions limited to consolidated reviewer evidence, exact-image security
+  and one market-analysis chart; avoid another runtime or evaluation framework.
+
+Actual local checks and their limits are in REPORT.md. The new Automatic profile,
+image scanner/SBOM and extra UI features remain specified future work. No Azure
+resource or paid model was used. Publishing the reconciled draft branch triggers
+its configured CI, whose results must be read separately from local checks. No
+different model identity, external company access or production readiness is
+inferred from this session.
+
+Supported-runner execution exposed full-profile assertions at initial target and
+rule verification despite successful image/rollout/Service/browser checks. The
+platform specialist added bounded discovery/evaluation waits with strict health,
+exact required rules, real evaluation timestamps, fixed diagnostic counts and hard
+post-response deadlines; missing/unhealthy/late responses remain failures. The
+coordinator retained both failed runs and their owned teardown, corrected a CSV
+rerun/tab race using Streamlit's installed `on_click="ignore"` interface, and fixed
+public evaluation-gate diagnostics with a planted-value CLI regression. Actual
+full workflow50094378095 then passed worker report/network/cancellation, monitoring,
+desk isolation, controlled incident/rollback and cleanup atd806a30. Latest required
+workflow50095181293 passed all11 jobs and405 collected tests at1bea410. These are
+scripted decisions against real ephemeral local-kind observations, not live model
+quality, paid calibration, Lens GUI or cloud-provisioning evidence. The subsequent
+full-profile result is recorded with its actual commit in REPORT.md.
+
+
+Latest full workflow50095179621 at1bea410 also completed successfully: actual
+healthy targets/rules and changing application/gateway counters, worker gateway
+and denied-destination checks, token absence, foreground cancellation with Pod
+absence, failed-new-revision/old-Service observations, rollback and both owned
+cleanup paths. The snapshot retains the actual1bea410 source and release digests;
+final documentation does not rewrite that identity. Required CI ran405 tests and29
+overlapping category cases without paid credentials. Exact commands and selected
+sanitised artifacts are saved in the lifecycle evidence directory. Independent
+reviews remained development work, not runtime sandbox or enterprise certification.
+
+
+The final evidence-only commit triggered a generic-key false positive on the
+public-derived holdout identity. Coordinator and an independent development agent
+recomputed it from public case/memory/partition inputs and matched the sole scanner
+fingerprint. A single immutable commit/file/rule/line exception was added; full
+history/redaction and all other detections remain enabled. The original source-security job remains failed; its superseded workflow was
+cancelled. Actual re-scan covered116 commits with0 unignored findings; locked dependency
+auditing reported0 known advisories. No credential was rotated or invented, and no
+broad allowlist or history rewrite was used.
+
+
+## Main consolidation and formatter review — 2026-12-17
+
+The owner authorised merging all verified remote work to main and deleting merged
+branches, with Black, YAML linting, explanatory comments and an assessment of
+kagent/Komodor. ChatGPT inspected both remote branches and PR1, then materialised
+and verified the latest174ba42 source instead of editing the earlier staging copy.
+The remote inventory does not include uncommitted or unpushed laptop files.
+
+Three scoped workers researched current official platform documentation, configured
+Black/editor/lock integration, and reviewed the release-byte contract while adding
+crucial Python comments. The coordinator owned CI/YAML comments, documentation
+consolidation, whole-source formatting, actual checks and the authorised merge flow.
+A separate reviewer checked AST-preserving formatting, release archives, helper
+negative paths and toolchain compatibility. These are development roles, not
+additional runtime agents or authenticated enterprise reviewers.
+
+Key prompt summaries:
+
+- Preserve newer VS Code commits; inspect actual heads and test the combined source
+  before merging. Delete only a branch whose current tip is included in main.
+- Use Black as the single formatter, keep Ruff linting and minimise lock changes.
+- Treat implementation-byte hashes as a real contract. Keep1.0.0 immutable, review
+  new1.0.1 manifests and reject overwrite or incompatible shared schema changes.
+- Explain why code/YAML boundaries exist: evidence projection, advisory memory,
+  credentials, readiness, finite jobs and denied network paths.
+- Assess kagent and Komodor from current primary sources, distinguish Komodo, and
+  document compatibility, permissions, data flows and costs before adding a platform.
+
+Local verification is recorded in REPORT. Initial missing-Helm and proxy-dependent
+SDK-test failures were corrected without skips or weakened assertions. The full
+workflow now covers relevant PR/main changes; final Actions and merge outcomes
+belong to their exact commit/run records on PR1. No model request, cloud resource,
+external SRE platform installation or assignment submission was performed.

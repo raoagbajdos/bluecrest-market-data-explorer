@@ -60,9 +60,9 @@ class Commands:
                             {
                                 "metadata": {
                                     "labels": {
-                                        "bluecrest.demo/owner": "foreign"
-                                        if self.foreign_node_label
-                                        else owner
+                                        "bluecrest.demo/owner": (
+                                            "foreign" if self.foreign_node_label else owner
+                                        )
                                     }
                                 }
                             }
@@ -172,11 +172,18 @@ def test_build_load_and_install_use_same_image_and_context(tmp_path, monkeypatch
     monkeypatch.setattr(demo, "install_cni", lambda: None)
     monkeypatch.setattr(demo, "verify", lambda _: None)
     monkeypatch.setattr(demo, "access", lambda *args: None)
+    verified_images = []
+    # This lifecycle test isolates command construction; the actual image-check
+    # method has positive and mismatch tests below with controlled Docker output.
+    monkeypatch.setattr(
+        demo, "verify_image_release", lambda image, sha: verified_images.append((image, sha))
+    )
     demo.up("app")
     built = next(c for c in commands.calls if c[:2] == ["docker", "build"])
     image = built[built.index("-t") + 1]
     loaded = next(c for c in commands.calls if c[:3] == ["kind", "load", "docker-image"])
     assert loaded[3] == image
+    assert verified_images == [(image, "b" * 40)]
     helm = next(c for c in commands.calls if c[0] == "helm")
     assert "image.tag=" + image.split(":")[1] in helm
     assert helm[helm.index("--kube-context") + 1] == "kind-bluecrest-demo"
@@ -406,3 +413,43 @@ def test_failed_service_routing_stops_browser_and_preserves_failed_gate(tmp_path
     assert not report["passed"]
     assert report["active_check"] == "service_routing"
     assert report["checks"] == {"rollout": "passed"}
+
+
+def test_image_installed_release_requires_exact_source_and_nonroot(tmp_path, monkeypatch):
+    from market_explorer import agent_release
+
+    demo, _ = environment(tmp_path)
+    expected = {
+        "schema_version": "1",
+        "source_commit": "a" * 40,
+        "image_digest": None,
+        "releases": {"operations": {"digest": "approved"}},
+    }
+    monkeypatch.setattr(agent_release, "build_record", lambda sha: expected)
+    calls = []
+
+    def command(*args, **kwargs):
+        calls.append(args)
+        if args[:2] == ("docker", "run"):
+            assert "none" in args and "--read-only" in args
+            assert "10001:10001" in args and "ALL" in args
+            assert kwargs["timeout"] == 60
+            return json.dumps(expected)
+        return json.dumps([{"Id": "sha256:" + "b" * 64, "Config": {"User": "10001:10001"}}])
+
+    monkeypatch.setattr(demo, "command", command)
+    report = demo.verify_image_release("demo:tag", "a" * 40)
+    assert report["passed"] and report["registry_digest"] is None
+    assert report["image_id"] == "sha256:" + "b" * 64
+    assert len(calls) == 2
+
+
+def test_image_release_mismatch_cannot_leave_a_passing_record(tmp_path, monkeypatch):
+    from market_explorer import agent_release
+
+    demo, _ = environment(tmp_path)
+    monkeypatch.setattr(agent_release, "build_record", lambda sha: {"source_commit": sha})
+    monkeypatch.setattr(demo, "command", lambda *a, **k: '{"source_commit":"wrong"}')
+    with pytest.raises(DemoError, match="differs"):
+        demo.verify_image_release("demo:tag", "a" * 40)
+    assert not json.loads((demo.directory / "image-release.json").read_text())["passed"]
