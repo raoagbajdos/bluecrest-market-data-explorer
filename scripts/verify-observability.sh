@@ -107,13 +107,20 @@ assert {t['labels'].get('service') for t in selected}>={'market-explorer','ops-g
 assert all(t['health']=='up' for t in selected),selected
 progress('targets', True, healthy_target_count=len(selected))
 progress('rules')
-rules=requests.get('http://127.0.0.1:19090/api/v1/rules',timeout=5).json()['data']['groups']
-selected_rules=[r for g in rules if g['name']=='bluecrest-demo' for r in g['rules']]
-expected={'ApplicationScrapeUnavailable','DeploymentRolloutStalled','ContainerRepeatedlyRestarting','DeploymentReadinessSustained','GatewayElevatedErrors'}
-assert {r['name'] for r in selected_rules}==expected,selected_rules
-assert all(r.get('health')=='ok' and not r.get('lastError') for r in selected_rules),selected_rules
-# Discovery/evaluation health is verified separately from whether an alert should fire.
-assert all(r.get('state') in {'inactive','pending','firing'} for r in selected_rules),selected_rules
+# Prometheus Operator reconciliation and the first rule evaluation are asynchronous.
+# Poll the exact required set, retaining only finite diagnostics; no missing gate
+# or unhealthy/unevaluated rule can become a pass through waiting.
+import runpy
+wait_rules=runpy.run_path('scripts/wait-monitoring-rules.py')['wait_rules']
+def fetch_rules(timeout):
+    response=requests.get('http://127.0.0.1:19090/api/v1/rules',timeout=timeout)
+    response.raise_for_status()
+    return response.json()
+def observe_rules(state):
+    p=Path('.local/evidence/monitoring-checks.json'); d=json.loads(p.read_text())
+    d['rule_discovery']=state
+    p.write_text(json.dumps(d,indent=2,allow_nan=False)+'\n')
+selected_rules=wait_rules(fetch_rules,observe_rules)
 progress('rules', True, healthy_rule_count=len(selected_rules))
 Path('.local/evidence/alert-states.json').write_text(__import__('json').dumps([{k:r.get(k) for k in ('name','health','lastError','state','lastEvaluation')} for r in selected_rules],indent=2))
 Path('.local/evidence/scrape-verification.txt').write_text(f'Gateway counter observed: {base} -> {current}\nTargets healthy: {len(selected)}\nAlert rules discovered\n')
