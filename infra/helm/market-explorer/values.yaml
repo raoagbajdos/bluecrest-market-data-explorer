@@ -18,3 +18,10 @@ monitoring:
 
 desks:
   enabled: false
+
+investigation:
+  enabled: false
+  workload: incident-demo
+  release: operations-1.0.0
+  activeDeadlineSeconds: 90
+  ttlSecondsAfterFinished: 600

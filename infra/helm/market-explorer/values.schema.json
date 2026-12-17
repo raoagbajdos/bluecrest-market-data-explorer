@@ -145,6 +145,43 @@
           "type": "boolean"
         }
       }
+    },
+    "investigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "workload",
+        "release",
+        "activeDeadlineSeconds",
+        "ttlSecondsAfterFinished"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "workload": {
+          "enum": [
+            "market-explorer",
+            "incident-demo"
+          ]
+        },
+        "release": {
+          "enum": [
+            "operations-1.0.0"
+          ]
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 180
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        }
+      }
     }
   }
 }

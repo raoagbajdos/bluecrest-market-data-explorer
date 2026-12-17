@@ -149,3 +149,13 @@ client approvals before enabling it. It does not replace the application's
 restricted gateway, become a runtime dependency, or establish enterprise
 authorization. See [the lifecycle request](AGENT_LIFECYCLE_REQUEST.md) and
 [production roadmap](PRODUCTION_ROADMAP.md) for those separate proposals.
+
+## Lifecycle worker review
+
+The explicitly invoked `ops-investigator` Job is described in
+[INVESTIGATION_JOB.md](INVESTIGATION_JOB.md). Use the same existing cluster and
+Prometheus instance. Inspect its finite status, non-root security context,
+`automountServiceAccountToken: false`, Secret reference (never its value), and
+worker/gateway NetworkPolicy selectors. A rendered Job is not an executed Job;
+Lens access still uses the operator credential described above. No Lens GUI
+acceptance was performed during the worker implementation.

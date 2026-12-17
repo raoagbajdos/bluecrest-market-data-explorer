@@ -1,0 +1,41 @@
+{{- if .Values.investigation.enabled }}
+{{- if not .Values.gateway.enabled }}{{ fail "Investigation requires the scoped gateway" }}{{- end }}
+{{- if not .Values.networkPolicy.enabled }}{{ fail "Investigation requires enforcing-network profile" }}{{- end }}
+# Explicit opt-in only. The operator runner creates this finite Job separately;
+# labels never match the dashboard Service's app=market-explorer selector.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ops-investigator}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: ops-investigator, labels: {app: ops-investigator, demo-purpose: investigation}}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.investigation.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ .Values.investigation.ttlSecondsAfterFinished }}
+  template:
+    metadata: {labels: {app: ops-investigator}}
+    spec:
+      serviceAccountName: ops-investigator
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: investigator
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, market_explorer.investigation_job]
+          args: [--workload, {{ .Values.investigation.workload | quote }}, --release, {{ .Values.investigation.release | quote }}, --stdout]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: OPS_AGENT_MODE, value: scripted}
+            - {name: OPS_GATEWAY_URL, value: "http://ops-gateway:8080"}
+            - name: OPS_GATEWAY_TOKEN
+              valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
+          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {sizeLimit: 32Mi}}]
+{{- end }}
