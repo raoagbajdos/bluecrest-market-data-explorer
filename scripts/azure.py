@@ -12,11 +12,13 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+ACCEPTANCE_SCRIPT = '\nimport json, math, os, time\nfrom pathlib import Path\nfrom urllib.parse import urlencode\nfrom urllib.request import Request, urlopen\n\ndef get(url, *, body=None, headers=None):\n    request = Request(url, data=body, headers=headers or {})\n    with urlopen(request, timeout=10) as response:\n        if response.status != 200:\n            raise RuntimeError("Non-success acceptance response")\n        return response.read(262145)\n\nif os.environ["CHECK_MODE"] == "client":\n    if get("http://market-explorer.bluecrest.svc:8501/_stcore/health").strip() != b"ok":\n        raise RuntimeError("Application Service health failed")\n    headers = {"Authorization": "Bearer " + Path("/auth/token").read_text().strip(),\n        "Content-Type": "application/json",\n        "X-Bluecrest-Environment": os.environ["TARGET_ENVIRONMENT"],\n        "X-Bluecrest-Cluster": os.environ["TARGET_CLUSTER"]}\n    response = json.loads(get("http://ops-gateway.bluecrest.svc:8080/v1/get_workload_health",\n        body=b\'{}\', headers=headers))\n    if response.get("state") != "connected":\n        raise RuntimeError("Gateway Kubernetes source is unavailable")\nelse:\n    queries = [\'up{namespace="bluecrest",service="market-explorer"}\',\n               \'up{namespace="bluecrest",service="ops-gateway"}\']\n    for selector in queries:\n        # PromQL instant-vector timestamps reflect query evaluation. timestamp(up)\n        # inspects the source scrape timestamp and rejects stale successful scrapes.\n        query = selector + \' == 1 and (time() - timestamp(\' + selector + \') < 90)\'\n        for attempt in range(12):\n            response = json.loads(get("http://bluecrest-monitoring-kube-prometheus.monitoring.svc:9090/api/v1/query?" + urlencode({"query": query})))\n            samples = response.get("data", {}).get("result", [])\n            if response.get("status") == "success" and samples and all(\n                math.isfinite(float(sample["value"][1])) and float(sample["value"][1]) == 1\n                and 0 <= time.time() - float(sample["value"][0]) <= 90 for sample in samples):\n                break\n            time.sleep(5)\n        else:\n            raise RuntimeError("Required fresh successful scrape samples absent")\nprint("Scoped acceptance passed")\n'
 VERSIONS = {"az": "2.74.0", "azd": "1.41.0", "terraform": "1.17.3", "helm": "3.19.0"}
 
 
@@ -55,6 +57,12 @@ class Azure:
             raise AzureError("Explicit environment conflicts with selected azd metadata")
         self.env["AZURE_ENV_NAME"] = self.environment
         self.env["TF_DATA_DIR"] = str(self.directory / "terraform-data")
+        # Helm must not mutate a reviewer’s global repository or credential cache.
+        self.env.update(
+            HELM_CONFIG_HOME=str(self.directory / "helm/config"),
+            HELM_CACHE_HOME=str(self.directory / "helm/cache"),
+            HELM_DATA_HOME=str(self.directory / "helm/data"),
+        )
         self.runner = runner
         self.kubeconfig = self.directory / "kubeconfig"
 
@@ -94,8 +102,14 @@ class Azure:
             raise AzureError(
                 "Missing configuration: " + ", ".join(k for k, v in values.items() if not v)
             )
-        if not re.fullmatch(r"[0-9a-fA-F-]{36}", values["AZURE_SUBSCRIPTION_ID"]):
-            raise AzureError("Subscription must be an explicit UUID")
+        for key in ("AZURE_SUBSCRIPTION_ID", "AZURE_TENANT_ID"):
+            try:
+                if str(uuid.UUID(values[key])) != values[key].lower():
+                    raise ValueError
+            except ValueError:
+                raise AzureError(
+                    "Subscription and tenant must be explicit canonical UUIDs"
+                ) from None
         if values["AZURE_ENV_NAME"] not in {"dev", "uat", "prod"}:
             raise AzureError("Environment must be a lowercase sandbox identifier (3-24 chars)")
         if values["AZURE_RESOURCE_GROUP"] != "bluecrest-" + values["AZURE_ENV_NAME"]:
@@ -129,6 +143,7 @@ class Azure:
                 raise AzureError(f"Unsupported {tool}: require {VERSIONS[tool]}")
             measured[tool] = VERSIONS[tool]
         self.run("kubectl", "version", "--client", "-o", "json")
+        self.run("kubelogin", "--version")
         return {"outcome": "passed", "tool_versions": measured, "authentication": "not tested"}
 
     def validate(self):
@@ -424,7 +439,7 @@ class Azure:
         path.chmod(0o600)
         return path
 
-    def kube(self, *args):
+    def kube(self, *args, namespace="bluecrest"):
         return self.run(
             "kubectl",
             "--kubeconfig",
@@ -432,10 +447,178 @@ class Azure:
             "--context",
             "bluecrest-" + self.environment,
             "-n",
-            "bluecrest",
+            namespace,
             *args,
             timeout=200,
         )
+
+    def manifest(self, name, document):
+        """Private temporary manifests keep credentials out of argv and Terraform state."""
+        path = self.directory / (name + ".json")
+        path.write_text(json.dumps(document))
+        path.chmod(0o600)
+        try:
+            self.kube(
+                "apply",
+                "-f",
+                str(path),
+                namespace=document["metadata"].get("namespace", "bluecrest"),
+            )
+        finally:
+            path.unlink(missing_ok=True)
+
+    def install_monitoring(self):
+        """Install the existing chart once per selected cluster, before its CR users."""
+        self.manifest(
+            "monitoring-namespace",
+            {
+                "apiVersion": "v1",
+                "kind": "Namespace",
+                "metadata": {"name": "monitoring"},
+            },
+        )
+        for namespace, name, keys in (
+            ("bluecrest", "ops-gateway-auth", {"token": "ops-token"}),
+            ("monitoring", "grafana-admin", {"admin-password": "grafana-password"}),
+        ):
+            values = {}
+            for key, filename in keys.items():
+                path = self.directory / filename
+                if not path.exists():
+                    path.write_text(secrets.token_hex(32))
+                path.chmod(0o600)
+                values[key] = path.read_text().strip()
+            if name == "grafana-admin":
+                values["admin-user"] = "admin"
+            self.manifest(
+                name,
+                {
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {"namespace": namespace, "name": name},
+                    "stringData": values,
+                },
+            )
+        self.run(
+            "helm",
+            "repo",
+            "add",
+            "prometheus-community",
+            "https://prometheus-community.github.io/helm-charts",
+            "--force-update",
+        )
+        self.run(
+            "helm",
+            "upgrade",
+            "--install",
+            "bluecrest-monitoring",
+            "prometheus-community/kube-prometheus-stack",
+            "--version",
+            (self.root / "infra/monitoring/chart-version").read_text().strip(),
+            "--kubeconfig",
+            str(self.kubeconfig),
+            "--kube-context",
+            "bluecrest-" + self.environment,
+            "-n",
+            "monitoring",
+            "-f",
+            "infra/monitoring/values.yaml",
+            "--wait",
+            "--atomic",
+            "--timeout",
+            "600s",
+            timeout=630,
+        )
+        self.kube(
+            "wait",
+            "--for=condition=Established",
+            "crd/servicemonitors.monitoring.coreos.com",
+            "--timeout=90s",
+        )
+        for path in ("infra/monitoring/dashboards", "infra/monitoring/rules.yaml"):
+            self.kube("apply", "-f", path, namespace="monitoring")
+
+    def verify_dataplane(self, image):
+        """Finite clients use the deployed digest; neither receives API credentials.
+
+        The bluecrest client has the existing app and access labels, so it exercises
+        app ingress and gateway egress rules. A separate monitoring client queries
+        Prometheus: giving the app direct Prometheus access would widen its policy.
+        These positive probes do not establish deny-path policy enforcement.
+        """
+        registry = json.loads((self.directory / "target-registry.json").read_text())
+        from market_explorer.targets import Target
+
+        target = Target.model_validate(registry["targets"][self.environment])
+        for mode, namespace in (("client", "bluecrest"), ("metrics", "monitoring")):
+            name = "bluecrest-acceptance-" + secrets.token_hex(4)
+            pod = {
+                "automountServiceAccountToken": False,
+                "restartPolicy": "Never",
+                "securityContext": {
+                    "runAsNonRoot": True,
+                    "runAsUser": 10001,
+                    "seccompProfile": {"type": "RuntimeDefault"},
+                },
+                "containers": [
+                    {
+                        "name": "check",
+                        "image": image,
+                        "command": ["python", "-c", ACCEPTANCE_SCRIPT],
+                        "env": [
+                            {"name": "CHECK_MODE", "value": mode},
+                            {"name": "TARGET_ENVIRONMENT", "value": self.environment},
+                            {"name": "TARGET_CLUSTER", "value": target.cluster_ref},
+                        ],
+                        "resources": {
+                            "requests": {"cpu": "25m", "memory": "64Mi"},
+                            "limits": {"cpu": "250m", "memory": "128Mi"},
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": False,
+                            "readOnlyRootFilesystem": True,
+                            "capabilities": {"drop": ["ALL"]},
+                        },
+                    }
+                ],
+            }
+            if mode == "client":
+                pod["volumes"] = [{"name": "auth", "secret": {"secretName": "ops-gateway-auth"}}]
+                pod["containers"][0]["volumeMounts"] = [
+                    {"name": "auth", "mountPath": "/auth", "readOnly": True}
+                ]
+            document = {
+                "apiVersion": "batch/v1",
+                "kind": "Job",
+                "metadata": {
+                    "name": name,
+                    "namespace": namespace,
+                    "labels": {"bluecrest.environment": self.environment},
+                },
+                "spec": {
+                    "backoffLimit": 0,
+                    "activeDeadlineSeconds": 150,
+                    "ttlSecondsAfterFinished": 300,
+                    "template": {
+                        "metadata": {
+                            "labels": {"app": "market-explorer", "access": "market-explorer"}
+                        },
+                        "spec": pod,
+                    },
+                },
+            }
+            self.manifest(name, document)
+            try:
+                # Explicit namespace overrides the wrapper's default bluecrest.
+                self.kube(
+                    "wait",
+                    "--for=condition=complete",
+                    "job/" + name,
+                    "--timeout=160s",
+                    namespace=namespace,
+                )
+            finally:
+                self.kube("delete", "job", name, "--ignore-not-found=true", namespace=namespace)
 
     def deploy(self):
         self.mutation()
@@ -453,6 +636,7 @@ class Azure:
             raise AzureError(
                 "Explicit immutable promoted registry image digest required; deploy never rebuilds"
             )
+        self.install_monitoring()
         self.run(
             "helm",
             "upgrade",
@@ -533,6 +717,7 @@ class Azure:
                 raise AzureError("Deployment is not updated and available")
         except (ValueError, KeyError, TypeError) as exc:
             raise AzureError("Malformed deployment observation") from exc
+        self.verify_dataplane(images[0])
         with self.forward() as url:
             args = [
                 "uv",
@@ -554,7 +739,7 @@ class Azure:
         return {
             "outcome": "passed",
             "image": images[0],
-            "scope": "rollout, exact image and rendered application through API-server port-forward; ClusterIP dataplane not established",
+            "scope": "rollout, immutable image, Service HTTP, authenticated gateway, fresh app/gateway Prometheus samples and browser; deny-path CNI enforcement not established",
         }
 
     @contextlib.contextmanager
@@ -609,11 +794,8 @@ class Azure:
             raise AzureError(
                 "Deletion requires exact BLUECREST_AZURE_DELETE_ENV environment confirmation"
             )
-        if not self.auth_group(c, allow_absent=True):
-            return {
-                "outcome": "passed",
-                "scope": "authenticated selected resource group already absent",
-            }
+        # An absent RG does not prove that remote Terraform state is clean.
+        self.auth_group(c, allow_absent=True)
         if (
             self.environment == "prod"
             and self.env.get("BLUECREST_AZURE_PROD_REVIEW") != "destroy-reviewed-prod"

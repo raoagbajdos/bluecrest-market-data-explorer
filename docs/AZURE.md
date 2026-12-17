@@ -77,3 +77,24 @@ changing backends never triggers teardown. AKS Automatic remains optional/planne
 
 References: [azd Terraform beta/auth/backend](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/use-terraform-for-azd),
 [AKS resource provider](https://registry.terraform.io/providers/hashicorp/azurerm/4.78.0/docs/resources/kubernetes_cluster).
+
+The selected-environment controller now installs the same pinned
+`kube-prometheus-stack` chart (`infra/monitoring/chart-version`, currently 96.5.0)
+with the existing monitoring values, CRDs, dashboards and rules before enabling
+application ServiceMonitors. Helm configuration and cache directories remain
+inside that environment's ignored directory. Gateway and Grafana credentials are
+random local files with mode 0600; private temporary Secret manifests are removed
+after apply. They are never Terraform inputs or command-line values. The reviewed
+operator must have the permissions to manage the monitoring installation; the
+application and investigation worker do not inherit those permissions.
+
+Verification creates short-lived Jobs using the deployed application digest and
+no Kubernetes service-account token. A bluecrest client checks actual Service
+HTTP and an authenticated gateway observation. A separate monitoring client
+requires fresh successful Prometheus scrapes for both application and gateway;
+`timestamp(up)` checks source scrape age independently of query evaluation time.
+Each Job has zero retries, a 150-second active deadline and is removed in a
+`finally` block. Positive connectivity does not establish deny-path CNI policy
+enforcement. These commands are implemented and provider-mocked tests pass;
+AKS execution remains unverified without approved subscription, network access
+and spend configuration.
