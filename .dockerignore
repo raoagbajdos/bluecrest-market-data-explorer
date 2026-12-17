@@ -1,0 +1,12 @@
+.git
+.venv
+.local
+.env
+.env.*
+.mcp.json
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+docs/screenshots

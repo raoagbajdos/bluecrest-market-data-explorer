@@ -19,6 +19,11 @@ jobs:
           curl -fsSL https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64 -o kind
           chmod +x kind && sudo mv kind /usr/local/bin/kind
       - run: bash scripts/deploy-observability.sh
+      - name: Disposable incident observation and recovery
+        run: |
+          bash scripts/incident-demo.sh image
+          bash scripts/incident-demo.sh readiness
+          bash scripts/incident-demo.sh gateway-errors
       - name: Collect failure diagnostics
         if: failure()
         run: |

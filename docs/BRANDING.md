@@ -12,6 +12,9 @@ and `.site-footer` use `#023B6A`; the body uses `#243F74` with `#FFFFFF` text.
 These are observed public website colours, not an official brand manual.
 The original GIF is 173×52 pixels and remains unchanged.
 The logo is rendered locally with its original proportions, never hotlinked.
+The collapsed-sidebar toolbar icon places those unchanged GIF bytes on a navy SVG
+backing, so transparent pixels do not leave white lettering on the light toolbar.
+This is display framing, not a redesigned or substituted logo asset.
 The supported `st.logo` API supplies sidebar branding and a small scoped HTML
 header repeats the original GIF without targeting generated framework classes.
 
