@@ -154,12 +154,14 @@ def execute(demo, workload: str) -> dict:
     return result
 
 
-def verify_existing_resource(demo, kind: str, name: str, owner: str) -> None:
-    raw = demo.kube("-n", "bluecrest", "get", kind, name, "--ignore-not-found", "-o", "json")
+def verify_existing_resource(
+    demo, kind: str, name: str, owner: str, *, namespace: str = "bluecrest"
+) -> None:
+    raw = demo.kube("-n", namespace, "get", kind, name, "--ignore-not-found", "-o", "json")
     if not raw:
         return
     metadata = json.loads(raw).get("metadata", {})
-    if name == "ops-gateway" and kind == "NetworkPolicy":
+    if namespace == "bluecrest" and name == "ops-gateway" and kind == "NetworkPolicy":
         annotations = metadata.get("annotations", {})
         if (
             annotations.get("meta.helm.sh/release-name") == "market-explorer"
@@ -246,10 +248,18 @@ def verify_network(demo, state, job):
         )
     control = copy.deepcopy(probe)
     control["metadata"]["name"] = "ops-investigator-control-proof"
-    verify_existing_resource(demo, "Job", control["metadata"]["name"], state["owner"])
+    # Desk ingress explicitly admits monitoring, not arbitrary bluecrest Pods.
+    # The positive control tests target availability from that approved source;
+    # it is not the restricted worker and receives neither token nor credential.
+    control["metadata"]["namespace"] = "monitoring"
+    control["spec"]["template"]["spec"]["serviceAccountName"] = "default"
+    control["spec"]["template"]["spec"]["automountServiceAccountToken"] = False
+    verify_existing_resource(
+        demo, "Job", control["metadata"]["name"], state["owner"], namespace="monitoring"
+    )
     previous_control = demo.kube(
         "-n",
-        "bluecrest",
+        "monitoring",
         "get",
         "job",
         control["metadata"]["name"],
@@ -260,7 +270,7 @@ def verify_network(demo, state, job):
     if previous_control:
         demo.kube(
             "-n",
-            "bluecrest",
+            "monitoring",
             "delete",
             "job",
             control["metadata"]["name"],
@@ -273,10 +283,10 @@ def verify_network(demo, state, job):
     container["command"] = ["python", "-c", CONTROL_PROBE]
     container.pop("args", None)
     container["env"] = [{"name": "HOME", "value": "/tmp"}]
-    demo.kube("-n", "bluecrest", "create", "-f", "-", input=json.dumps(control), timeout=20)
+    demo.kube("-n", "monitoring", "create", "-f", "-", input=json.dumps(control), timeout=20)
     demo.kube(
         "-n",
-        "bluecrest",
+        "monitoring",
         "wait",
         "--for=condition=complete",
         "job/" + control["metadata"]["name"],
@@ -284,7 +294,7 @@ def verify_network(demo, state, job):
         timeout=65,
     )
     positive = json.loads(
-        demo.kube("-n", "bluecrest", "logs", "job/" + control["metadata"]["name"], timeout=10)
+        demo.kube("-n", "monitoring", "logs", "job/" + control["metadata"]["name"], timeout=10)
     )
     if positive != {"api": True, "desk": True, "prometheus": True}:
         raise ValueError("Destination positive controls unavailable")

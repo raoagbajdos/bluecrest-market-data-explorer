@@ -91,3 +91,15 @@ Static platform verification passed eight base profiles (64 resources), full
 gateway, disabled worker network policy and invalid deadline are rejected. Focused
 image/lifecycle/worker tests passed32 cases; actual container/worker/CNI evidence
 still requires the supported runtime and is recorded separately in REPORT.
+
+The positive reachability control runs in `monitoring`, whose namespace is already
+admitted by the desk ingress policy. A generic `bluecrest` control would itself
+be denied by that independent policy and could not establish target availability.
+All control ownership reads, creation, wait, logs and deletion explicitly select
+`monitoring`. The control uses its default ServiceAccount with token mounting
+disabled, a distinct selector and no gateway credential. The restricted worker
+and its negative probes remain in `bluecrest`; no policy or Role was broadened.
+
+Follow-up controlled verification: 15 worker/operator tests passed in 4.51s,
+including the control namespace/identity, unchanged worker template and foreign
+monitoring-Job rejection. Live traffic evidence remains a separate CI result.

@@ -240,3 +240,102 @@ def test_cancel_requires_pod_absence_and_removes_control_credential(tmp_path, po
     assert any("delete" in call and "--cascade=foreground" in call for call in events)
     report = json.loads((tmp_path / ".local/evidence/investigation-cancellation.json").read_text())
     assert report["passed"] is (not pods_remain)
+
+
+@pytest.mark.parametrize("foreign_control", [False, True])
+def test_network_positive_control_uses_monitoring_without_worker_privileges(
+    tmp_path, foreign_control
+):
+    """A desk's approved monitoring source is the availability control, not a new ingress rule."""
+    import copy
+    from types import SimpleNamespace
+
+    module = operator_module()
+    (tmp_path / ".local/evidence").mkdir(parents=True)
+    original = {
+        "metadata": {
+            "name": "ops-investigator",
+            "labels": {"demo-purpose": "investigation", "bluecrest.demo/owner": "ours"},
+        },
+        "spec": {
+            "template": {
+                "metadata": {"labels": {"app": "ops-investigator"}},
+                "spec": {
+                    "serviceAccountName": "ops-investigator",
+                    "automountServiceAccountToken": False,
+                    "containers": [
+                        {
+                            "command": ["python", "-m", "worker"],
+                            "args": ["--stdout"],
+                            "env": [
+                                {
+                                    "name": "OPS_GATEWAY_TOKEN",
+                                    "valueFrom": {"secretKeyRef": {"name": "ops-gateway-auth"}},
+                                }
+                            ],
+                        }
+                    ],
+                },
+            }
+        },
+    }
+    before = copy.deepcopy(original)
+    created = []
+    controls = []
+
+    def kube(*args, **kwargs):
+        namespace = args[args.index("-n") + 1]
+        is_control = any("ops-investigator-control-proof" in arg for arg in args)
+        if is_control:
+            assert namespace == "monitoring"
+            controls.append(args)
+        if "get" in args:
+            if is_control and foreign_control:
+                return '{"metadata":{"labels":{"bluecrest.demo/owner":"foreign"}}}'
+            return ""
+        if "create" in args:
+            body = json.loads(kwargs["input"])
+            created.append(body)
+            pod = body["spec"]["template"]["spec"]
+            if namespace == "monitoring":
+                assert body["metadata"]["namespace"] == "monitoring"
+                assert pod["serviceAccountName"] == "default"
+                assert pod["automountServiceAccountToken"] is False
+                assert pod["containers"][0]["env"] == [{"name": "HOME", "value": "/tmp"}]
+                assert body["spec"]["template"]["metadata"]["labels"] == {
+                    "app": "ops-investigator-control"
+                }
+            else:
+                assert namespace == "bluecrest"
+                assert pod["serviceAccountName"] == "ops-investigator"
+        if "logs" in args:
+            if is_control:
+                return '{"api":true,"desk":true,"prometheus":true}'
+            return json.dumps(
+                {
+                    key: True
+                    for key in [
+                        "api_token_absent",
+                        "gateway_allowed",
+                        "workload_rejected",
+                        "api_denied",
+                        "cross_namespace_denied",
+                        "unexpected_destination_denied",
+                    ]
+                }
+            )
+        return ""
+
+    if foreign_control:
+        with pytest.raises(ValueError, match="unrelated"):
+            module["verify_network"](
+                SimpleNamespace(root=tmp_path, kube=kube), {"owner": "ours"}, original
+            )
+        assert not created
+    else:
+        module["verify_network"](
+            SimpleNamespace(root=tmp_path, kube=kube), {"owner": "ours"}, original
+        )
+        assert len(created) == 2
+    assert controls
+    assert original == before
