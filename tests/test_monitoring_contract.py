@@ -1,7 +1,6 @@
 """Controlled producer/consumer names: static agreement is not scrape arrival."""
 
 import importlib.util
-from pathlib import Path
 
 import pytest
 import yaml
