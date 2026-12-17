@@ -112,3 +112,25 @@ async def test_claimed_tool_counts_cannot_bypass_aggregate_budget():
         await Optimizer(spec()).run(
             ["baseline"], invented, mode="simulated", budget=ExecutionBudget(Limits(tool_calls=3))
         )
+
+
+@pytest.mark.asyncio
+async def test_report_exposes_frozen_configuration_and_detects_authority_change():
+    experiment = spec()
+
+    async def evaluate(*args):
+        return Trial(True, True, 1, 0)
+
+    report = await Optimizer(experiment).run(["baseline"], evaluate, mode="simulated")
+    assert report["experiment_config"]["policy_digest"] == "policy"
+    assert report["experiment_config"]["holdout"] == ("holdout",)
+    assert report["experiment_config"]["max_candidates"] == 3
+    checks = []
+
+    def authority():
+        checks.append(True)
+        if len(checks) == 2:
+            raise ValueError("golden catalogue mutated")
+
+    with pytest.raises(ValueError, match="catalogue"):
+        await Optimizer(spec()).run(["baseline"], evaluate, verify_frozen=authority)

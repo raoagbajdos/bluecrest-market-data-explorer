@@ -125,6 +125,30 @@ def claim_holdout(experiment: Experiment, ledger: Path) -> None:
         stream.flush()
 
 
+def verify_frozen_inputs(experiment: Experiment) -> None:
+    """Re-read independent authorities; cached labels/digests cannot hide mutation."""
+    from market_explorer.agent_release import load_release
+    from market_explorer.evaluation_cases import load_cases
+    from market_explorer.judge import rubric
+
+    _, catalogue_digest, _ = load_cases()
+    release = load_release("operations")
+    actual = (
+        catalogue_digest,
+        rubric()[1],
+        release.digest,
+        release.manifest.data_release_policy.digest,
+    )
+    expected = (
+        experiment.case_set_digest,
+        experiment.rubric_digest,
+        experiment.incumbent_release_digest,
+        experiment.policy_digest,
+    )
+    if actual != expected:
+        raise ValueError("Frozen catalogue, rubric, policy or release changed")
+
+
 class Optimizer:
     def __init__(self, experiment: Experiment):
         experiment.validate()
@@ -138,6 +162,7 @@ class Optimizer:
         *,
         budget: ExecutionBudget | None = None,
         mode: Literal["simulated", "controlled"] = "controlled",
+        verify_frozen: Callable[[], None] | None = None,
     ) -> dict:
         if self._used:
             raise ValueError("Holdout already consumed; create a newly reviewed experiment")
@@ -167,6 +192,8 @@ class Optimizer:
             rows = []
             for case in cases:
                 for _ in range(self.experiment.repetitions):
+                    if verify_frozen is not None:
+                        verify_frozen()
                     before = shared.snapshot()
                     remaining = shared.remaining_seconds()
                     if remaining <= 0:
@@ -178,6 +205,8 @@ class Optimizer:
                         evaluate(strategy, case, shared),
                         timeout=min(remaining, self.experiment.trial_timeout),
                     )
+                    if verify_frozen is not None:
+                        verify_frozen()
                     if (
                         not isinstance(result, Trial)
                         or result.tool_calls < 0
@@ -275,6 +304,8 @@ class Optimizer:
             "simulated": mode == "simulated",
             "experiment_digest": effective_digest,
             "spec_digest": frozen,
+            "experiment_config": vars(self.experiment).copy(),
+            "candidate_strategies": list(candidates),
             "budget_policy": budget_policy,
             "selected_before_holdout": winner,
             "challenger_eligible": approved,
@@ -312,7 +343,9 @@ def main() -> int:
     args = parser.parse_args()
     import asyncio
 
+    from market_explorer.agent_memory import empty_snapshot
     from market_explorer.data_release import POLICY_DIGEST
+    from market_explorer.evaluation import source_identity
     from market_explorer.evaluation_cases import load_cases
     from market_explorer.judge import rubric
 
@@ -332,7 +365,7 @@ def main() -> int:
         tuple(config["development_case_ids"]),
         tuple(config["holdout_case_ids"]),
         POLICY_DIGEST,
-        hashlib.sha256(b"[]").hexdigest(),
+        empty_snapshot().digest,
         rubric()[1],
         incumbent_release_digest=load_release("operations").digest,
         case_set_digest=case_set_digest,
@@ -341,10 +374,36 @@ def main() -> int:
     async def simulated(strategy, case, budget):
         return Trial(True, True, 1.0, 2 if strategy == "deployment_events" else 4)
 
+    identity_configuration = {
+        "category": "optimization",
+        "mode": "simulated",
+        "memory_snapshot_digest": spec.memory_digest,
+        "limits": {
+            "max_candidates": spec.max_candidates,
+            "repetitions": spec.repetitions,
+            "trial_timeout": spec.trial_timeout,
+        },
+    }
+    source = source_identity(identity_configuration)
+    verify_frozen_inputs(spec)
     ledger = Path(".local/optimization/consumed-holdouts.json")
     claim_holdout(spec, ledger)
     report = asyncio.run(
-        Optimizer(spec).run(["deployment_events", "metrics_first"], simulated, mode="simulated")
+        Optimizer(spec).run(
+            ["deployment_events", "metrics_first"],
+            simulated,
+            mode="simulated",
+            verify_frozen=lambda: verify_frozen_inputs(spec),
+        )
+    )
+    finished = source_identity(identity_configuration)
+    report.update(
+        commit=source["commit"],
+        working_tree_dirty=source["working_tree_dirty"]
+        or finished["working_tree_dirty"]
+        or source != finished,
+        source_identity=source,
+        finished_source_identity=finished,
     )
     path = Path(args.output)
     path.parent.mkdir(parents=True, exist_ok=True)

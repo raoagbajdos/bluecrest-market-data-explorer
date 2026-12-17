@@ -65,3 +65,16 @@ Final combined verification with current packaged release contracts:35 tests pas
 in6.55s, with Ruff and mypy clean. Reports include effective shared-budget policy,
 case/holdout identity, source commit and run timestamp so a saved simulation cannot
 silently become proof for another configuration.
+
+Reports expose the complete frozen experiment configuration (partitions, policy,
+memory, rubric, incumbent release, case-set digest and search/repetition bounds),
+not only an opaque hash. The CLI captures the existing source-identity snapshot
+before and after execution and marks dirty or changing code explicitly; a commit
+string alone is not proof of clean evaluated code. Dirty offline work may still
+produce a labelled simulation, but never a current required-gate result.
+
+Before and after each trial, the CLI recomputes the catalogue, rubric, reviewed
+release and data-policy identities. Mutating independent golden-case authority
+therefore fails even when the cached experiment fields remain unchanged. Eight
+focused optimisation checks passed after this metadata integration; mypy and Ruff
+passed. This did not modify the pinned runtime/judge implementation resources.
