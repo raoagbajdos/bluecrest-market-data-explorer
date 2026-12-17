@@ -187,7 +187,7 @@ async def test_cancellation_closes_actual_sdk_session():
 
 
 def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, judge_target
 ):
     from types import SimpleNamespace
 
@@ -240,7 +240,7 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     )
     monkeypatch.setattr(evaluation, "write_report", lambda report, path: captured.append(report))
     source = tmp_path / "candidate.json"
-    fixture, _ = candidate_fixture()
+    fixture, _ = candidate_fixture(judge_target)
     source.write_text(json.dumps({**fixture, "required_reports": str(tmp_path)}))
     args = SimpleNamespace(
         allow_live=True,
@@ -258,36 +258,64 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     assert captured[0].execution_kind == "judge_entrypoint"
 
 
-def candidate_fixture():
+@pytest.fixture
+def judge_target(monkeypatch, tmp_path):
+    """Observed identity fixture only: no Kubernetes contact or cluster claim."""
+    from market_explorer.targets import LOCAL
+
+    registry = tmp_path / "target-registry.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "schema_version": "1",
+                "targets": {
+                    LOCAL: {
+                        "environment": LOCAL,
+                        "platform": "kind",
+                        "context": LOCAL,
+                        "cluster_resource_id": "kind://bluecrest-demo",
+                        "cluster_uid": "fixture-cluster",
+                        "namespace_uid": "fixture-namespace",
+                        "api_server": "https://127.0.0.1:6443",
+                    }
+                },
+            }
+        )
+    )
+    monkeypatch.setenv("OPS_TARGET", LOCAL)
+    monkeypatch.setenv("OPS_TARGET_REGISTRY", str(registry))
+    return load_target().safe_identity(verified=True)
+
+
+def candidate_fixture(judge_target):
+    from datetime import UTC, datetime, timedelta
+
+    from market_explorer.agent_release import current_release_identities
     from market_explorer.ops_agent import findings
     from market_explorer.ops_service import envelope
+    from market_explorer.sre import classify
 
-    identity = dict(
-        role="operations",
-        release_id="operations-1.0.0",
-        version="1.0.0",
-        release_digest="d" * 64,
-        prompt_digest="b" * 64,
-        tool_contract_digest="c" * 64,
-        result_schema="incident-v2",
-        data_release_policy_digest="e" * 64,
-        memory_policy_digest="f" * 64,
-        requested_model="gpt-4.1-mini",
-        resolved_model=None,
-    )
+    identity = current_release_identities()["operations"]
+    started = datetime.now(UTC)
     context = dict(
         workload_id="incident-demo",
-        start="2026-12-17T00:00:00+00:00",
-        end="2026-12-17T01:00:00+00:00",
+        start=(started - timedelta(minutes=15)).isoformat(),
+        end=started.isoformat(),
     )
     evidence = [
         envelope(
-            data=dict(name="incident-demo", desired=1, updated=1, ready=1, available=1, pods=[])
+            data=dict(name="incident-demo", desired=1, updated=1, ready=1, available=1, pods=[]),
+            observed_at=started.isoformat(),
+            target=judge_target,
         )
     ]
+    assessed = datetime.now(UTC)
     memory = {"snapshot_digest": "e" * 64, "record_ids": []}
     result = dict(
         workload_id="incident-demo",
+        target=judge_target,
+        assessment_at=assessed.isoformat(),
+        assessment=classify(evidence, now=assessed).model_dump(),
         observation_period={k: context[k] for k in ("start", "end")},
         status="completed",
         termination_reason="completed",
@@ -302,6 +330,9 @@ def candidate_fixture():
         memory=memory,
         execution=dict(
             commit="a" * 40,
+            start=started.isoformat(),
+            end=datetime.now(UTC).isoformat(),
+            target=judge_target,
             release=identity,
             outcome="completed",
             termination_reason="completed",
@@ -311,15 +342,15 @@ def candidate_fixture():
     return dict(
         candidate=result,
         approved_context=context,
-        candidate_release_digest="d" * 64,
+        candidate_release_digest=identity["release_digest"],
         evidence_ids=[evidence[0]["evidence_id"]],
     ), {"operations": identity}
 
 
-def test_candidate_semantics_are_bound_to_current_release_and_actual_references():
+def test_candidate_semantics_are_bound_to_current_release_and_actual_references(judge_target):
     from market_explorer.judge import validate_judge_candidate
 
-    payload, releases = candidate_fixture()
+    payload, releases = candidate_fixture(judge_target)
     assert (
         validate_judge_candidate(payload, releases, "a" * 40)["evidence"]
         == payload["candidate"]["evidence"]
@@ -330,10 +361,10 @@ def test_candidate_semantics_are_bound_to_current_release_and_actual_references(
 
 
 @pytest.mark.parametrize("mutation", ["commit", "release", "references", "timeout"])
-def test_unrelated_green_reports_cannot_authorise_invalid_candidate(mutation):
+def test_unrelated_green_reports_cannot_authorise_invalid_candidate(mutation, judge_target):
     from market_explorer.judge import validate_judge_candidate
 
-    payload, releases = candidate_fixture()
+    payload, releases = candidate_fixture(judge_target)
     if mutation == "commit":
         payload["candidate"]["execution"]["commit"] = "b" * 40
     if mutation == "release":
@@ -492,10 +523,10 @@ async def test_unreviewed_calibration_spends_nothing_and_mocks_are_not_human_sta
 
 
 @pytest.mark.asyncio
-async def test_actual_sdk_sees_stable_transformed_evidence_references():
+async def test_actual_sdk_sees_stable_transformed_evidence_references(judge_target):
     from market_explorer.data_release import release_evidence
 
-    payload, _ = candidate_fixture()
+    payload, _ = candidate_fixture(judge_target)
     evidence = release_evidence(
         payload["candidate"]["evidence"][0], scope=payload["approved_context"]
     )
@@ -575,10 +606,10 @@ async def test_judge_rejects_actual_unreviewed_sdk_endpoint_before_dispatch():
 
 
 @pytest.mark.parametrize("mutation", ["mismatch", "unsafe_reference"])
-def test_candidate_memory_metadata_must_match_and_remain_scoped_references(mutation):
+def test_candidate_memory_metadata_must_match_and_remain_scoped_references(mutation, judge_target):
     from market_explorer.judge import validate_judge_candidate
 
-    payload, releases = candidate_fixture()
+    payload, releases = candidate_fixture(judge_target)
     if mutation == "mismatch":
         payload["candidate"]["memory"] = {"snapshot_digest": "b" * 64, "record_ids": []}
     else:
@@ -587,7 +618,9 @@ def test_candidate_memory_metadata_must_match_and_remain_scoped_references(mutat
         validate_judge_candidate(payload, releases, "a" * 40)
 
 
-def test_judge_public_boundary_does_not_echo_rejected_candidate(tmp_path, monkeypatch, capsys):
+def test_judge_public_boundary_does_not_echo_rejected_candidate(
+    tmp_path, monkeypatch, capsys, judge_target
+):
     from types import SimpleNamespace
 
     import market_explorer.agent_release as releases
@@ -595,7 +628,7 @@ def test_judge_public_boundary_does_not_echo_rejected_candidate(tmp_path, monkey
     import market_explorer.evaluation_gate as gate
     import market_explorer.judge as module
 
-    payload, identities = candidate_fixture()
+    payload, identities = candidate_fixture(judge_target)
     marker = "PLANTED_PRIVATE_CANDIDATE_TOKEN"
     payload["candidate"]["confidential_field"] = marker
     payload["required_reports"] = str(tmp_path)
@@ -652,3 +685,231 @@ def test_actual_judge_cli_does_not_echo_invalid_required_report(tmp_path):
     assert result.returncode == 1
     assert marker not in result.stdout + result.stderr and "Traceback" not in result.stderr
     assert "judge_input_or_provenance_invalid" in result.stdout
+
+
+@pytest.mark.parametrize("mutation", ["missing", "unverified", "foreign", "execution"])
+def test_judge_requires_candidate_and_execution_target_to_match_trusted_registry(
+    judge_target, mutation
+):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture(judge_target)
+    candidate = payload["candidate"]
+    if mutation == "missing":
+        candidate.pop("target")
+    elif mutation == "unverified":
+        candidate["target"] = {**judge_target, "verified": False}
+    elif mutation == "foreign":
+        candidate["target"] = {**judge_target, "environment": "prod"}
+    else:
+        candidate["execution"]["target"] = {**judge_target, "cluster_ref": "0" * 64}
+    with pytest.raises(ValueError):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+def test_untrusted_approved_context_cannot_select_target_or_assessment_clock(judge_target):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture(judge_target)
+    payload["approved_context"].update(
+        target={**judge_target, "environment": "prod"}, assessment_at="2100-01-01T00:00:00+00:00"
+    )
+    validated = validate_judge_candidate(payload, releases, "a" * 40)
+    assert validated["approved_context"]["target"] == judge_target
+    assert validated["approved_context"]["assessment_at"] == payload["candidate"]["assessment_at"]
+
+
+@pytest.mark.parametrize("mutation", ["missing", "naive", "future", "outside", "assessment"])
+def test_judge_rejects_tampered_or_unbounded_assessment(judge_target, mutation):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture(judge_target)
+    candidate = payload["candidate"]
+    if mutation == "missing":
+        candidate.pop("assessment_at")
+    elif mutation == "naive":
+        candidate["assessment_at"] = "2026-01-01T00:00:00"
+    elif mutation == "future":
+        candidate["assessment_at"] = "2100-01-01T00:00:01+00:00"
+        candidate["execution"].update(
+            start="2100-01-01T00:00:00+00:00", end="2100-01-01T00:00:02+00:00"
+        )
+    elif mutation == "outside":
+        candidate["assessment_at"] = "2000-01-01T00:00:00+00:00"
+    else:
+        candidate["assessment"]["severity"] = "critical"
+    with pytest.raises(ValueError):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+def test_historical_artifact_uses_its_assessment_clock_without_claiming_current_health(
+    judge_target,
+):
+    import hashlib
+    from datetime import datetime, timedelta
+
+    from market_explorer.judge import validate_judge_candidate
+    from market_explorer.ops_agent import findings
+    from market_explorer.sre import classify
+
+    payload, releases = candidate_fixture(judge_target)
+    candidate = payload["candidate"]
+    assessed = datetime.fromisoformat(candidate["assessment_at"]) - timedelta(days=1)
+    candidate["assessment_at"] = assessed.isoformat()
+    candidate["execution"].update(
+        start=(assessed - timedelta(seconds=2)).isoformat(),
+        end=(assessed + timedelta(seconds=2)).isoformat(),
+    )
+    for key in ("start", "end"):
+        candidate["observation_period"][key] = (
+            datetime.fromisoformat(candidate["observation_period"][key]) - timedelta(days=1)
+        ).isoformat()
+        payload["approved_context"][key] = candidate["observation_period"][key]
+    evidence = candidate["evidence"][0]
+    evidence["observed_at"] = (assessed - timedelta(seconds=119)).isoformat()
+    evidence["fetched_at"] = (assessed - timedelta(seconds=1)).isoformat()
+    raw = {key: value for key, value in evidence.items() if key != "evidence_id"}
+    evidence["evidence_id"] = hashlib.sha256(
+        json.dumps(raw, sort_keys=True, default=str).encode()
+    ).hexdigest()[:20]
+    payload["evidence_ids"] = [evidence["evidence_id"]]
+    candidate["facts"] = findings(candidate["evidence"])
+    candidate["assessment"] = classify(candidate["evidence"], now=assessed).model_dump()
+    assert candidate["assessment"]["severity"] == "info"
+    assert classify(candidate["evidence"]).severity == "unknown"
+    assert (
+        validate_judge_candidate(payload, releases, "a" * 40)["candidate"]["assessment"]["severity"]
+        == "info"
+    )
+    # Two seconds moves a 119-second-old observation over the fixed freshness
+    # boundary. Keeping the old grade with the changed clock must be rejected.
+    candidate["assessment_at"] = (assessed + timedelta(seconds=2)).isoformat()
+    with pytest.raises(ValueError, match="classification"):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+def test_historical_release_and_unconfigured_target_cannot_be_current_grading(
+    judge_target, monkeypatch, tmp_path
+):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture(judge_target)
+    legacy = {
+        **releases["operations"],
+        "version": "1.0.0",
+        "release_id": "operations-1.0.0",
+        "result_schema": "incident-v2",
+    }
+    with pytest.raises(ValueError, match="target-aware"):
+        validate_judge_candidate(payload, {"operations": legacy}, "a" * 40)
+    monkeypatch.delenv("OPS_TARGET_REGISTRY")
+    monkeypatch.setenv("MARKET_PROJECT_ROOT", str(tmp_path / "empty"))
+    with pytest.raises(ValueError, match="configured"):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+@pytest.mark.asyncio
+async def test_current_runtime_result_is_accepted_with_operator_period_only(
+    judge_target, monkeypatch
+):
+    """Real operations loop/MCP; synthetic loopback HTTP evidence, no live cluster."""
+    import threading
+    from datetime import UTC, datetime
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    from market_explorer.agent_release import current_release_identities
+    from market_explorer.judge import validate_judge_candidate
+    from market_explorer.ops_agent import investigate
+    from market_explorer.ops_service import envelope
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            result = envelope(
+                data={
+                    "name": "incident-demo",
+                    "desired": 1,
+                    "updated": 1,
+                    "ready": 1,
+                    "available": 1,
+                    "pods": [],
+                },
+                observed_at=datetime.now(UTC).isoformat(),
+                target=judge_target,
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(result).encode())
+
+        def log_message(self, *args):
+            pass
+
+    class OneObservation:
+        mode = "Scripted operations demonstration — no LLM used."
+
+        async def propose(self, question, context, evidence):
+            return (
+                {"final": True}
+                if evidence
+                else {
+                    "tool": "get_deployment_details",
+                    "arguments": {"workload_id": "incident-demo"},
+                }
+            )
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setenv("OPS_GATEWAY_URL", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setenv("OPS_GATEWAY_TOKEN", "synthetic-test-only")
+    monkeypatch.setenv("OPS_AGENT_MODE", "scripted")
+    try:
+        result = await investigate(
+            "Inspect synthetic deployment", "incident-demo", provider=OneObservation()
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+    assert result["status"] == "completed"
+    import runpy
+    from pathlib import Path
+
+    worker = runpy.run_path(str(Path("scripts/run-investigation-job.py").resolve()))
+    worker["validate_worker_report"](
+        result, "incident-demo", {"commit": result["execution"]["commit"]}
+    )
+    payload = {
+        "candidate": result,
+        "approved_context": {"workload_id": "incident-demo", **result["observation_period"]},
+        "candidate_release_digest": result["release"]["release_digest"],
+        "evidence_ids": [row["evidence_id"] for row in result["evidence"]],
+    }
+    validated = validate_judge_candidate(
+        payload, current_release_identities(), result["execution"]["commit"]
+    )
+    assert validated["candidate"]["assessment"] == result["assessment"]
+    assert (
+        validated["candidate"]["target"]
+        == validated["candidate"]["execution"]["target"]
+        == judge_target
+    )
+
+
+def test_judge_workload_must_belong_to_narrowed_trusted_target(judge_target):
+    import os
+    from pathlib import Path
+
+    from market_explorer.judge import validate_judge_candidate
+
+    # Keep both candidate identities consistent with the narrowed registry. The
+    # workload itself must still be rejected; matching hashes cannot grant it.
+    registry = Path(os.environ["OPS_TARGET_REGISTRY"])
+    body = json.loads(registry.read_text())
+    body["targets"]["kind-bluecrest-demo"]["workloads"] = ["market-explorer"]
+    registry.write_text(json.dumps(body))
+    narrowed = load_target().safe_identity(verified=True)
+    payload, releases = candidate_fixture(narrowed)
+    with pytest.raises(ValueError, match="workload"):
+        validate_judge_candidate(payload, releases, "a" * 40)

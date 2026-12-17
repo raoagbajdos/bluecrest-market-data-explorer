@@ -176,21 +176,70 @@ def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict
     This is semantic validation of an operator-selected artifact, not a signature
     proving that telemetry originated in an authenticated enterprise cluster.
     """
-    from datetime import datetime
+    from datetime import UTC, datetime
 
     from market_explorer.agent_release import ReleaseIdentity
     from market_explorer.result_models import validate_incident_output
+    from market_explorer.targets import TargetIdentity, load_target
 
-    context = payload.get("approved_context", {})
-    if context.get("workload_id") not in {"market-explorer", "incident-demo"}:
+    supplied_context = payload.get("approved_context", {})
+    if not isinstance(supplied_context, dict):
         raise ValueError("Judge scope is not an approved workload")
+    workload = supplied_context.get("workload_id")
+    if workload not in {"market-explorer", "incident-demo"}:
+        raise ValueError("Judge scope is not an approved workload")
+    context: dict[str, Any] = {
+        key: supplied_context.get(key) for key in ("workload_id", "start", "end")
+    }
     try:
         start, end = (datetime.fromisoformat(context[k]) for k in ("start", "end"))
         if start.tzinfo is None or end.tzinfo is None or start >= end:
             raise ValueError("Invalid observation period")
     except (ValueError, TypeError, KeyError):
         raise ValueError("Judge requires a bounded aware observation period") from None
-    candidate = validate_incident_output(payload["candidate"], context["workload_id"], context)
+
+    current = ReleaseIdentity.model_validate(releases["operations"]).model_dump()
+    if current["result_schema"] != "schemas/operations-v3.json" or not current[
+        "version"
+    ].startswith("2."):
+        raise ValueError("Judge requires the current target-aware incident contract")
+    raw = payload["candidate"]
+    if not isinstance(raw, dict) or not isinstance(raw.get("execution"), dict):
+        raise ValueError("Judge requires a typed incident and execution")
+    execution = raw["execution"]
+    target = load_target()
+    if not target.configured:
+        raise ValueError("Judge requires configured observed target identity")
+    if workload not in target.workloads:
+        raise ValueError("Judge workload differs from trusted selected target")
+    expected_target = target.safe_identity(verified=True)
+    for identity in (raw.get("target"), execution.get("target")):
+        if TargetIdentity.model_validate(identity).model_dump() != expected_target:
+            raise ValueError("Candidate target differs from trusted selected target")
+    context["target"] = expected_target
+
+    # A historical artifact is assessed at its recorded execution time, not the
+    # grading wall clock. For example, evidence observed at 10:00:00 assessed at
+    # 10:00:02 stays a two-second-old observation when graded tomorrow; it never
+    # becomes evidence of tomorrow's cluster health. The timestamp must belong to
+    # the completed execution and cannot be moved beyond that interval or now.
+    try:
+        execution_start, execution_end, assessed = (
+            datetime.fromisoformat(value)
+            for value in (execution["start"], execution["end"], raw["assessment_at"])
+        )
+        if (
+            any(stamp.tzinfo is None for stamp in (execution_start, execution_end, assessed))
+            or not execution_start <= assessed <= execution_end <= datetime.now(UTC)
+            or raw.get("assessment") is None
+        ):
+            raise ValueError
+    except (ValueError, TypeError, KeyError):
+        raise ValueError(
+            "Candidate assessment must belong to a completed aware execution"
+        ) from None
+    context["assessment_at"] = raw["assessment_at"]
+    candidate = validate_incident_output(raw, workload, context)
     execution = candidate.get("execution", {})
     if (
         candidate["status"] != "completed"
@@ -234,6 +283,7 @@ def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict
         raise ValueError("Candidate references do not match validated observations")
     return {
         **payload,
+        "approved_context": context,
         "candidate": candidate,
         "evidence": candidate["evidence"],
         "evidence_ids": references,

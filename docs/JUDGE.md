@@ -101,3 +101,46 @@ or tracebacks. Provider grade parsing similarly raises a fixed output-contract
 error after retaining received usage. Controlled planted-candidate and malformed
 required-report subprocess checks verify that private markers are not echoed;
 no SDK dispatch is permitted for those rejected inputs.
+
+## Current incident target and assessment clock
+
+Current grading requires the target-aware `incident-v3` contract. The candidate's
+release and execution release must match the reviewed current operations release;
+legacy `incident-v2` artifacts remain historical material and cannot become current
+judge acceptance. The candidate must contain its deterministic assessment and
+`assessment_at`, plus completed execution `start`/`end` timestamps.
+
+Only trusted process configuration (`OPS_TARGET` / `OPS_TARGET_REGISTRY`) selects
+the target. A configured registry with observed cluster/namespace identities is
+required. Both `candidate.target` and `candidate.execution.target` must match that
+registry's typed identity with `verified=true`; connected evidence must carry the
+same identity. The workload must also belong to the trusted target's configured
+workload subset; a matching target hash cannot expand it. This is an artifact consistency check, not a new live Kubernetes
+probe or cryptographic proof of the artifact's origin.
+
+The operator's approved context supplies workload and observation `start`/`end`.
+The validator builds the remaining context itself from the trusted target and the
+candidate's bounded assessment time. Candidate-supplied context cannot choose
+another environment or override the clock. All execution/assessment timestamps
+must be timezone-aware, with `execution.start <= assessment_at <= execution.end`
+and execution end no later than the grading wall clock. The deterministic output
+validator recomputes classification from the original hashed evidence at that
+assessment time. Missing timestamps, future dates and changed assessments fail
+before SDK dispatch; adding a green report directory cannot repair them.
+
+For example, an observation recorded at 10:00:00 and assessed at 10:00:02 was two
+seconds old at assessment. Grading that completed artifact tomorrow preserves the
+two-second assessment and labels it historical; it supplies no observation of
+tomorrow's cluster health. Conversely, moving a 119-second-old observation's
+assessment clock forward two seconds crosses the fixed 120-second freshness
+boundary. Retaining the original healthy assessment then contradicts recomputation
+and is rejected. No fresh facts or timestamps are invented to make grading pass.
+
+Focused tests include an actual operations loop and stdio MCP session against
+synthetic loopback HTTP observations, followed by candidate validation using only
+the approved workload/period. That establishes current runtime-output compatibility;
+it does not establish live cluster access or paid model grading. Other fixtures
+exercise target mismatch, missing verification, execution-target disagreement,
+legacy contracts, malformed/future/out-of-interval assessment times and altered
+classification. Immutable published release manifests remain unchanged; source
+changes require a newly reviewed patch release before release-bound tests can pass.
