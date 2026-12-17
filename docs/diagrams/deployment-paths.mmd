@@ -1,0 +1,10 @@
+flowchart LR
+  Reviewer --> Make[Make + owned demo controller]
+  Make --> Docker[Docker build + kind image load]
+  Docker --> Kind[Owned kind-bluecrest-demo + Calico]
+  Kind --> Helm[Existing application Helm chart]
+  Helm --> App[App profile: Streamlit CSV]
+  Helm --> Full[Optional full: gateway monitoring desks]
+  Opt[Optional opt-in azd: static verified only] --> Bicep[Bicep AKS + ACR]
+  Bicep --> Hook[Explicit build and Helm hook]
+  Hook --> Helm

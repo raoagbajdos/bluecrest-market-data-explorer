@@ -1,0 +1,69 @@
+{
+  "evidence_kind": "actual local prerequisites and blocked commands; not live deployment evidence",
+  "doctor": {
+    "at": "2026-12-17T12:55:06.612293+00:00",
+    "profile": "full",
+    "platform": "macOS-26.7.3-x86_64-i386-64bit",
+    "architecture": "x86_64",
+    "host_cpu_count": 8,
+    "host_disk_free_bytes": 494335754240,
+    "tools": {
+      "docker": "docker version 5.1.2",
+      "git": "git version 2.37.0",
+      "kind": "kind v0.31.0 go1.25.5 darwin/amd64",
+      "kubectl": "{\n  \"clientVersion\": {\n    \"major\": \"1\",\n    \"minor\": \"35\",\n    \"gitVersion\": \"v1.35.0\",\n    \"gitCommit\": \"66452049f3d692768c39c797b21b793dce80314e\",\n    \"gitTreeState\": \"clean\",\n    \"buildDate\": \"2025-12-17T12:41:05Z\",\n    \"goVersion\": \"go1.25.5\",\n    \"compiler\": \"gc\",\n    \"platform\": \"darwin/amd64\"\n  },\n  \"kustomizeVersion\": \"v5.7.1\"\n}",
+      "helm": "v3.19.0+g3d8990f",
+      "uv": "uv 0.13.13 (f213d1e48 2026-12-04 x86_64-apple-darwin)",
+      "rg": "ripgrep 15.2.0 (rev e89fff89ac)\n\nfeatures:+pcre2\nsimd(compile):+SSE2,+SSSE3,-AVX2\nsimd(runtime):+SSE2,+SSSE3,+AVX2\n\nPCRE2 10.45 is available (JIT is available)"
+    },
+    "ports": {
+      "18501": "free",
+      "18080": "free",
+      "19090": "free",
+      "13000": "free",
+      "19093": "free"
+    },
+    "problems": [
+      "Start a Docker Engine 24+ daemon; a Podman CLI shim is not the supported reviewer runtime"
+    ],
+    "host_memory_bytes": 17179869184,
+    "python_version": "3.12.10",
+    "browser_available": true,
+    "runtime": "unavailable or unsupported",
+    "other_observed_ports": {
+      "8501": "occupied",
+      "8080": "free",
+      "9090": "free",
+      "3000": "free"
+    },
+    "successful_verification_baseline": "Not measured by doctor; only an actual deployment can establish this",
+    "ok": false
+  },
+  "commands": [
+    {
+      "command": "make demo-up",
+      "exit": 2,
+      "tail": "ot the supported reviewer runtime\"\n  ],\n  \"host_memory_bytes\": 17179869184,\n  \"python_version\": \"3.12.10\",\n  \"browser_available\": true,\n  \"runtime\": \"unavailable or unsupported\",\n  \"other_observed_ports\": {\n    \"8501\": \"occupied\",\n    \"8080\": \"free\",\n    \"9090\": \"free\",\n    \"3000\": \"free\"\n  },\n  \"successful_verification_baseline\": \"Not measured by doctor; only an actual deployment can establish this\",\n  \"ok\": false\n}\nDemo failed: Prerequisites failed; no cluster mutation attempted. See .local/demo/doctor.json. Evidence: .local/demo; see docs/REVIEWER_ENVIRONMENT.md\nmake: *** [demo-up] Error 1\n"
+    },
+    {
+      "command": "make demo-up PROFILE=full",
+      "exit": 2,
+      "tail": "ot the supported reviewer runtime\"\n  ],\n  \"host_memory_bytes\": 17179869184,\n  \"python_version\": \"3.12.10\",\n  \"browser_available\": true,\n  \"runtime\": \"unavailable or unsupported\",\n  \"other_observed_ports\": {\n    \"8501\": \"occupied\",\n    \"8080\": \"free\",\n    \"9090\": \"free\",\n    \"3000\": \"free\"\n  },\n  \"successful_verification_baseline\": \"Not measured by doctor; only an actual deployment can establish this\",\n  \"ok\": false\n}\nDemo failed: Prerequisites failed; no cluster mutation attempted. See .local/demo/doctor.json. Evidence: .local/demo; see docs/REVIEWER_ENVIRONMENT.md\nmake: *** [demo-up] Error 1\n"
+    },
+    {
+      "command": "make demo-verify",
+      "exit": 2,
+      "tail": "uv run --locked python scripts/demo.py verify --profile \"auto\" \nDemo failed: No ownership record; refusing to adopt/delete a same-named cluster. Evidence: .local/demo; see docs/REVIEWER_ENVIRONMENT.md\nmake: *** [demo-verify] Error 1\n"
+    },
+    {
+      "command": "make demo-access",
+      "exit": 2,
+      "tail": "uv run --locked python scripts/demo.py access --profile \"auto\" --service \"app\" \nDemo failed: No ownership record; refusing to adopt/delete a same-named cluster. Evidence: .local/demo; see docs/REVIEWER_ENVIRONMENT.md\nmake: *** [demo-access] Error 1\n"
+    },
+    {
+      "command": "make demo-down",
+      "exit": 2,
+      "tail": "uv run --locked python scripts/demo.py down --profile \"auto\" \nDemo failed: kind failed with exit 1; inspect local tool/runtime health. Evidence: .local/demo; see docs/REVIEWER_ENVIRONMENT.md\nmake: *** [demo-down] Error 1\n"
+    }
+  ]
+}

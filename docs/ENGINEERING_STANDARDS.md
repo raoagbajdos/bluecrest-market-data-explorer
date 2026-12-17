@@ -15,7 +15,7 @@ uv run ruff format --check .
 uv run mypy src
 uv run pytest
 uv run python -m market_explorer.startup
-uv run yamllint --strict .yamllint .github infra
+uv run yamllint --strict .yamllint .github infra azure.yaml
 .local/bin/actionlint -shellcheck= -pyflakes=
 bash -n scripts/*.sh
 PATH="$PWD/.local/bin:$PATH" bash scripts/validate-platform.sh
@@ -63,8 +63,13 @@ The external pinned kube-prometheus-stack chart is separately rendered and its
 rules/dashboards/selectors checked. Its entire CRD catalogue is not schema-validated
 by the application-profile command. Rendering and matching selectors do not prove
 installation, target discovery, metric arrival, effective RBAC or CNI enforcement.
-Those require the opt-in local integration workflow and explicitly named
-`kind-bluecrest-demo` context. Missing Docker/kind is a blocker, not a passing gate.
+The app profile is now a mandatory ephemeral kind CI job; full monitoring/desks
+remain a separate manual integration workflow. Both use the explicitly named
+`kind-bluecrest-demo` context. Missing Docker is a blocker, not a passing gate.
 
 See [architecture audit](ARCHITECTURE_AUDIT.md), [decisions](decisions/README.md),
 [REPORT](../REPORT.md) and [evaluation strategy](EVALUATION_STRATEGY.md).
+
+The platform script additionally renders reviewer-full (28 resources) and Azure-app
+(4 resources) overlays; both reuse the chart. Calico and the external monitoring
+CRD catalogue still require live installation checks beyond these application schemas.

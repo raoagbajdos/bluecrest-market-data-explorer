@@ -149,3 +149,33 @@ failed on this x86_64 Mac; the matching amd64 binary ran successfully. Formattin
 and lint diffs were inspected. No additional runtime agents/frameworks, secrets,
 paid model calls, remote CI, pushes or public publishing were introduced. Exact
 executed checks and current infrastructure blockers are in REPORT.md.
+
+
+## Reviewer platform milestone — 2026-12-17
+
+The user supplied the detailed request preserved in docs/REVIEWER_REQUEST.md and
+the six desired Make commands. Starting commit was e4166f2. Coordinator inspected
+existing scripts, chart, tests, modes and actual runtime/tool/resource/port state.
+Native workers had disjoint ownership: desk/incident engineer owned desk resources,
+scoped RBAC/traffic verifier and persistent incident actions/report; cloud engineer
+owned optional azd/Bicep/static Azure checks; data engineer owned metadata/clock/date
+validation and data documentation. Coordinator owned the guarded lifecycle, Make,
+compatibility wrappers, CI, integration, output facts and final evidence.
+
+Key interface instructions were reuse the same Helm chart, no namespace/context
+model arguments, dedicated kubeconfig, named cluster only, real traffic proof rather
+than policy-presence success, read-only agent, explicit human recovery and no Azure
+provisioning or paid model calls. These are task summaries, not invented transcripts.
+Independent reviews found interrupted owner writes and partial upgrades could
+leave misleading/unrecoverable state; checkpoints/creation-label proof and
+transitional status/tests were added. Other findings corrected API DNAT port6443,
+CoreDNS readiness, browser propagation, missing rg prerequisite, HTTP-error false
+denial proof and unsafe adoption of existing incident resources. Reviewer reran
+nine production-controller contract tests independently; no livecluster was claimed.
+
+Official kind/Calico docs, actual version binaries, checksum downloads, azd exact-tag
+schema/support docs and Bicep compiler informed configuration. Local CLI installation
+used .local/bin only; no daemon/global editor configuration or Azure login was
+changed. Full suite, profile renders, browser checks and all actual Make failures
+are recorded in REPORT.md. No Azure provisioning, chargeable infrastructure, live
+model call, public publishing, remote workflow dispatch or push occurred.

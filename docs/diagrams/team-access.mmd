@@ -1,0 +1,12 @@
+flowchart LR
+  A[Aurora identity] --> AR[Namespace read Role]
+  AR --> AN[Aurora synthetic feed + quota]
+  M[Meridian identity] --> MR[Namespace read Role]
+  MR --> MN[Meridian synthetic feed + quota]
+  AN --> DNS[Allowed CoreDNS]
+  MN --> DNS
+  AN -. Calico cross-desk deny: live unverified .-> MN
+  Proof[Actual traffic Job gate] --> AN
+  Proof --> MN
+  Agent[Read-only operations agent] --> GW[Bluecrest scoped gateway]
+  GW --> BC[Approved Bluecrest workloads only]

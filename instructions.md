@@ -315,3 +315,22 @@ the vendored ServiceMonitor schema. Document external monitoring chart validatio
 gaps. Reject derived float overflow before evidence and chart rendering, retain
 missing-observation semantics, use dataset currency labels, and clear prior answers
 on new submit so provider failure cannot display an old success as a new answer.
+
+
+## Reviewer environment and optional platform extension
+
+Provide Make doctor/demo-up/demo-verify/demo-access/demo-down through the single
+owned local controller. A same-name kind cluster is not ownership: require exact
+node IDs, clusterUID, repository marker and creation proof; retain recoverable
+checkpoints and refuse unknown/deadAPI deletion. Dedicated kubeconfig and context,
+bounded processes, loopback forwards, app/full profiles, actual browser/traffic
+verification and honest pending/failed status are required. Reuse Helm for app/full
+and optional azd/AKS. Default CI must deploy app on kind without cloud/model keys;
+full remains separately explicit. Use separate fictional desk namespaces, quotas,
+identities, Calico and actual permitted/rejected traffic tests. Keep incident
+injection/recovery operator-only, with production read-only agent evidence,
+independent ServiceHTTP proof and current-generation recovery checks. Distinguish
+UTC loadtime from historical date-only observations; never mark old CSV unhealthy
+without an updatepolicy. No replay/batch is claimed while core live acceptance is
+blocked. Optional Azure Bicep/azd preparation is static only with explicit opt-in
+for future provisioning; ignore Azure environment state from Git and Docker.

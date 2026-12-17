@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant Human
+  participant Operator as Guarded operator CLI
+  participant K8s as Owned demo cluster
+  participant Agent as Scripted or optional live read-only agent
+  participant UI as Streamlit/report
+  Human->>Operator: prepare, then break
+  Operator->>K8s: Change disposable revision
+  K8s-->>Operator: Progress deadline failed, old availability observed separately
+  Human->>Agent: Investigate incident-demo
+  Agent->>K8s: Scoped tools through gateway
+  K8s-->>Agent: Deployment, events, telemetry evidence
+  Agent->>UI: Validated facts and collection limits
+  Operator->>K8s: Endpoint + Service HTTP + port-forward checks
+  Operator->>UI: Sanitized incident evidence report
+  Human->>Operator: recover
+  Operator->>K8s: Rollback and verify again

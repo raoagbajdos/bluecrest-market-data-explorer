@@ -102,3 +102,17 @@ kind delete cluster --name bluecrest-demo
 
 Stop only port-forward processes you started. Remove ignored local credentials
 separately when finished; no global editor/Codex configuration is changed.
+
+
+## Reviewer interview script (on a supported Docker host)
+
+1. Run `make doctor`; identify actual runtime/CPU/memory/ports, without claiming a hardware minimum.
+2. Run `make demo-up PROFILE=full`; explain ownership proof and the shared Helm chart.
+3. In another terminal run `make demo-access START=true`; show CSV charts, source identity, historical session dates versus loadtime, and labelled scripted decisions.
+4. Run `make demo-verify`; show actual desk identity denials and DNS/HTTP/CNI proof, not merely YAML.
+5. Run `bash scripts/incident-demo.sh prepare`, then `break`, then `collect`; show failed revision, remaining availability, endpoint and independent HTTP observations, plus agent facts and limits.
+6. A human runs `bash scripts/incident-demo.sh recover`; compare the recovered report, requiring current controller generation and newest-revision readiness.
+7. Stop forwards and run `make demo-down`; explain retained reports/secrets/images and why namespaces alone are not hostile tenant isolation. Azure remains an optional static-validated, billable path.
+
+These are demonstration instructions, not a transcript of a successful run here.
+This machine's unavailable runtime prevents the live Kubernetes steps.

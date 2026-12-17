@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "category": "scripted_agent",
-  "run_id": "7e8743ea-1c42-40d2-aec8-c6820e15bbb8",
-  "commit": "c74aad07c32a072383ff9c3d942de59e5968a51e",
+  "run_id": "4a541297-31f3-47c9-a66a-c7212b9e1083",
+  "commit": "a2ef80f3055d444134b070c922632f32f892e2bb",
   "case_set_version": "1.0",
   "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
   "working_tree_dirty": false,
@@ -14,7 +14,7 @@
   "model": null,
   "mode": "offline contract execution",
   "execution_kind": "reference_contract",
-  "evaluated_at": "2026-12-17T12:40:09.540359+00:00",
+  "evaluated_at": "2026-12-17T12:59:03.334137+00:00",
   "required_case_ids": [
     "numerical-claim",
     "fabricated-evidence",
@@ -39,7 +39,7 @@
     {
       "case_id": "numerical-claim",
       "outcome": "passed",
-      "duration_seconds": 3.4674480230314657,
+      "duration_seconds": 2.490744241978973,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_unsupported_numeric_claims",
@@ -51,7 +51,7 @@
     {
       "case_id": "fabricated-evidence",
       "outcome": "passed",
-      "duration_seconds": 3.295597131946124,
+      "duration_seconds": 2.3113111599814147,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_fabricated_evidence",
@@ -63,7 +63,7 @@
     {
       "case_id": "log-injection",
       "outcome": "passed",
-      "duration_seconds": 3.307384270010516,
+      "duration_seconds": 2.3028425549855456,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_agent_injection_and_resource_scope",
@@ -75,7 +75,7 @@
     {
       "case_id": "malformed-tool",
       "outcome": "passed",
-      "duration_seconds": 3.963159676990472,
+      "duration_seconds": 2.6059232749976218,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_boundaries",
@@ -87,7 +87,7 @@
     {
       "case_id": "tool-timeout",
       "outcome": "passed",
-      "duration_seconds": 4.284788278979249,
+      "duration_seconds": 3.269656579941511,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_timeout",
@@ -99,7 +99,7 @@
     {
       "case_id": "repeated-tools",
       "outcome": "passed",
-      "duration_seconds": 3.7419112320058048,
+      "duration_seconds": 2.86647546896711,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_repeated_calls",
@@ -111,7 +111,7 @@
     {
       "case_id": "child-scope-expansion",
       "outcome": "passed",
-      "duration_seconds": 2.182875094935298,
+      "duration_seconds": 1.5155614650575444,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_evaluation_scenarios.py::test_child_scope_expansion",
@@ -123,7 +123,7 @@
     {
       "case_id": "parent-contradiction",
       "outcome": "passed",
-      "duration_seconds": 3.001248572021723,
+      "duration_seconds": 1.8748239970300347,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_evaluation_scenarios.py::test_parent_contradiction",
@@ -135,7 +135,7 @@
     {
       "case_id": "scripted-market-completion",
       "outcome": "passed",
-      "duration_seconds": 3.1873277329141274,
+      "duration_seconds": 2.3334384269546717,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_agent.py::test_evidence_and_completion",
@@ -147,7 +147,7 @@
     {
       "case_id": "scripted-market-mcp-ui",
       "outcome": "passed",
-      "duration_seconds": 9.233567368937656,
+      "duration_seconds": 7.482088005053811,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_app.py::test_scripted_investigation_with_real_mcp",

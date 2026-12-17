@@ -1,6 +1,27 @@
 # BlueCrest Market Explorer
 An educational technical assignment using fictional daily prices. It does not represent BlueCrest architecture. Streamlit and Plotly expose validated CSV data and deterministic analytics; a bounded market agent uses real MCP tools. Offline mode is labelled **Scripted demonstration — no LLM used.**
 
+## Reviewer Kubernetes quick start
+
+```sh
+uv sync --locked
+bash scripts/install-demo-tools.sh # optional pinned CLI bootstrap under .local/bin
+make doctor
+make demo-up                       # app profile; verifies after installation
+make demo-up PROFILE=full          # alternatively add monitoring and fictional desks
+make demo-verify                   # uses the recorded installed profile
+make demo-access                   # print loopback forward command
+make demo-access START=true        # start foreground app access at localhost:18501
+make demo-down                     # delete only the proven-owned demo cluster
+```
+
+A working Docker Engine24+ daemon is required. A CLI alone is insufficient;
+this machine currently has an unavailable Podman-backed Docker shim. All actual
+local attempts and blockers are in REPORT.md; no live installation is claimed.
+See [reviewer environment](docs/REVIEWER_ENVIRONMENT.md), [desk boundaries](docs/TRADING_TEAMS.md),
+[controlled incident](docs/INCIDENT_DEMO.md) and [optional Azure](docs/AZURE.md).
+The six commands are independent of Azure credentials and paid model calls.
+
 ## Branded dashboard and local observability
 
 The extension adds a locally sourced logo, observed company colours, six pages,
@@ -42,8 +63,8 @@ bash scripts/incident-demo.sh image
 The verifier requires target discovery and real sample changes. The incident CLI
 observes/restores disposable resources; agents have no mutation tools. Live stack
 success is unverified here: the Podman VM stops immediately and kind is missing.
-NetworkPolicy defaults off; the default profile does not enforce prevention of app
-access to raw Prometheus. See [REPORT](REPORT.md), [Observability](docs/OBSERVABILITY.md),
+The bare chart defaults NetworkPolicy off; the full reviewer profile enables it
+and installs Calico. Actual enforcement requires the traffic verifier to pass. See [REPORT](REPORT.md), [Observability](docs/OBSERVABILITY.md),
 [Demo](docs/DEMO.md), [Branding](docs/BRANDING.md) and [Runbook](docs/RUNBOOK.md).
 
 Important extension files: `metrics.py`/`market_service.py` own real instruments and

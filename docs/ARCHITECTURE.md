@@ -127,3 +127,22 @@ controlled verification, scripted behaviour and absent production capabilities.
 [Decision records](decisions/README.md) explain the alternatives, failure modes
 and revisit conditions for this implemented design. This is a modular Python
 application with a separate diagnostic gateway, not event sourcing or CQRS.
+
+
+## Reviewer deployment extension
+
+The [owned local controller](../scripts/demo.py) is the single setup lifecycle;
+Make and legacy scripts call it. Dedicated kubeconfig, containerIDs, clusterUID and
+creation markers prevent same-name adoption/deletion. Calico enables enforceable
+policies; the [desk verifier](../scripts/verify-desks.sh) must demonstrate actual
+allowed/denied traffic. Two synthetic namespaces are business desks, not agents.
+The optional azd Bicep path reuses the same Helm chart with an explicit owned hook.
+Both full local acceptance and Azure provisioning remain unverified here.
+
+- [Deployment paths](diagrams/deployment-paths.svg), [source](diagrams/deployment-paths.mmd): Make→owned kind/image→shared Helm; optional azd→AKS/ACR→hook→same Helm.
+- [Team boundaries](diagrams/team-access.svg), [source](diagrams/team-access.mmd): distinct identities→namespaceRoles/quotas; DNS allowed and cross-desk HTTP must be denied.
+- [Incident flow](diagrams/incident-recovery.svg), [source](diagrams/incident-recovery.mmd): humanbreak→failedrevision→read-only evidence→independent connectivityproof→humanrecovery.
+
+[Reviewer guide](REVIEWER_ENVIRONMENT.md) describes failure/retry/retention;
+[data contract](DATA_CONTRACT.md) distinguishes session dates from UTC load time.
+No replay clock, operational freshness policy or exactly-once batch claim is added.
