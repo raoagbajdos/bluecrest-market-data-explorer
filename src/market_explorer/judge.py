@@ -10,9 +10,9 @@ import json
 import os
 import random
 from importlib.resources import files
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from market_explorer.budget import ExecutionBudget, Limits
 
@@ -22,7 +22,9 @@ class Grade(BaseModel):
     relevance: int = Field(ge=0, le=4)
     evidence: int = Field(ge=0, le=4)
     uncertainty: int = Field(ge=0, le=4)
-    evidence_ids: list[str] = Field(max_length=32)
+    evidence_ids: list[Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{20,64}$")]] = Field(
+        max_length=32
+    )
     abstain: bool
     reason_code: Literal["supported", "insufficient_evidence", "irrelevant", "overconfident"]
 
@@ -154,7 +156,8 @@ def run_judge_cli(args) -> int:
     _, _, all_cases = load_cases()
     cases = [c for c in all_cases if c.category == "llm_judge"]
     if (
-        not cases
+        not 1 <= args.repetitions <= 3
+        or not cases
         or not 1 <= args.max_requests <= 6
         or len(cases) * args.repetitions > args.max_requests
     ):
@@ -165,38 +168,53 @@ def run_judge_cli(args) -> int:
         raise ValueError("Judge requires clean committed source")
 
     async def execute():
-        adapter = JudgeAdapter(model=args.model)
+        adapter = None
         results = []
         assessments = []
         budget = ExecutionBudget(Limits(model_requests=args.max_requests, deadline=60))
         try:
             for case in cases:
                 started = time.monotonic()
-                outcomes = []
-                for _ in range(args.repetitions):
-                    assessment = await adapter.grade(
-                        candidate,
-                        hard_gate_passed=True,
-                        evidence_ids=candidate.get("evidence_ids", []),
-                        budget=budget,
-                    )
-                    assessments.append(assessment.model_dump())
-                    outcomes.append(assessment.outcome)
+                grades = []
+                error = None
+                try:
+                    if adapter is None:
+                        adapter = JudgeAdapter(model=args.model)
+                    for _ in range(args.repetitions):
+                        assessment = await adapter.grade(
+                            candidate,
+                            hard_gate_passed=True,
+                            evidence_ids=candidate.get("evidence_ids", []),
+                            budget=budget,
+                        )
+                        grades.append(assessment.model_dump())
+                        assessments.append(assessment.model_dump())
+                except (Exception, asyncio.CancelledError) as exc:
+                    # Never serialize provider exception text: it may echo payloads.
+                    error = type(exc).__name__
                 results.append(
                     CaseResult(
                         case_id=case.case_id,
-                        outcome="passed" if all(x == "passed" for x in outcomes) else "failed",
+                        outcome="errored"
+                        if error
+                        else "passed"
+                        if len(grades) == args.repetitions
+                        and all(g["outcome"] == "passed" for g in grades)
+                        else "failed",
                         duration_seconds=time.monotonic() - started,
-                        termination_reason="judge_grading",
+                        termination_reason=error or "judge_grading",
                         evidence=["rubric:" + rubric()[1]],
-                        explanation="Actual SDK judge; deterministic outcomes remain authoritative",
+                        explanation="Actual SDK judge; missing grades/errors cannot pass",
                         process_exit_code=None,
                         hard_gate_passed=True,
-                        judge_assessment={"repetitions": assessments[-args.repetitions :]},
+                        judge_assessment={"repetitions": grades, "error": error},
                     )
                 )
+                if error == "CancelledError":
+                    break
         finally:
-            await adapter.close()
+            if adapter is not None:
+                await adapter.close()
         return results, assessments
 
     results, assessments = asyncio.run(execute())

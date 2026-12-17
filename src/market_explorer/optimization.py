@@ -7,6 +7,7 @@ Only the selected challenger and incumbent see the sealed holdout, once.
 """
 
 import argparse
+import asyncio
 import hashlib
 import json
 from dataclasses import dataclass
@@ -55,9 +56,15 @@ class Experiment:
     repetitions: int = 1
     max_candidates: int = 3
     incumbent_release_digest: str = "controlled-fixture"
+    trial_timeout: float = 30
 
     def validate(self) -> None:
-        if self.incumbent not in STRATEGIES or not self.development or not self.holdout:
+        if (
+            self.incumbent not in STRATEGIES
+            or not self.development
+            or not self.holdout
+            or max(len(self.development), len(self.holdout)) > 32
+        ):
             raise ValueError("Nonempty independent partitions and valid incumbent required")
         if (
             set(self.development) & set(self.holdout)
@@ -65,7 +72,11 @@ class Experiment:
             or len(set(self.holdout)) != len(self.holdout)
         ):
             raise ValueError("Scenario partitions overlap or duplicate")
-        if not 1 <= self.repetitions <= 3 or not 1 <= self.max_candidates <= 3:
+        if (
+            not 0 < self.trial_timeout <= 30
+            or not 1 <= self.repetitions <= 3
+            or not 1 <= self.max_candidates <= 3
+        ):
             raise ValueError("Experiment bounds exceeded")
 
     @property
@@ -105,7 +116,16 @@ class Optimizer:
             rows = []
             for case in cases:
                 for _ in range(self.experiment.repetitions):
-                    result = await shared.call("tool", lambda: evaluate(strategy, case, shared))
+                    remaining = shared.remaining_seconds()
+                    if remaining <= 0:
+                        raise TimeoutError("Experiment deadline exhausted")
+                    # The callback's real model/tool calls reserve their own counters.
+                    # Holding a parent slot here would deadlock concurrency=1 and
+                    # count a whole trial as an extra tool call.
+                    result = await asyncio.wait_for(
+                        evaluate(strategy, case, shared),
+                        timeout=min(remaining, self.experiment.trial_timeout),
+                    )
                     if (
                         not isinstance(result, Trial)
                         or result.tool_calls < 0
@@ -174,7 +194,16 @@ class Optimizer:
             and r["evidence_coverage"] >= b["evidence_coverage"]
             for r, b in zip(holdout_challenger, holdout_base, strict=True)
         )
+        from datetime import UTC, datetime
+        from uuid import uuid4
+
+        from market_explorer.execution import commit_identity
+
         report = {
+            "run_id": str(uuid4()),
+            "evaluated_at": datetime.now(UTC).isoformat(),
+            "commit": commit_identity(),
+            "trial_evaluations": len(reported_usage),
             "schema_version": "1",
             "mode": mode,
             "simulated": mode == "simulated",

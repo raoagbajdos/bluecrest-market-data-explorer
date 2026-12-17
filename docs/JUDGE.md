@@ -35,3 +35,8 @@ passed both modules. Paid grading, human calibration and live model comparison
 were not executed. The packaged calibration examples are explicitly synthetic and
 unreviewed; they do not establish human agreement. Shared evaluation CLI/schema
 integration is coordinated separately and must pass its own gates.
+
+Follow-up controlled checks passed19 tests. The CLI records per-case execution
+errors and missing grades as errored results using sanitized exception classes;
+provider error text never enters reports. A cancellation stops further grading
+and closes the SDK. Grade references require hash-shaped approved evidence IDs.

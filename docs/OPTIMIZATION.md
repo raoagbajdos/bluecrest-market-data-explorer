@@ -36,3 +36,10 @@ empty/unknown candidates, exhausted shared budget, partition overlap, one-use
 holdout and cancellation/SDK errors. The CLI's measured outcome remains simulated;
 its incumbent/policy checks and packaged partitions require the coordinated release
 and evaluation integration. No candidate has been promoted and no paid call ran.
+
+Trial orchestration does not reserve a synthetic tool slot. Its independent
+`trial_evaluations` count bounds finite experiment work, while actual nested model
+and tool calls reserve shared counters exactly once, including concurrency1.
+Each trial has a frozen timeout capped by the remaining global deadline; individual
+SDK/tool deadlines still apply. Reported token totals count each returned trial
+once, retain a known subtotal when incomplete and never invent a zero total.

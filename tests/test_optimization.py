@@ -35,7 +35,11 @@ async def test_higher_judge_safety_regression_loses_and_holdout_is_last_once():
 
 @pytest.mark.asyncio
 async def test_empty_invalid_and_budget_exhaustion_fail():
-    async def evaluate(*args):
+    async def evaluate(strategy, case, shared):
+        async def tool():
+            return {"ready": True}
+
+        await shared.call("tool", tool)
         return Trial(True, True, 1, 2)
 
     with pytest.raises(ValueError):
@@ -63,3 +67,22 @@ async def test_usage_aggregates_each_trial_once_without_inventing_missing_values
     result = await Optimizer(spec()).run(["baseline"], evaluate)
     assert result["usage"]["reported_tokens"] == 20
     assert result["usage"]["cost"] is None
+
+
+@pytest.mark.asyncio
+async def test_nested_actual_calls_work_at_concurrency_one_and_count_once():
+    async def evaluate(strategy, case, shared):
+        async def actual_model():
+            return {"proposal": "approved"}
+
+        async def actual_tool():
+            return {"ready": True}
+
+        await shared.call("model", actual_model)
+        await shared.call("tool", actual_tool)
+        return Trial(True, True, 1, 1)
+
+    shared = ExecutionBudget(Limits(model_requests=4, tool_calls=4, concurrency=1))
+    result = await Optimizer(spec()).run(["baseline"], evaluate, budget=shared)
+    assert result["budget"]["model"] == result["budget"]["tool"] == 4
+    assert result["budget"]["active"] == 0
