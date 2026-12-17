@@ -29,6 +29,22 @@ Implementation: `app.py, agent.py, ops_agent.py` (source modules are under `src/
 
 Implementation: `ops_client.py, ops_gateway.py; infra/helm/market-explorer` (source modules are under `src/market_explorer`).
 
+## CSV ingestion and analytical flow
+
+![CSV data flow](diagrams/csv-data-flow.svg)
+
+[Mermaid source](diagrams/csv-data-flow.mmd). Trusted CSV → bounded validation →
+sorted snapshot/content hash → selected window → shared service → pure analytics
+→ effective dates, warnings and evidence → chart or validated answer.
+`data.load_dataset` reads actual bytes on every Markets rerun; MCP gets a trusted
+source path and binds its own startup snapshot. `market_service` caches calculations
+by byte identity, selection and metrics, returning deep copies. The frozen Snapshot
+contains a mutable DataFrame: immutability is a caller contract, not deep enforcement.
+No interpolation, FX conversion or dividend adjustment occurs. Volatility uses
+sample standard deviation of available returns and 252 observations/year; insufficient
+samples produce null with warnings. This choice favours explicit missing data over
+plausible-looking invented values.
+
 ## Market sequence
 
 ![Market sequence](diagrams/market-sequence.svg)
@@ -98,8 +114,16 @@ and [Evidence index](EVIDENCE_INDEX.md).
 
 ## Render validation
 
-Run `bash docs/diagrams/render.sh` to regenerate all eight SVGs with pinned Mermaid
+Run `bash docs/diagrams/render.sh` to regenerate all maintained SVGs with pinned Mermaid
 CLI 12.2.0. If using an installed browser, supply `MERMAID_PUPPETEER_CONFIG` pointing
 to a local Puppeteer JSON file with its executablePath; machine-specific paths stay
 outside source control. This milestone actually rendered every maintained source
 with installed local Chrome. SVGs are diagram artifacts, not runtime screenshots.
+
+## Review and decisions
+
+[Architecture audit](ARCHITECTURE_AUDIT.md) separates source implementation,
+controlled verification, scripted behaviour and absent production capabilities.
+[Decision records](decisions/README.md) explain the alternatives, failure modes
+and revisit conditions for this implemented design. This is a modular Python
+application with a separate diagnostic gateway, not event sourcing or CQRS.

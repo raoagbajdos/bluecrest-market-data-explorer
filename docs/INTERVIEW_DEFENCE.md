@@ -54,7 +54,7 @@ Use REPORT.md for commands and observed results. Framework tests, protocol tests
 
 **What would I improve in another week?**
 
-First unblock local runtime verification and run failure/RBAC exercises; add browser Plotly interaction coverage, then live-model quality evaluation with approved credentials. Add production auth and operational controls only against concrete requirements.
+First unblock local runtime verification and run failure/RBAC exercises, then live-model quality evaluation with approved credentials. Browser Plotly interaction coverage already exists. Add production auth and operational controls only against concrete requirements.
 
 **Why a separate gateway rather than Kubernetes credentials in Streamlit?**
 

@@ -1,0 +1,11 @@
+flowchart LR
+  C[Trusted configured CSV] --> L[Bounded bytes and schema validation]
+  L --> S[Sorted snapshot and SHA256 identity]
+  S --> UI[Streamlit window selection]
+  S --> M[Market MCP startup snapshot]
+  UI --> A[Shared market service]
+  M --> A
+  A --> P[Pure percentage analytics]
+  P --> E[Effective dates, warnings and evidence hash]
+  E --> V[Plotly charts or validated agent output]
+  L -->|invalid| X[Visible startup or UI failure]
