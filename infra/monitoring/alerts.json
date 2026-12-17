@@ -56,7 +56,8 @@
           "expr": "(sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\",status=~\"error|rejected|unavailable|timeout\"}[5m])) / sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) > 0.2) and (sum(increase(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) >= 10)",
           "for": "3m",
           "labels": {
-            "severity": "warning"
+            "severity": "warning",
+            "namespace": "bluecrest"
           },
           "annotations": {
             "summary": "Gateway errors exceed 20 percent with at least ten requests.",

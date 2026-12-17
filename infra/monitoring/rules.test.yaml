@@ -167,7 +167,8 @@
           "exp_alerts": [
             {
               "exp_labels": {
-                "severity": "warning"
+                "severity": "warning",
+                "namespace": "bluecrest"
               },
               "exp_annotations": {
                 "summary": "Gateway errors exceed 20 percent with at least ten requests.",
