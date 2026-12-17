@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Static application-profile validation only: no API contact or deployment.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$PWD/.local/bin:$PATH"
+for tool in helm kubeconform; do command -v "$tool" >/dev/null; done
+helm version --short
+kubeconform -v
+output=.local/platform-validation
+mkdir -p "$output"
+chart=infra/helm/market-explorer
+for gateway in false true; do
+  for monitoring in false true; do
+    for policy in false true; do
+      name="gateway-$gateway-monitoring-$monitoring-policy-$policy"
+      flags=(--set "gateway.enabled=$gateway" --set "monitoring.enabled=$monitoring" --set "networkPolicy.enabled=$policy")
+      helm lint "$chart" "${flags[@]}"
+      helm template market-explorer "$chart" -n bluecrest "${flags[@]}" --api-versions monitoring.coreos.com/v1/ServiceMonitor > "$output/$name.yaml"
+      kubeconform -strict -summary -kubernetes-version 1.35.0 -schema-location default -schema-location 'infra/schemas/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' "$output/$name.yaml"
+    done
+  done
+done
+# Invalid values must fail before rendering resources.
+if helm template invalid "$chart" --set replicas=0 > "$output/invalid.yaml" 2> "$output/invalid.log"; then
+  echo 'Invalid replica count unexpectedly accepted' >&2
+  exit 1
+fi
+if helm template missing-crd "$chart" --set monitoring.enabled=true > "$output/missing-crd.yaml" 2> "$output/missing-crd.log"; then
+  echo 'Monitoring without CRDs unexpectedly accepted' >&2
+  exit 1
+fi
+echo 'PASS: eight application profiles; invalid values and missing CRDs rejected'
