@@ -40,3 +40,16 @@ Follow-up controlled checks passed19 tests. The CLI records per-case execution
 errors and missing grades as errored results using sanitized exception classes;
 provider error text never enters reports. A cancellation stops further grading
 and closes the SDK. Grade references require hash-shaped approved evidence IDs.
+
+Candidate binding is stricter than report-directory validation: `candidate` must
+be a complete production `IncidentReport`, not a status-only object. The deterministic
+validator reconstructs facts from hashed evidence and checks scope/period. Candidate
+status, termination and execution outcome must all be completed; execution commit
+and both runtime release identities must match the current reviewed release. The
+supplied evidence IDs must exactly match the validated envelopes. Those validated
+observations replace any separately submitted evidence before grading. A green
+report directory cannot legitimise unrelated or fluent-but-wrong candidate content.
+This remains semantic validation of an operator-selected artifact, not enterprise
+signature authentication of its telemetry origin. Follow-up focused checks passed
+24 tests, including unsupported facts, stale commit/release, unrelated references
+and partial-timeout rejection.

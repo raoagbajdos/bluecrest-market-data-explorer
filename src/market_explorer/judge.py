@@ -119,6 +119,55 @@ class JudgeAdapter:
         )
 
 
+def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict:
+    """Bind a grade to the actual deterministic result, not an unrelated green run.
+
+    This is semantic validation of an operator-selected artifact, not a signature
+    proving that telemetry originated in an authenticated enterprise cluster.
+    """
+    from datetime import datetime
+
+    from market_explorer.result_models import validate_incident_output
+
+    context = payload.get("approved_context", {})
+    if context.get("workload_id") not in {"market-explorer", "incident-demo"}:
+        raise ValueError("Judge scope is not an approved workload")
+    try:
+        start, end = (datetime.fromisoformat(context[k]) for k in ("start", "end"))
+        if start.tzinfo is None or end.tzinfo is None or start >= end:
+            raise ValueError("Invalid observation period")
+    except (ValueError, TypeError, KeyError):
+        raise ValueError("Judge requires a bounded aware observation period") from None
+    candidate = validate_incident_output(payload["candidate"], context["workload_id"], context)
+    execution = candidate.get("execution", {})
+    if (
+        candidate["status"] != "completed"
+        or candidate["termination_reason"] != "completed"
+        or execution.get("outcome") != "completed"
+        or execution.get("termination_reason") != "completed"
+    ):
+        raise ValueError("Incomplete candidate cannot pass deterministic grading")
+    if execution.get("commit") != commit:
+        raise ValueError("Candidate execution commit mismatch")
+    current = releases["operations"]
+    for identity in (candidate.get("release"), execution.get("release")):
+        if not isinstance(identity, dict) or {
+            k: v for k, v in identity.items() if k != "resolved_model"
+        } != {k: v for k, v in current.items() if k != "resolved_model"}:
+            raise ValueError("Candidate runtime release mismatch")
+    if payload.get("candidate_release_digest") != current["release_digest"]:
+        raise ValueError("Candidate release does not match reviewed release")
+    references = [e["evidence_id"] for e in candidate["evidence"]]
+    if payload.get("evidence_ids") != references:
+        raise ValueError("Candidate references do not match validated observations")
+    return {
+        **payload,
+        "candidate": candidate,
+        "evidence": candidate["evidence"],
+        "evidence_ids": references,
+    }
+
+
 def run_judge_cli(args) -> int:
     """Explicit paid entry point; ordinary CI calls only controlled transports."""
     if not args.allow_live or os.environ.get("BLUECREST_ENABLE_LIVE_JUDGE") != "1":
@@ -150,8 +199,7 @@ def run_judge_cli(args) -> int:
         source_identity()["commit"],
     )
     releases = current_release_identities()
-    if candidate.get("candidate_release_digest") != releases["operations"]["release_digest"]:
-        raise ValueError("Candidate release does not match reviewed release")
+    candidate = validate_judge_candidate(candidate, releases, source_identity()["commit"])
 
     _, _, all_cases = load_cases()
     cases = [c for c in all_cases if c.category == "llm_judge"]

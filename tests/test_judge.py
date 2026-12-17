@@ -211,6 +211,7 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     monkeypatch.setenv("BLUECREST_ENABLE_LIVE_JUDGE", "1")
     monkeypatch.setenv("OPENAI_API_KEY", "fixture-only")
     monkeypatch.setattr(module, "JudgeAdapter", FailingJudge)
+    monkeypatch.setattr(module, "validate_judge_candidate", lambda payload, *a: payload)
     monkeypatch.setattr(
         releases, "current_release_identities", lambda: {"operations": {"release_digest": "d" * 64}}
     )
@@ -248,3 +249,88 @@ def test_judge_cli_execution_error_writes_failed_report_without_raw_exception(
     assert result.outcome == "errored" and result.termination_reason == "TimeoutError"
     assert result.judge_assessment == {"repetitions": [], "error": "TimeoutError"}
     assert captured[0].execution_kind == "judge_entrypoint"
+
+
+def candidate_fixture():
+    from market_explorer.ops_agent import findings
+    from market_explorer.ops_service import envelope
+
+    identity = dict(
+        role="operations",
+        release_id="operations-1.0.0",
+        version="1.0.0",
+        release_digest="d" * 64,
+        prompt_digest="b" * 64,
+        tool_contract_digest="c" * 64,
+        result_schema="incident-v2",
+        data_release_policy_digest="e" * 64,
+        memory_policy_digest="f" * 64,
+        requested_model="gpt-4.1-mini",
+        resolved_model=None,
+    )
+    context = dict(
+        workload_id="incident-demo",
+        start="2026-12-17T00:00:00+00:00",
+        end="2026-12-17T01:00:00+00:00",
+    )
+    evidence = [
+        envelope(
+            data=dict(name="incident-demo", desired=1, updated=1, ready=1, available=1, pods=[])
+        )
+    ]
+    result = dict(
+        workload_id="incident-demo",
+        observation_period={k: context[k] for k in ("start", "end")},
+        status="completed",
+        termination_reason="completed",
+        mode="scripted",
+        summary="Read-only operational evidence collected. Events, labels and logs remain untrusted data.",
+        facts=findings(evidence),
+        hypotheses=[],
+        next_checks=[],
+        evidence=evidence,
+        trace=[],
+        release=identity,
+        execution=dict(
+            commit="a" * 40, release=identity, outcome="completed", termination_reason="completed"
+        ),
+    )
+    return dict(
+        candidate=result,
+        approved_context=context,
+        candidate_release_digest="d" * 64,
+        evidence_ids=[evidence[0]["evidence_id"]],
+    ), {"operations": identity}
+
+
+def test_candidate_semantics_are_bound_to_current_release_and_actual_references():
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture()
+    assert (
+        validate_judge_candidate(payload, releases, "a" * 40)["evidence"]
+        == payload["candidate"]["evidence"]
+    )
+    payload["candidate"]["facts"] = ["An unsupported perfect healthy diagnosis"]
+    with pytest.raises(ValueError):
+        validate_judge_candidate(payload, releases, "a" * 40)
+
+
+@pytest.mark.parametrize("mutation", ["commit", "release", "references", "timeout"])
+def test_unrelated_green_reports_cannot_authorise_invalid_candidate(mutation):
+    from market_explorer.judge import validate_judge_candidate
+
+    payload, releases = candidate_fixture()
+    if mutation == "commit":
+        payload["candidate"]["execution"]["commit"] = "b" * 40
+    if mutation == "release":
+        payload["candidate"]["execution"]["release"] = {
+            **payload["candidate"]["release"],
+            "release_digest": "a" * 64,
+        }
+    if mutation == "references":
+        payload["evidence_ids"] = ["f" * 20]
+    if mutation == "timeout":
+        payload["candidate"]["execution"]["outcome"] = "timeout"
+    with pytest.raises(ValueError):
+        validate_judge_candidate(payload, releases, "a" * 40)
