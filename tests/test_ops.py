@@ -381,3 +381,68 @@ def test_agent_timezone_offsets_cannot_expand_window():
     }
     with pytest.raises(ValueError, match="scope"):
         validate_proposal(proposal, context, {"get_metric_series": {"type": "object"}})
+
+
+def memory_evidence(usage, request, *, state="connected", unit="MiB", duplicate=False):
+    def item(metric, value):
+        rows = (
+            []
+            if value is None
+            else [{"labels": {"pod": "owned-pod", "container": "app"}, "values": [[1234, value]]}]
+        )
+        if duplicate and metric == "memory_requests":
+            rows = rows + rows
+        return {
+            "metric_id": metric,
+            "state": state,
+            "data": {
+                "state": state,
+                "unit": unit,
+                "series": rows,
+                "current_source_observed_at": "2026-12-17T00:00:05+00:00",
+            },
+        }
+
+    return [item("memory", usage), item("memory_requests", request)]
+
+
+@pytest.mark.parametrize(
+    ("usage", "requested", "expected"),
+    [(128, 64, "exceeds"), (32, 64, "is at or below"), (64, 64, "is at or below")],
+)
+def test_memory_comparison_same_container_hand_values(usage, requested, expected):
+    from market_explorer.ops_agent import findings
+
+    result = findings(memory_evidence(usage, requested))
+    assert len(result) == 1
+    assert f"owned-pod/app: memory working set {usage:.3f} MiB {expected}" in result[0]
+    assert f"request {requested:.3f} MiB" in result[0]
+    assert "not an atomic observation" in result[0]
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        memory_evidence(128, None),
+        memory_evidence(None, 64),
+        memory_evidence(128, 64, duplicate=True),
+        memory_evidence(128, 64, state="stale"),
+        memory_evidence(128, 64, unit="bytes"),
+        memory_evidence(float("nan"), 64),
+    ],
+)
+def test_memory_comparison_unavailable_never_guesses(evidence):
+    from market_explorer.ops_agent import memory_comparisons
+
+    result = memory_comparisons(evidence)
+    assert result and all("unavailable" in fact for fact in result)
+    assert not any("exceeds" in fact or "is at or below" in fact for fact in result)
+
+
+def test_memory_comparison_never_crosses_container_identity():
+    from market_explorer.ops_agent import memory_comparisons
+
+    evidence = memory_evidence(128, 64)
+    evidence[1]["data"]["series"][0]["labels"]["container"] = "other"
+    result = memory_comparisons(evidence)
+    assert len(result) == 2 and all("unavailable" in fact for fact in result)

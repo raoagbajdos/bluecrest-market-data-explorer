@@ -145,18 +145,88 @@ def findings(evidence):
             )
         if item.get("metric_id") and item.get("state") == "connected" and isinstance(data, dict):
             series[item["metric_id"]] = data
-    for metric in ("memory", "memory_requests", "restarts"):
-        if metric in series:
-            values = [
-                v
-                for s in series[metric]["series"]
-                for _, v in s["values"][-1:]
-                if v is not None and math.isfinite(v)
+    # Match actual container identities, never totals across unrelated workloads.
+    if any(item.get("metric_id") in {"memory", "memory_requests"} for item in evidence):
+        facts.extend(memory_comparisons(evidence))
+    if "restarts" in series:
+        values = [
+            v
+            for row in series["restarts"]["series"]
+            for _, v in row["values"][-1:]
+            if v is not None and math.isfinite(v)
+        ]
+        if values:
+            facts.append(
+                f"Latest observed cumulative restarts across returned series: {sum(values):.0f}."
+            )
+    return facts
+
+
+def memory_comparisons(evidence):
+    """Compare one unambiguous usage/request series for the same Pod/container.
+
+    The returned matrix times are query evaluations; current_source_observed_at
+    separately establishes raw-source freshness. Neither implies an atomic pair
+    of observations, so we explicitly describe the timing limitation.
+    """
+    sources = {}
+    for metric in ("memory", "memory_requests"):
+        candidates = [item for item in evidence if item.get("metric_id") == metric]
+        if len(candidates) != 1:
+            return ["Memory/request comparison unavailable: missing or ambiguous metric evidence."]
+        item = candidates[0]
+        data = item.get("data")
+        if (
+            item.get("state") != "connected"
+            or not isinstance(data, dict)
+            or data.get("state") != "connected"
+            or data.get("unit") != "MiB"
+        ):
+            return [
+                "Memory/request comparison unavailable: both sources must be connected with MiB units."
             ]
-            if values:
-                facts.append(
-                    f"Latest observed {metric}: {sum(values):.3f} {series[metric]['unit']}; source time {series[metric]['observed_at']}."
-                )
+        grouped: dict[tuple[str, str], list[dict]] = {}
+        for row in data.get("series", []):
+            labels = row.get("labels", {})
+            key = (labels.get("pod"), labels.get("container"))
+            if all(isinstance(value, str) and value for value in key):
+                grouped.setdefault(key, []).append(row)
+        sources[metric] = grouped
+    keys = sorted(set(sources["memory"]) | set(sources["memory_requests"]))
+    if not keys:
+        return ["Memory/request comparison unavailable: no identified Pod/container series."]
+    facts = []
+    for pod, container in keys:
+        matched = [
+            sources[metric].get((pod, container), []) for metric in ("memory", "memory_requests")
+        ]
+        if any(len(rows) != 1 for rows in matched):
+            facts.append(
+                f"Memory/request comparison unavailable for {pod}/{container}: missing or duplicate series; an unset request is not zero."
+            )
+            continue
+        latest = [rows[0].get("values", [])[-1:] for rows in matched]
+        if any(not points for points in latest):
+            facts.append(
+                f"Memory/request comparison unavailable for {pod}/{container}: missing selected-window sample."
+            )
+            continue
+        usage, request = (points[0][1] for points in latest)
+        if any(
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+            for value in (usage, request)
+        ):
+            facts.append(
+                f"Memory/request comparison unavailable for {pod}/{container}: nonfinite or invalid sample."
+            )
+            continue
+        relationship = "exceeds" if usage > request else "is at or below"
+        facts.append(
+            f"{pod}/{container}: memory working set {usage:.3f} MiB {relationship} its configured request {request:.3f} MiB. Latest selected-window values are compared; raw-source freshness is checked separately and this is not an atomic observation."
+        )
     return facts
 
 
