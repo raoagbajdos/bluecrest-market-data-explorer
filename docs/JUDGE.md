@@ -93,3 +93,11 @@ memory provenance must agree between result and execution: a64-character snapsho
 digest and bounded unique32-character lesson references. The v2 judge report binds
 that memory snapshot and the canonical source-configuration snapshot. These checks
 remain controlled/offline; paid grading and human calibration are still unexecuted.
+
+The public judge CLI catches validation and filesystem failures at a fixed-code
+boundary. Pydantic diagnostics can contain rejected input_value bytes, so candidate
+and required-report validation errors must never reach stdout/stderr as raw errors
+or tracebacks. Provider grade parsing similarly raises a fixed output-contract
+error after retaining received usage. Controlled planted-candidate and malformed
+required-report subprocess checks verify that private markers are not echoed;
+no SDK dispatch is permitted for those rejected inputs.

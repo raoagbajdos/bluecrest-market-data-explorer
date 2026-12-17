@@ -577,3 +577,70 @@ def test_candidate_memory_metadata_must_match_and_remain_scoped_references(mutat
         payload["candidate"]["memory"]["record_ids"] = ["confidential lesson text"]
     with pytest.raises(ValueError):
         validate_judge_candidate(payload, releases, "a" * 40)
+
+
+def test_judge_public_boundary_does_not_echo_rejected_candidate(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    import market_explorer.agent_release as releases
+    import market_explorer.evaluation as evaluation
+    import market_explorer.evaluation_gate as gate
+    import market_explorer.judge as module
+
+    payload, identities = candidate_fixture()
+    marker = "PLANTED_PRIVATE_CANDIDATE_TOKEN"
+    payload["candidate"]["confidential_field"] = marker
+    payload["required_reports"] = str(tmp_path)
+    source = tmp_path / "candidate.json"
+    source.write_text(json.dumps(payload))
+    monkeypatch.setenv("BLUECREST_ENABLE_LIVE_JUDGE", "1")
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture-only")
+    monkeypatch.setattr(gate, "check", lambda *a: True)
+    monkeypatch.setattr(releases, "current_release_identities", lambda: identities)
+    monkeypatch.setattr(evaluation, "source_identity", lambda *a: {"commit": "a" * 40})
+    monkeypatch.setattr(
+        module,
+        "JudgeAdapter",
+        lambda **k: pytest.fail("Rejected candidate must not create SDK client"),
+    )
+    args = SimpleNamespace(allow_live=True, model="gpt-4.1-mini", candidate_input=str(source))
+    assert module.run_judge_cli(args) == 1
+    captured = capsys.readouterr()
+    assert marker not in captured.out + captured.err and "Traceback" not in captured.err
+    assert "judge_input_or_provenance_invalid" in captured.out
+
+
+def test_actual_judge_cli_does_not_echo_invalid_required_report(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    marker = "PLANTED_PRIVATE_REPORT_TOKEN"
+    (reports / "deterministic.json").write_text(
+        json.dumps({"schema_version": "2", "unknown_private_field": marker})
+    )
+    candidate = tmp_path / "candidate.json"
+    candidate.write_text(json.dumps({"required_reports": str(reports)}))
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "market_explorer.evaluation",
+            "--category",
+            "llm_judge",
+            "--allow-live",
+            "--model",
+            "gpt-4.1-mini",
+            "--candidate-input",
+            str(candidate),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        env={**os.environ, "BLUECREST_ENABLE_LIVE_JUDGE": "1", "OPENAI_API_KEY": "fixture-only"},
+    )
+    assert result.returncode == 1
+    assert marker not in result.stdout + result.stderr and "Traceback" not in result.stderr
+    assert "judge_input_or_provenance_invalid" in result.stdout

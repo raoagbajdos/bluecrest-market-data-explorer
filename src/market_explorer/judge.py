@@ -146,7 +146,10 @@ class JudgeAdapter:
         message = response.choices[0].message
         if message.refusal or not message.content or len(message.content.encode()) > 8000:
             raise ValueError("Judge refused or exceeded output contract")
-        grade = Grade.model_validate_json(message.content)
+        try:
+            grade = Grade.model_validate_json(message.content)
+        except ValueError:
+            raise ValueError("Judge output contract rejected") from None
         if not set(grade.evidence_ids) <= set(evidence_ids):
             raise ValueError("Judge cited unknown evidence")
         if not grade.abstain and not grade.evidence_ids:
@@ -238,6 +241,23 @@ def validate_judge_candidate(payload: dict, releases: dict, commit: str) -> dict
 
 
 def run_judge_cli(args) -> int:
+    """CLI confidentiality boundary; typed validation must not echo input bytes."""
+    try:
+        return _run_judge_cli(args)
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        safe_codes = {
+            "Live judge requires explicit opt-in": "judge_opt_in_required",
+            "Judge credentials and reviewed model required": "judge_credentials_required",
+            "Judge requires clean committed source": "judge_clean_source_required",
+        }
+        # Pydantic errors may include input_value. Only fixed codes are emitted,
+        # never exception text, chained errors or rejected artifact content.
+        code = safe_codes.get(str(exc), "judge_input_or_provenance_invalid")
+        print("Judge execution blocked: " + code)
+        return 1
+
+
+def _run_judge_cli(args) -> int:
     """Explicit paid entry point; ordinary CI calls only controlled transports."""
     if not args.allow_live or os.environ.get("BLUECREST_ENABLE_LIVE_JUDGE") != "1":
         raise ValueError("Live judge requires explicit opt-in")
