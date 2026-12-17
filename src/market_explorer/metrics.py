@@ -1,5 +1,6 @@
 """Process-owned Prometheus instruments; no registration or binding on UI redraw."""
 
+import asyncio
 import threading
 import time
 from collections.abc import Iterator
@@ -151,6 +152,12 @@ class Instruments:
         outcome = {"status": "error"}
         try:
             yield outcome
+        except asyncio.CancelledError:
+            outcome["status"] = "cancelled"
+            raise
+        except TimeoutError:
+            outcome["status"] = "timeout"
+            raise
         finally:
             self.agent_runs.labels(mode, controlled(outcome["status"], STATUSES)).inc()
             self.agent_duration.labels(mode).observe(time.monotonic() - started)

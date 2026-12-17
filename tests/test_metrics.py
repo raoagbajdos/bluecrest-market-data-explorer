@@ -89,7 +89,7 @@ async def test_submitted_agent_run_count_and_failures(monkeypatch):
         await agent.investigate("Compare", None, [], "2025-01-01", "2025-01-02")
     assert (
         metrics.registry.get_sample_value(
-            "market_agent_runs_total", {"mode": "market_scripted", "status": "error"}
+            "market_agent_runs_total", {"mode": "market_scripted", "status": "timeout"}
         )
         == 1
     )

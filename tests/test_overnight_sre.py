@@ -179,3 +179,27 @@ def test_old_oom_is_not_relabelled_as_current_incident():
     assert classify([row]).severity == "warning"
     container["termination_time"] = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     assert classify([row]).severity == "unknown"
+
+
+def test_cancellation_and_timeout_are_not_execution_errors():
+    import asyncio
+
+    from market_explorer.metrics import Instruments
+
+    instruments = Instruments()
+    for exception, label in [(asyncio.CancelledError, "cancelled"), (TimeoutError, "timeout")]:
+        with pytest.raises(exception):
+            with instruments.agent_run("ops_scripted"):
+                raise exception()
+        assert (
+            instruments.registry.get_sample_value(
+                "market_agent_runs_total", {"mode": "ops_scripted", "status": label}
+            )
+            == 1
+        )
+    assert (
+        instruments.registry.get_sample_value(
+            "market_agent_runs_total", {"mode": "ops_scripted", "status": "error"}
+        )
+        is None
+    )
