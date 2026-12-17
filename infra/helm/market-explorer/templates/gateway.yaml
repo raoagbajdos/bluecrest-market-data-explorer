@@ -1,0 +1,72 @@
+{{- if .Values.gateway.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ops-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ops-gateway
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, events, pods/log]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ops-gateway
+subjects:
+  - {kind: ServiceAccount, name: ops-gateway, namespace: {{ .Release.Namespace }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ops-gateway}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-gateway
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ops-gateway}}
+  template:
+    metadata:
+      labels: {app: ops-gateway}
+    spec:
+      serviceAccountName: ops-gateway
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [uvicorn, market_explorer.ops_gateway:app, --host, 0.0.0.0, --port, "8080"]
+          ports: [{name: http, containerPort: 8080}, {name: metrics, containerPort: 9100}]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: OPS_IN_CLUSTER, value: "true"}
+            - {name: OPS_KUBE_CONTEXT, value: kind-bluecrest-demo}
+            - {name: OPS_NAMESPACE, value: {{ .Release.Namespace | quote }}}
+            - {name: OPS_METRICS_PORT, value: "9100"}
+            - {name: OPS_PROMETHEUS_URL, value: {{ .Values.gateway.prometheusUrl | quote }}}
+            - name: OPS_GATEWAY_TOKEN
+              valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 2, failureThreshold: 30}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+      volumes: [{name: tmp, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops-gateway
+  labels: {app: ops-gateway}
+spec:
+  type: ClusterIP
+  selector: {app: ops-gateway}
+  ports: [{name: http, port: 8080, targetPort: http}, {name: metrics, port: 9100, targetPort: metrics}]
+{{- end }}

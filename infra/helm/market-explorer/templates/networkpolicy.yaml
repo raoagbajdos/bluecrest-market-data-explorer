@@ -1,16 +1,38 @@
 {{- if .Values.networkPolicy.enabled }}
+# Requires an enforcing CNI; kind defaults alone do not establish enforcement.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: market-explorer-offline
+metadata: {name: market-explorer}
 spec:
-  podSelector:
-    matchLabels: {app: market-explorer}
+  podSelector: {matchLabels: {app: market-explorer}}
   policyTypes: [Ingress, Egress]
   ingress:
-    - from:
-        - podSelector:
-            matchLabels: {access: market-explorer}
+    - from: [{podSelector: {matchLabels: {access: market-explorer}}}]
       ports: [{port: 8501, protocol: TCP}]
-  egress: []
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+      ports: [{port: 9100, protocol: TCP}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: ops-gateway}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ops-gateway}
+spec:
+  podSelector: {matchLabels: {app: ops-gateway}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: market-explorer}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 9100, protocol: TCP}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 9090, protocol: TCP}]
+    - ports: [{port: 443, protocol: TCP}] # Kubernetes API; endpoint addresses vary by local cluster.
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 {{- end }}

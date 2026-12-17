@@ -1,0 +1,69 @@
+{
+  "groups": [
+    {
+      "name": "bluecrest-demo",
+      "rules": [
+        {
+          "alert": "ApplicationScrapeUnavailable",
+          "expr": "up{namespace=\"bluecrest\",service=\"market-explorer\"} == 0 or absent(up{namespace=\"bluecrest\",service=\"market-explorer\"})",
+          "for": "2m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "The application metrics target is unavailable.",
+            "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#applicationscrapeunavailable"
+          }
+        },
+        {
+          "alert": "DeploymentRolloutStalled",
+          "expr": "kube_deployment_status_condition{namespace=\"bluecrest\",deployment=~\"market-explorer|incident-demo\",condition=\"Progressing\",status=\"false\"} == 1",
+          "for": "2m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Deployment progress is stalled.",
+            "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#deploymentrolloutstalled"
+          }
+        },
+        {
+          "alert": "ContainerRepeatedlyRestarting",
+          "expr": "increase(kube_pod_container_status_restarts_total{namespace=\"bluecrest\"}[10m]) > 2",
+          "for": "2m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "A demonstration container is restarting repeatedly.",
+            "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#containerrepeatedlyrestarting"
+          }
+        },
+        {
+          "alert": "DeploymentReadinessSustained",
+          "expr": "kube_deployment_status_replicas_available{namespace=\"bluecrest\",deployment=~\"market-explorer|incident-demo\"} < kube_deployment_spec_replicas{namespace=\"bluecrest\",deployment=~\"market-explorer|incident-demo\"}",
+          "for": "3m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Desired replicas remain unavailable.",
+            "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#deploymentreadinesssustained"
+          }
+        },
+        {
+          "alert": "GatewayElevatedErrors",
+          "expr": "(sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\",status=~\"error|rejected|unavailable|timeout\"}[5m])) / sum(rate(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) > 0.2) and (sum(increase(ops_gateway_requests_total{namespace=\"bluecrest\"}[5m])) >= 10)",
+          "for": "3m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Gateway errors exceed 20 percent with at least ten requests.",
+            "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#gatewayelevatederrors"
+          }
+        }
+      ]
+    }
+  ]
+}

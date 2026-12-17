@@ -1,0 +1,289 @@
+{
+  "rule_files": [
+    "alerts.json"
+  ],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "up{namespace=\"bluecrest\",service=\"market-explorer\"}",
+          "values": "0+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "1m",
+          "alertname": "ApplicationScrapeUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "3m",
+          "alertname": "ApplicationScrapeUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning",
+                "namespace": "bluecrest",
+                "service": "market-explorer"
+              },
+              "exp_annotations": {
+                "summary": "The application metrics target is unavailable.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#applicationscrapeunavailable"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_deployment_status_condition{namespace=\"bluecrest\",deployment=\"incident-demo\",condition=\"Progressing\",status=\"false\"}",
+          "values": "1+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "1m",
+          "alertname": "DeploymentRolloutStalled",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "3m",
+          "alertname": "DeploymentRolloutStalled",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning",
+                "namespace": "bluecrest",
+                "deployment": "incident-demo",
+                "condition": "Progressing",
+                "status": "false"
+              },
+              "exp_annotations": {
+                "summary": "Deployment progress is stalled.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#deploymentrolloutstalled"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_pod_container_status_restarts_total{namespace=\"bluecrest\",pod=\"incident-demo-1\",container=\"app\"}",
+          "values": "0+1x15"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "1m",
+          "alertname": "ContainerRepeatedlyRestarting",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7m",
+          "alertname": "ContainerRepeatedlyRestarting",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning",
+                "namespace": "bluecrest",
+                "pod": "incident-demo-1",
+                "container": "app"
+              },
+              "exp_annotations": {
+                "summary": "A demonstration container is restarting repeatedly.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#containerrepeatedlyrestarting"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_deployment_status_replicas_available{namespace=\"bluecrest\",deployment=\"incident-demo\"}",
+          "values": "0+0x10"
+        },
+        {
+          "series": "kube_deployment_spec_replicas{namespace=\"bluecrest\",deployment=\"incident-demo\"}",
+          "values": "1+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "2m",
+          "alertname": "DeploymentReadinessSustained",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "4m",
+          "alertname": "DeploymentReadinessSustained",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning",
+                "namespace": "bluecrest",
+                "deployment": "incident-demo"
+              },
+              "exp_annotations": {
+                "summary": "Desired replicas remain unavailable.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#deploymentreadinesssustained"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"rejected\"}",
+          "values": "0+10x15"
+        },
+        {
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"success\"}",
+          "values": "0+10x15"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "2m",
+          "alertname": "GatewayElevatedErrors",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "8m",
+          "alertname": "GatewayElevatedErrors",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning"
+              },
+              "exp_annotations": {
+                "summary": "Gateway errors exceed 20 percent with at least ten requests.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#gatewayelevatederrors"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "up{namespace=\"bluecrest\",service=\"market-explorer\"}",
+          "values": "1+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "ApplicationScrapeUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_deployment_status_condition{namespace=\"bluecrest\",deployment=\"incident-demo\",condition=\"Progressing\",status=\"false\"}",
+          "values": "0+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "DeploymentRolloutStalled",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_pod_container_status_restarts_total{namespace=\"bluecrest\",pod=\"incident-demo-1\",container=\"app\"}",
+          "values": "2+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "ContainerRepeatedlyRestarting",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "kube_deployment_status_replicas_available{namespace=\"bluecrest\",deployment=\"incident-demo\"}",
+          "values": "1+0x10"
+        },
+        {
+          "series": "kube_deployment_spec_replicas{namespace=\"bluecrest\",deployment=\"incident-demo\"}",
+          "values": "1+0x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "DeploymentReadinessSustained",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "ops_gateway_requests_total{namespace=\"bluecrest\",status=\"rejected\"}",
+          "values": "0+0.1x10"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "GatewayElevatedErrors",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [],
+      "alert_rule_test": [
+        {
+          "eval_time": "3m",
+          "alertname": "ApplicationScrapeUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "severity": "warning",
+                "namespace": "bluecrest",
+                "service": "market-explorer"
+              },
+              "exp_annotations": {
+                "summary": "The application metrics target is unavailable.",
+                "runbook_url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/blob/main/docs/RUNBOOK.md#applicationscrapeunavailable"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

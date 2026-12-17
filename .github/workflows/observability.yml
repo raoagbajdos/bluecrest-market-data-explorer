@@ -1,0 +1,32 @@
+name: Full local observability integration
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with: {version: '0.13.13'}
+      - run: uv sync --locked && uv run python -m playwright install --with-deps chromium
+      - name: Install named local tooling
+        run: |
+          curl -fsSL https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz | tar xz
+          sudo install linux-amd64/helm /usr/local/bin/helm
+          curl -fsSL https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64 -o kind
+          chmod +x kind && sudo mv kind /usr/local/bin/kind
+      - run: bash scripts/deploy-observability.sh
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          mkdir -p .local/evidence
+          kubectl --context kind-bluecrest-demo get pods -A -o wide > .local/evidence/pods.txt
+          kubectl --context kind-bluecrest-demo get events -A --sort-by=.lastTimestamp > .local/evidence/events.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: {name: observability-evidence, path: .local/evidence, include-hidden-files: true}
+      - if: always()
+        run: kind delete cluster --name bluecrest-demo

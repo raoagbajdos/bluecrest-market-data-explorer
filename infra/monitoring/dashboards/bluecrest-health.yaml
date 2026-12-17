@@ -1,0 +1,14 @@
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "bluecrest-health",
+    "namespace": "monitoring",
+    "labels": {
+      "grafana_dashboard": "1"
+    }
+  },
+  "data": {
+    "bluecrest-health.json": "{\"uid\": \"bluecrest-health\", \"title\": \"Application and workload health\", \"schemaVersion\": 39, \"version\": 1, \"refresh\": \"15s\", \"time\": {\"from\": \"now-1h\", \"to\": \"now\"}, \"templating\": {\"list\": [{\"name\": \"namespace\", \"type\": \"constant\", \"query\": \"bluecrest\", \"hide\": 0}]}, \"panels\": [{\"id\": 1, \"title\": \"Scrape status\", \"type\": \"timeseries\", \"datasource\": {\"type\": \"prometheus\", \"uid\": \"prometheus\"}, \"gridPos\": {\"x\": 0, \"y\": 0, \"w\": 12, \"h\": 8}, \"targets\": [{\"expr\": \"up{namespace=\\\"$namespace\\\",service=\\\"market-explorer\\\"}\", \"refId\": \"A\"}]}, {\"id\": 2, \"title\": \"Available replicas\", \"type\": \"timeseries\", \"datasource\": {\"type\": \"prometheus\", \"uid\": \"prometheus\"}, \"gridPos\": {\"x\": 12, \"y\": 0, \"w\": 12, \"h\": 8}, \"targets\": [{\"expr\": \"kube_deployment_status_replicas_available{namespace=\\\"$namespace\\\"}\", \"refId\": \"A\"}]}, {\"id\": 3, \"title\": \"CPU cores\", \"type\": \"timeseries\", \"datasource\": {\"type\": \"prometheus\", \"uid\": \"prometheus\"}, \"gridPos\": {\"x\": 0, \"y\": 8, \"w\": 12, \"h\": 8}, \"targets\": [{\"expr\": \"sum by(pod) (rate(container_cpu_usage_seconds_total{namespace=\\\"$namespace\\\",container!=\\\"\\\",container!=\\\"POD\\\"}[2m]))\", \"refId\": \"A\"}]}, {\"id\": 4, \"title\": \"Memory working set (bytes)\", \"type\": \"timeseries\", \"datasource\": {\"type\": \"prometheus\", \"uid\": \"prometheus\"}, \"gridPos\": {\"x\": 12, \"y\": 8, \"w\": 12, \"h\": 8}, \"targets\": [{\"expr\": \"container_memory_working_set_bytes{namespace=\\\"$namespace\\\",container!=\\\"\\\",container!=\\\"POD\\\"}\", \"refId\": \"A\"}]}]}"
+  }
+}

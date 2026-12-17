@@ -1,0 +1,52 @@
+name: Checks
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  python-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with: {version: '0.13.13'}
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check . && uv run mypy src
+      - run: uv run pytest
+      - run: uv run python -m market_explorer.startup
+      - run: uv run python -m playwright install --with-deps chromium
+      - name: Browser smoke
+        shell: bash
+        run: |
+          mkdir -p .local/evidence
+          MARKET_AGENT_MODE=scripted uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=18501 --server.headless=true > .local/evidence/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:18501/_stcore/health && break; sleep 1; done
+          uv run python scripts/browser-smoke.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with: {name: browser-evidence, path: .local/evidence, include-hidden-files: true}
+  manifests-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Pinned Helm and promtool
+        run: |
+          curl -fsSL https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz | tar xz
+          sudo install linux-amd64/helm /usr/local/bin/helm
+          curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz | tar xz
+          sudo install prometheus-3.17.0.linux-amd64/promtool /usr/local/bin/promtool
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          sudo install kubeconform /usr/local/bin/kubeconform
+      - run: |
+          helm lint infra/helm/market-explorer
+          helm template market-explorer infra/helm/market-explorer -n bluecrest --set gateway.enabled=true --set monitoring.enabled=true --set networkPolicy.enabled=true --api-versions monitoring.coreos.com/v1/ServiceMonitor > /tmp/application.yaml
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm template bluecrest-monitoring prometheus-community/kube-prometheus-stack --version "$(cat infra/monitoring/chart-version)" -n monitoring -f infra/monitoring/values.yaml > /tmp/monitoring.yaml
+          kubeconform -strict -summary -kubernetes-version 1.35.0 -ignore-missing-schemas /tmp/application.yaml
+          promtool check rules infra/monitoring/alerts.json
+          promtool test rules infra/monitoring/rules.test.yaml
+          bash -n scripts/*.sh

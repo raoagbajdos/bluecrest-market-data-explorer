@@ -8,3 +8,10 @@ resources:
   limits: {cpu: "1", memory: 1Gi}
 networkPolicy:
   enabled: false
+
+gateway:
+  enabled: false
+  prometheusUrl: http://bluecrest-monitoring-kube-prometheus-prometheus.monitoring:9090
+monitoring:
+  enabled: false
+  release: bluecrest-monitoring
