@@ -203,3 +203,11 @@ def test_cancellation_and_timeout_are_not_execution_errors():
         )
         is None
     )
+
+
+def test_catalogue_aggregation_windows_match_queries_not_chart_ranges():
+    assert CATALOGUE["cpu"].window == "2m"
+    assert CATALOGUE["restart_increase"].window == "5m"
+    assert CATALOGUE["memory"].window == "instantaneous"
+    assert CATALOGUE["agent_errors"].window == "instantaneous"
+    assert CATALOGUE["nodes"].window == "not collected"

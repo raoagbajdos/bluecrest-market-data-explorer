@@ -34,7 +34,17 @@ def spec(
         scope = "unavailable: collector not configured"
     elif group == "monitoring":
         scope = "configured application/gateway scrape and rule targets"
-    return MetricSpec(group, source, query, unit, meaning, prerequisite, threshold, scope=scope)
+    # This is the aggregation window encoded by the reviewed query, distinct
+    # from the caller's chart range. A raw gauge is an instantaneous observation.
+    window = "not collected" if query is None else "instantaneous"
+    if query is not None:
+        if "[2m]" in query:
+            window = "2m"
+        elif "[5m]" in query:
+            window = "5m"
+    return MetricSpec(
+        group, source, query, unit, meaning, prerequisite, threshold, window=window, scope=scope
+    )
 
 
 CATALOGUE = {
