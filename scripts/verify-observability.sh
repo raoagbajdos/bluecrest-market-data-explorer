@@ -12,7 +12,7 @@ mkdir -p .local/evidence
 "${K[@]}" -n monitoring get prometheusrule bluecrest-demo -o yaml > .local/evidence/rules.yaml
 # Inspect the generated scrape configuration without exposing credentials in output.
 "${K[@]}" -n monitoring get secret prometheus-bluecrest-monitoring-kube-prometheus-prometheus -o jsonpath='{.data.prometheus\.yaml\.gz}' | uv run python -c 'import base64,gzip,sys; from pathlib import Path; Path(".local/evidence/prometheus-generated.yaml").write_bytes(gzip.decompress(base64.b64decode(sys.stdin.buffer.read())))'
-rg 'serviceMonitor/bluecrest/market-explorer' .local/evidence/prometheus-generated.yaml >/dev/null
+uv run python -c 'from pathlib import Path; assert "serviceMonitor/bluecrest/market-explorer" in Path(".local/evidence/prometheus-generated.yaml").read_text(), "Application scrape configuration missing"'
 "${K[@]}" -n monitoring port-forward --address 127.0.0.1 service/bluecrest-monitoring-kube-prometheus-prometheus 19090:9090 > .local/evidence/prometheus-forward.log 2>&1 &
 PROM_PID=$!
 "${K[@]}" -n bluecrest port-forward --address 127.0.0.1 service/ops-gateway 18080:8080 > .local/evidence/gateway-forward.log 2>&1 &

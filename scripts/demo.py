@@ -249,7 +249,6 @@ class Demo:
             "kubectl": (["version", "--client", "-o", "json"], r"v1\.35\."),
             "helm": (["version", "--short"], r"v3\.19\."),
             "uv": (["--version"], r"0\.13\.13\b"),
-            "rg": (["--version"], None),
         }
         for tool, (args, supported) in tools.items():
             try:

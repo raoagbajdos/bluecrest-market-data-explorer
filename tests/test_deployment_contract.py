@@ -222,3 +222,35 @@ def test_changed_cluster_owner_token_blocks_teardown(tmp_path):
     with pytest.raises(DemoError, match="token differs"):
         demo.down()
     assert not any(c[:3] == ["kind", "delete", "cluster"] for c in commands.calls)
+
+
+def test_doctor_uses_only_actual_runtime_dependencies(tmp_path, monkeypatch):
+    demo, commands = environment(tmp_path)
+    demo.env["DEMO_BROWSER_EXECUTABLE"] = sys.executable
+    monkeypatch.setitem(Demo.doctor.__globals__, "port_free", lambda _: True)
+
+    def versions(args, **kwargs):
+        if args[0] == "rg":
+            pytest.fail("ripgrep is a development search tool, not a deployment prerequisite")
+        if args[:2] == ["docker", "info"]:
+            return json.dumps(
+                {
+                    "ServerVersion": "29.4.2",
+                    "CgroupVersion": "2",
+                    "NCPU": 2,
+                    "MemTotal": 8 * 1024**3,
+                }
+            )
+        if args[0] == "sysctl":
+            return str(16 * 1024**3)
+        return {
+            "kind": "kind v0.31.0",
+            "kubectl": "v1.35.0",
+            "helm": "v3.19.0",
+            "uv": "uv 0.13.13",
+        }.get(args[0], "installed")
+
+    demo.run = versions
+    assert demo.doctor("app")
+    report = json.loads((demo.directory / "doctor.json").read_text())
+    assert report["ok"] and report["runtime"]["CgroupVersion"] == "2"
