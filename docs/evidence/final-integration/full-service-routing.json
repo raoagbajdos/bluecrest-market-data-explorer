@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-17T14:34:08.449963+00:00",
+  "profile": "full",
+  "image": "bluecrest-market-explorer:demo-bf4616c0f59e",
+  "commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+  "operator_exec": true,
+  "application_probe_job": true,
+  "passed": true,
+  "checks": {
+    "application_service_http": true,
+    "application_to_gateway_service": true
+  }
+}

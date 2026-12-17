@@ -25,7 +25,7 @@ Implementation: `app.py, agent.py, ops_agent.py` (source modules are under `src/
 
 ![Deployment and trust boundaries](diagrams/deployment-trust.svg)
 
-[Mermaid source](diagrams/deployment-trust.mmd). Streamlit → authenticated gateway → restricted API/query scope. Remote model calls do not carry Kubernetes credentials. Default NetworkPolicy enforcement remains unverified.
+[Mermaid source](diagrams/deployment-trust.mmd). Streamlit → authenticated gateway → restricted API/query scope. Remote model calls do not carry Kubernetes credentials. NetworkPolicy objects require an enforcing CNI; actual full-profile traffic checks are recorded separately in REPORT.md.
 
 Implementation: `ops_client.py, ops_gateway.py; infra/helm/market-explorer` (source modules are under `src/market_explorer`).
 
@@ -137,7 +137,7 @@ creation markers prevent same-name adoption/deletion. Calico enables enforceable
 policies; the [desk verifier](../scripts/verify-desks.sh) must demonstrate actual
 allowed/denied traffic. Two synthetic namespaces are business desks, not agents.
 The optional azd Bicep path reuses the same Helm chart with an explicit owned hook.
-Both full local acceptance and Azure provisioning remain unverified here.
+This Mac cannot run the supported local container runtime. Actual Linux app/full-profile outcomes are recorded in REPORT.md; Azure provisioning remains unexecuted.
 
 - [Deployment paths](diagrams/deployment-paths.svg), [source](diagrams/deployment-paths.mmd): Make→owned kind/image→shared Helm; optional azd→AKS/ACR→hook→same Helm.
 - [Team boundaries](diagrams/team-access.svg), [source](diagrams/team-access.mmd): distinct identities→namespaceRoles/quotas; DNS allowed and cross-desk HTTP must be denied.
@@ -146,3 +146,29 @@ Both full local acceptance and Azure provisioning remain unverified here.
 [Reviewer guide](REVIEWER_ENVIRONMENT.md) describes failure/retry/retention;
 [data contract](DATA_CONTRACT.md) distinguishes session dates from UTC load time.
 No replay clock, operational freshness policy or exactly-once batch claim is added.
+
+
+## Final integration evidence
+
+The [Azure controller](../scripts/azure.py) now supplies doctor/validate/check/deploy/verify/down
+through Make and the same azd hooks. Bicep owns provisioning; Helm owns one application
+release. Read-only checks bind subscription/environment/resource IDs and the dedicated
+AKS endpoint. Explicit mutation/deletion opt-ins remain separate from static validation;
+no AKS deployment ran in this pass. Rendered-app verification uses a bounded loopback
+forward and does not establish AKS ClusterIP dataplane isolation.
+
+The actual OpenAI SDK tests and usage fixes are documented in
+[SDK verification](SDK_VERIFICATION.md). No native function-call API, Agents SDK
+Runner or handoff was introduced. Production loops use validated JSON decisions,
+real MCP services and existing semantic evidence checks.
+
+Actual GitHub app-kind/container/browser/teardown evidence now exists in REPORT.md.
+The [CI flow](diagrams/ci-evaluation.svg) includes required security and Azure static
+checks alongside category gates. Monitoring consumer names are checked against actual
+pinned chart output, not a manually copied resource list. Full-profile outcomes
+remain separately recorded; a successful app profile does not establish desks or
+monitoring. Static validation, scripted choices and real deployment evidence stay distinct.
+The required lifecycle now verifies application Service routing with an allowed-client
+Job, then browser behaviour. The full profile also requires an authenticated gateway
+Service request from the actual app Pod; this is a fixed operator check, outside
+the model tool registry. Permission verification uses explicit subresource flags.

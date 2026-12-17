@@ -1,0 +1,211 @@
+{
+  "schema_version": "1",
+  "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+  "date": "2026-12-17",
+  "source_state": "Mixed recorded evidence with explicit tested revisions; executable source bf4616c is committed. Saved reports become historical after subsequent commits.",
+  "checks": [
+    {
+      "capability": "Full offline regression",
+      "command": "uv run pytest --junitxml=.local/final-integration/full-suite.xml",
+      "outcome": "passed",
+      "passed": 252,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 3,
+      "seconds": 46.02,
+      "tool_versions": {
+        "python": "3.12.10",
+        "pytest": "9.2.0"
+      },
+      "artifact": "evals/reports/checks/full-suite.xml",
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8"
+    },
+    {
+      "capability": "Static Python checks",
+      "command": "uv run ruff check .; uv run ruff format --check .; uv run mypy src",
+      "outcome": "passed",
+      "formatted_files": 114,
+      "typed_modules": 29,
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8"
+    },
+    {
+      "capability": "Startup data validation",
+      "command": "uv run python -m market_explorer.startup",
+      "outcome": "passed",
+      "rows": 520,
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8"
+    },
+    {
+      "capability": "Rendered standalone UI",
+      "command": "UV_NO_EDITABLE=1 uv run python scripts/browser-smoke.py --url http://127.0.0.1:8501 --browser-executable /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --expect-unavailable --screenshots .local/final-integration/ui-bf4616c",
+      "outcome": "passed",
+      "javascript_page_errors": 0,
+      "limitation": "Scripted decisions and real MCP; unavailable telemetry, no live model or local cluster.",
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8"
+    },
+    {
+      "capability": "Required evaluation categories",
+      "command": "UV_NO_EDITABLE=1 uv run python -m market_explorer.evaluation --category <deterministic|integration|scripted_agent> --output .local/evals/reports; uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit HEAD_SHA",
+      "outcome": "passed",
+      "counts": {
+        "deterministic": 9,
+        "integration": 4,
+        "scripted_agent": 10
+      },
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "artifact": "evals/reports",
+      "limitation": "Reference contracts, controlled SDK and scripted agent choices; not live model quality.",
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+      "execution_note": "Each category and the gate used the non-editable installed workspace package; same committed application code, unchanged lock and interpreter."
+    },
+    {
+      "capability": "YAML/workflow/shell validation",
+      "command": "uv run yamllint --strict .yamllint .github infra azure.yaml; .local/bin/actionlint -shellcheck= -pyflakes=; bash -n scripts/*.sh",
+      "outcome": "passed",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Local recorded commands passed at25b7d6f; same complete required workflow checks passed atbf4616c."
+    },
+    {
+      "capability": "Helm/strict schemas",
+      "command": "bash scripts/validate-platform.sh",
+      "outcome": "passed",
+      "base_profile_resources": 64,
+      "full_profile_resources": 28,
+      "azure_app_resources": 4,
+      "invalid": 0,
+      "errors": 0,
+      "skipped": 0,
+      "limitation": "Static output validation does not prove deployment.",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Local recorded commands passed at25b7d6f; same complete required workflow checks passed atbf4616c."
+    },
+    {
+      "capability": "Monitoring contracts and rules",
+      "command": ".local/bin/promtool check rules infra/monitoring/alerts.json; .local/bin/promtool test rules infra/monitoring/rules.test.yaml; uv run python infra/monitoring/verify-static.py --rendered-stack .local/platform-validation/monitoring-stack.yaml",
+      "outcome": "passed",
+      "rules": 5,
+      "decoded_dashboard_queries": 8,
+      "tool_versions": {
+        "promtool": "3.17.0"
+      },
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Local recorded commands passed at25b7d6f; same complete required workflow checks passed atbf4616c."
+    },
+    {
+      "capability": "Secret and locked dependency scan",
+      "command": "bash scripts/security-check.sh",
+      "outcome": "passed",
+      "tool_versions": {
+        "gitleaks": "8.30.1",
+        "pip-audit": "2.10.1"
+      },
+      "commits_scanned": 70,
+      "secret_findings": 0,
+      "applicable_dependencies": 81,
+      "advisories": 0,
+      "audit_skips": 0,
+      "limitation": "No container OS vulnerability scan configured; advisory databases and scan scope limit the result. Latest required CI also performs this check; exact job outcome saved separately.",
+      "tested_commit": "09b74712752118b2087e0b8746a6c9e473d9b1b5"
+    },
+    {
+      "capability": "Azure CLI/static validation",
+      "command": "make azure-doctor; make azure-validate",
+      "outcome": "passed",
+      "tool_versions": {
+        "az": "2.74.0",
+        "azd": "1.41.0",
+        "bicep": "0.50.24",
+        "helm": "3.19.0"
+      },
+      "limitation": "Authentication not tested; no Azure provisioning.",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Commands rerun at25b7d6f; nonzero blocked exits preserved."
+    },
+    {
+      "capability": "Azure authenticated checks and verification",
+      "command": "make azure-check; make azure-verify",
+      "outcome": "blocked",
+      "reason": "Eight required explicit sandbox variables absent; see azure-check.json. No sandbox inferred.",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Commands rerun at25b7d6f; nonzero blocked exits preserved."
+    },
+    {
+      "capability": "Azure deployment/deletion",
+      "command": "make azure-deploy; make azure-down",
+      "outcome": "blocked",
+      "reason": "Explicit cloud mutation disabled; no designated sandbox.",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Commands rerun at25b7d6f; nonzero blocked exits preserved."
+    },
+    {
+      "capability": "Live model evaluation",
+      "command": "BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation --category live_agent --allow-live --model APPROVED_MODEL --repetitions 1 --max-requests 3 --output .local/live-reports",
+      "outcome": "intentionally not executed",
+      "reason": "Provider key, model and opt-in absent; no paid model request.",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a"
+    },
+    {
+      "capability": "Local container runtime prerequisites",
+      "command": "make doctor",
+      "outcome": "blocked",
+      "reason": "This Mac has a Podman shim without a supported Docker Engine24+ daemon; localhost8501 occupied by the running review UI. No unrelated listener or runtime was changed.",
+      "artifact": "docs/evidence/final-integration/local-doctor.json",
+      "tested_commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+      "execution_note": "Commands rerun at25b7d6f; nonzero blocked exits preserved."
+    },
+    {
+      "capability": "Full kind profile and controlled incident/recovery",
+      "command": "make doctor PROFILE=full; make demo-up PROFILE=full; bash scripts/incident-demo.sh prepare|break|collect|recover|cleanup (each separately); make demo-down",
+      "outcome": "passed",
+      "tested_commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+      "execution": "GitHub Actions50076159932, ephemeral Linux kind-bluecrest-demo",
+      "artifacts": [
+        "full-github-run.json",
+        "full-kind-verification.json",
+        "full-service-routing.json",
+        "full-monitoring.json",
+        "incident-broken.json",
+        "incident-recovered.json"
+      ],
+      "limitation": "Scripted rollout-specific policy with actual MCP/infrastructure; no live model. This is not an AKS deployment, general diagnostic completion guarantee, live Grafana browser check or alert-firing assertion."
+    }
+  ],
+  "environment_notes": [
+    "This Mac lacks a supported Docker daemon; actual container/kind verification runs on ephemeral GitHub runners.",
+    "macOS UF_HIDDEN on the editable .pth caused one scripted-case/import failure; workspace chflags -R nohidden .venv repair followed by rerun passed. No source or global Python workaround was introduced.",
+    "Final standalone UI and category runs used uv non-editable workspace installation to avoid this Mac hiding the editable .pth. The complete252-test regression used the standard editable environment. No source import/global Python workaround was added."
+  ],
+  "github": {
+    "required_run": 50076161529,
+    "required_outcome": "passed, all11 jobs",
+    "full_run": 50076159932,
+    "full_outcome": "passed, including incident, recovery and owned teardown"
+  },
+  "previous_full_run": {
+    "run": 50073840697,
+    "commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+    "profile_acceptance": "passed",
+    "workflow_outcome": "failed",
+    "failed_step": "controlled incident recovery",
+    "reason": "Rollout checked the previous failure condition immediately after undo; collector also accepted partial agent timeout. Both were corrected inbf4616c and verified by the completed full run50076159932."
+  },
+  "full_profile_observations": {
+    "gateway_counter_before": 2.0,
+    "gateway_counter_after": 5.0,
+    "healthy_target_count": 2,
+    "healthy_rule_count": 5,
+    "app_counter_before": 8.0,
+    "app_gauge_values": [
+      520.0
+    ],
+    "app_counter_after": 9.0,
+    "rbac_checks_passed": 13,
+    "desks_with_allowed_and_denied_traffic": 2,
+    "incident_agent_status": "completed",
+    "recovered_agent_status": "completed",
+    "cluster_teardown": "passed"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "outcome": "passed",
+  "scope": "static Bicep/chart/configuration only; not Azure provisioning",
+  "action": "validate"
+}
