@@ -217,6 +217,8 @@ memory retrieval does not change model weights.
 
 This session authored documentation only. No model API request, cluster deployment,
 Azure resource, Lens installation or runtime feature implementation was performed.
+Automated Actions triggered by publishing the branch/PR are separate execution
+evidence; their status must be read from the corresponding commit checks.
 Earlier runtime test counts remain historical; this session's documentation checks
 are recorded separately in REPORT.md. No exact coding-assistant model identifier
 or subscription entitlement is inferred.

@@ -43,9 +43,12 @@ reserved judge category do not establish full release management or a judge runn
   Lens commands/service naming and the cited official product distinctions.
 
 No application regression suite, live Kubernetes acceptance, Lens GUI, hosted-model
-evaluation, Azure deployment or remote Actions run was executed for this docs-only
-change. Historical counts and environment blockers below retain their original
-scope and source identity; they are not verification of these proposed features.
+evaluation or Azure deployment was run locally during this documentation review.
+Publishing the branch and PR triggers configured GitHub Actions; their actual
+status/results belong to that commit's checks and are not established by the
+documentation checks above. Historical counts and environment blockers below
+retain their original scope and source identity; they are not verification of
+these proposed features.
 
 Primary documentation was checked on 17 December 2026. Product status remains a
 dated reference, not proof of tenant entitlement or a working integration.
