@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-17T14:32:46.591864+00:00",
+  "profile": "app",
+  "commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+  "image": "bluecrest-market-explorer:demo-bf4616c0f59e",
+  "checks": {
+    "rollout": "passed",
+    "service_routing": "passed",
+    "browser_and_actual_mcp": "passed",
+    "monitoring": "not applicable to app profile",
+    "desks": "not applicable to app profile"
+  },
+  "passed": true,
+  "active_check": "complete",
+  "finished_at": "2026-12-17T14:33:14.063892+00:00"
+}

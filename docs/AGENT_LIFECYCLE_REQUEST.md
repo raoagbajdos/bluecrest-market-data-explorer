@@ -1,6 +1,6 @@
 # Codex implementation request: governed agent lifecycle and Kubernetes operations
 
-**Status:** proposed work, not implementation evidence. Prepared on 17 December 2026 against inspected commit `0da7a47e9c243eafe197785aff86e615e719f608` of `raoagbajdos/bluecrest-market-data-explorer`. Read the current worktree before acting: later commits and concurrent user changes take precedence over assumptions in this document. Do not reset or overwrite them.
+**Status:** proposed work, not implementation evidence. Refreshed on 17 December 2026 against `4df764a1da5fc18f40e737d491f925b94604c153` of `raoagbajdos/bluecrest-market-data-explorer`, superseding the earlier baseline at `0da7a47`. Read the current worktree before acting: later commits and concurrent user changes take precedence over assumptions in this document. Do not reset or overwrite them. The companion [AKS Automatic and quality specification](AKS_AUTOMATIC_AND_QUALITY.md) defines the optional cloud profile, current test coverage and limited feature backlog.
 
 Copy the instructions below into Codex in the repository's VS Code workspace.
 
@@ -10,9 +10,9 @@ Copy the instructions below into Codex in the repository's VS Code workspace.
 
 You are implementing the next increment of the BlueCrest interview assignment. Preserve its CSV-on-startup market-data dashboard, Docker image, GitHub Actions, Helm chart, local Kubernetes demonstration and understandable Python implementation. Make new features real, bounded and defensible in an interview.
 
-**First repair or verify the existing Docker/kind acceptance path.** The inspected reports include historical results of 179 tests and 23 offline evaluation cases; these are not evidence for your future commit. A successful local cluster acceptance run was not established in the inspected environment because its Docker command was a Podman shim. Feature count must not distract from a reviewer being able to launch and verify the application.
+**Preserve and extend the verified baseline.** Current main has 252 collected tests passing and 23 overlapping offline evaluation cases; [Checks run 50078643867](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50078643867) passed all 11 jobs. Actual app-kind deployment, routing and browser checks succeeded in Linux CI. The earlier [full-profile run 50076159932](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076159932) also passed monitoring, RBAC, network-isolation and incident-recovery acceptance. These are recorded-revision results, not evidence for your future changes.
 
-Use a supported, functioning Docker daemon for the existing local and CI Kubernetes paths. If unavailable, record the actual blocker, continue safe implementation and static/offline verification, and prepare the existing workflow for execution on a supported runner. Never change a failed cluster check into a skip counted as success, fabricate screenshots, or describe rendered YAML as a running deployment. Do not silently switch container backends or weaken ownership checks to obtain a green result.
+Use a supported Docker daemon for new local Kubernetes checks. The reviewed Mac's Podman shim remains a local blocker, but it does not invalidate successful Linux CI deployment. If local execution is unavailable, continue safe implementation and use the existing supported runner for required acceptance. Never turn a failed check into a passing skip or describe static YAML as deployment evidence. Do not weaken ownership checks or repeat resolved investigations without a new failure.
 
 The desired additions are:
 
@@ -98,7 +98,7 @@ flowchart TD
 
 Text flow: **version → measure → propose → reject regressions → compare → holdout → human promotion**. This offline experiment does not mutate the running agent.
 
-## Milestone 1 — establish the working baseline
+## Milestone 1 — preserve the working baseline and extend its gates
 
 Use `make doctor PROFILE=full` and inspect the diagnosis before cluster operations. Keep the named `bluecrest-demo` cluster, repository-owned kubeconfig and ownership checks. Run the existing application profile before the full monitoring profile when isolating failures. Use existing teardown, not deletion of whichever cluster happens to be current.
 
@@ -120,7 +120,7 @@ make demo-down
 
 Capture commit, profile, tool versions, timestamps, exit codes and sanitised results. Preserve failure evidence and cleanup. Historical successes remain historical. Commit a coherent fix with focused verification before layering on features.
 
-**Acceptance:** a supported-daemon run proves actual acceptance, or a specific blocker and unexecuted checks are documented. Existing test failures are investigated; required checks remain fail-closed.
+**Acceptance:** relevant checks pass for the new executable revision, including actual supported-runner deployment when runtime/chart changes require it. Preserve the existing successful evidence with its original source identity. A local blocker is documented separately; it must not erase real CI success or substitute for a required failing gate.
 
 ## Milestone 2 — enforce data minimisation before models
 

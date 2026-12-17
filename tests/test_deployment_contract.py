@@ -381,3 +381,28 @@ def test_port_forward_waits_for_application_health_and_cleans_up(tmp_path, monke
     with demo.forward("app") as url:
         assert len(attempts) == 3 and url == "http://127.0.0.1:18501"
     assert exited == ["terminated", "reaped"]
+
+
+def test_failed_service_routing_stops_browser_and_preserves_failed_gate(tmp_path, monkeypatch):
+    demo, _ = environment(tmp_path)
+    state = {"status": "installed", "profile": "app", "image": "demo:verified"}
+    monkeypatch.setattr(demo, "owned", lambda: state)
+    deployment = {
+        "spec": {"replicas": 1, "template": {"spec": {"containers": [{"image": state["image"]}]}}},
+        "status": {"updatedReplicas": 1, "availableReplicas": 1},
+    }
+    monkeypatch.setattr(demo, "kube", lambda *a, **k: json.dumps(deployment))
+
+    def command(*args, **kwargs):
+        assert "scripts/verify-service-routing.py" in args
+        assert kwargs["timeout"] == 180
+        raise DemoError("Service routing failed")
+
+    monkeypatch.setattr(demo, "command", command)
+    monkeypatch.setattr(demo, "forward", lambda _: pytest.fail("Routing failure must stop browser"))
+    with pytest.raises(DemoError, match="Service routing failed"):
+        demo.verify("app")
+    report = json.loads((demo.directory / "verification.json").read_text())
+    assert not report["passed"]
+    assert report["active_check"] == "service_routing"
+    assert report["checks"] == {"rollout": "passed"}

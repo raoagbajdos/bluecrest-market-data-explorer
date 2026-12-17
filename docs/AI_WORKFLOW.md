@@ -65,7 +65,13 @@ changes. Commit meaningful verified increments as `feat: description`; retain
 failed checks and blockers in REPORT instead of rewriting earlier evidence.
 New instructions or a skill file do not constitute a deployed or improved agent.
 
-Prioritise a successful existing Kubernetes acceptance on a supported container
-runtime. Keep the market dashboard usable without models, memory, Lens or cloud
+Preserve the successful Linux CI Kubernetes acceptance recorded by current main;
+the Mac container limitation is separate. Keep the market dashboard usable without
+models, memory, Lens or cloud
 credentials. Promotion of a candidate agent is a human-reviewed release operation,
 not a side effect of an optimisation experiment.
+
+The [quality/cloud addendum](AKS_AUTOMATIC_AND_QUALITY.md) specifies optional AKS
+Automatic compatibility, verified existing test coverage and a deliberately small
+feature backlog. Keep one infrastructure owner and do not equate a cloud SKU with
+application availability or completed enterprise controls.

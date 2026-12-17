@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "job_outcome": "success",
+  "alert_states": [
+    {
+      "name": "ApplicationScrapeUnavailable",
+      "state": "inactive",
+      "evaluation_health": "ok"
+    },
+    {
+      "name": "DeploymentRolloutStalled",
+      "state": "inactive",
+      "evaluation_health": "ok"
+    },
+    {
+      "name": "ContainerRepeatedlyRestarting",
+      "state": "inactive",
+      "evaluation_health": "ok"
+    },
+    {
+      "name": "DeploymentReadinessSustained",
+      "state": "inactive",
+      "evaluation_health": "ok"
+    },
+    {
+      "name": "GatewayElevatedErrors",
+      "state": "inactive",
+      "evaluation_health": "ok"
+    }
+  ],
+  "local_evidence_files_present": [
+    "scrape-verification.txt",
+    "alert-states.json",
+    "scrape-path.yaml"
+  ],
+  "limitation": "File presence is not a passing gate. Raw configuration, kubeconfigs, logs, events, tokens and environments are excluded."
+}

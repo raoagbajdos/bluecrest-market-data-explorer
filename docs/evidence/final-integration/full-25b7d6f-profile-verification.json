@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-17T14:23:13.183703+00:00",
+  "profile": "full",
+  "commit": "25b7d6f156de8cea91b0af6904550fc21c7a1e1a",
+  "image": "bluecrest-market-explorer:demo-25b7d6f156de",
+  "checks": {
+    "rollout": "passed",
+    "service_routing": "passed",
+    "browser_and_actual_mcp": "passed",
+    "monitoring": "passed",
+    "desk_rbac_and_actual_network": "passed"
+  },
+  "passed": true,
+  "active_check": "complete",
+  "finished_at": "2026-12-17T14:24:55.755241+00:00"
+}

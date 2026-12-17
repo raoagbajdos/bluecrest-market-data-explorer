@@ -179,3 +179,21 @@ Keep the existing Bicep/azd and Helm ownership model for this prototype. Foundry
 credentials, private networking, production memory, delegated Teams/Copilot access
 and cloud budget controls remain separately specified work, subject to actual
 feature/region availability and the organisation's approved architecture.
+
+## Optional AKS Automatic profile — specified, not implemented
+
+[AKS_AUTOMATIC_AND_QUALITY.md](AKS_AUTOMATIC_AND_QUALITY.md) defines the next
+profile. The existing sandbox is Base/Free AKS with one fixed system pool and
+local-admin operator access; its Azure values disable the gateway, monitoring and
+application NetworkPolicy. It must not be described as an enterprise deployment.
+
+Automatic needs compatible CLI/Bicep contracts, Entra-based operator access,
+explicit workload permissions and Cilium/admission compatibility. The currently
+tested Azure CLI 2.74.0 baseline is below the Automatic quickstart's 2.86.0 minimum.
+Preserve CLI authentication → azd lifecycle → Bicep resources → shared Helm release.
+Avoid a second imperative cluster creator or an in-place environment conversion.
+
+Kind stays the default reviewer path; no cloud profile is provisioned in ordinary
+CI. Test both Bicep profiles offline when implemented. Actual Automatic identity,
+admitted workloads, Service routing, policies, browser behaviour and cleanup need
+a separately authorised sandbox run. No such cloud execution is claimed here.

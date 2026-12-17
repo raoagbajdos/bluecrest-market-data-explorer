@@ -77,7 +77,9 @@ process-start delay, not proof of application calculation latency.
 
 Run `bash scripts/verify-observability.sh` after recovery to collect actual target,
 sample, rule and gateway-identity evidence. The current machine's Docker/kind
-blocker means these full-profile and incident steps remain unverified locally.
+blocker means these steps remain unverified on this Mac. They passed on the
+explicitly named ephemeral Linux cluster in full run50076159932; see
+[REPORT](../REPORT.md) for source identity, actual observations, recovery and teardown.
 
 ## Deterministic browser check
 

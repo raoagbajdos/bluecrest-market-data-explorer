@@ -50,7 +50,7 @@ Add approved private model/network paths, enterprise identity, feed entitlements
 
 **What was actually tested?**
 
-Use REPORT.md for commands and observed results. Framework tests, protocol tests and chart rendering checks establish different properties. Unavailable container and live checks remain unverified.
+Use REPORT.md for commands and observed results. Framework tests, protocol tests and chart rendering checks establish different properties. Linux CI has now exercised actual application and full-profile kind deployment. The Mac container blocker, unexecuted Azure acceptance and unexecuted live-model evaluation remain separate limitations.
 
 **What would I improve in another week?**
 
@@ -190,3 +190,18 @@ change path with rollback, audit evidence and a kill switch.”
 
 See [the implementation prompt](AGENT_LIFECYCLE_REQUEST.md),
 [the enterprise roadmap](PRODUCTION_ROADMAP.md) and [Lens guidance](LENS.md).
+
+**Why offer AKS Automatic?** “It lets Azure handle more of the node lifecycle and
+cluster defaults, which can reduce operational work for a small team. I would make
+it an optional infrastructure profile using the same application chart. We still
+own application identity, permitted data, resource requirements, testing and
+recovery. Automatic node provisioning is not the same as safely scaling the
+Streamlit application across multiple replicas.”
+
+**What tests do you have?** “The repository runs business-contract and regression
+tests, real SDK transport and MCP integration checks, rendered-browser smoke tests,
+and actual ephemeral Kubernetes acceptance. The recorded baseline has 252 collected
+tests and 11 successful required jobs. I would quote the exact evaluated revision
+and distinguish that from optional Azure or live-model checks that have not run.”
+
+See [the quality coverage and cloud trade-offs](AKS_AUTOMATIC_AND_QUALITY.md).

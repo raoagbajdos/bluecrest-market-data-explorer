@@ -18,7 +18,7 @@ own commit/case-set identity. Earlier commits and example reports are historical
 | Quality page uses real evidence | quality view and evaluation report models | UI/report validity and historical-commit tests | Missing report is not run; system-context |
 | Monitoring profile is correctly configured | infra/monitoring, app chart, verifier scripts | Helm, kubeconform, promtool and decoded dashboard parsing | Live scrape/RBAC/incident gates remain separate; monitoring-flow, DEMO |
 | Development reviewer findings were useful | scoped historical diffs | git show d22f5ee, 4b3fdad, 5383d84 and regressions | Limited task evidence, no broad reliability score; development-workflow |
-| Diagrams match a bounded implemented system | eight diagrams/*.mmd and adjacent SVGs | Actual pinned Mermaid CLI render of every source | Rendering is not live deployment; ARCHITECTURE |
+| Diagrams match a bounded implemented system | versioned diagrams/*.mmd and adjacent SVGs | Actual pinned Mermaid CLI render of every source | Rendering is not live deployment; ARCHITECTURE |
 
 Module paths above refer to src/market_explorer; tests refer to tests/. Cases live
 under evals/ and use one versioned schema. See [Evaluation strategy](EVALUATION_STRATEGY.md)
@@ -44,8 +44,9 @@ Never overwrite their commit field to make historical evidence appear current.
 | Full suite versus representative catalogue | REPORT and checks/full-suite.xml; the 23-case catalogue does not replace regression pytest |
 | Live/judge/development benchmarks | Not executed; no passing report or broad performance percentage is inferred |
 
-CI was implemented and its local components exercised, but no GitHub workflow
-execution or full local kind acceptance is claimed from these offline reports.
+These offline category reports alone establish no GitHub or kind execution.
+Actual later workflow runs are recorded in the leading REPORT section and the
+final integration evidence below.
 
 
 ## Architecture-review additions
@@ -58,7 +59,48 @@ assertions live in test_app.py. scripts/validate-platform.sh exercises eight
 application profiles with strict built-in/custom schemas. .github/workflows/checks.yml
 requires YAML/actionlint/profile checks; ENGINEERING_STANDARDS.md records exclusions.
 
+
+## Final integration pass
+
+Actual GitHub app-kind results now supersede the earlier purely static/local
+limitations for that profile. REPORT.md links each executed run and its evaluated
+commit. The full profile remains a separate result; app success is not monitoring
+or CNI traffic proof. Azure doctor/validate are local tool/static results; cloud
+checks and live models remain blocked without explicitly configured credentials.
+
+- Azure contract: scripts/azure.py and tests/test_azure.py; schema/Bicep/shared Helm and bounded positive/negative command paths.
+- SDK contract: provider.py and tests/test_provider_sdk.py; actual controlled HTTP/SSE, production-loop/MCP tests, usage retained on interruption.
+- Image/health contract: scripts/demo.py and test_deployment_contract.py; exact image, owned context and actual HTTP readiness before browser assertions.
+- Monitoring names: verify-static.py --rendered-stack and test_monitoring_contract.py; actual producer resources checked against consumers, with intentional mismatches rejected.
+- Source/dependency checks: scripts/security-check.sh, redacted scanner/advisory JSON and actual required CI security job.
+- All current counts, commands, run outcomes and artifact locations: the leading section of REPORT.md.
+
+[Final integration results](evidence/final-integration/verification-summary.json)
+contain executed commands and tested revisions. Selected GitHub job statuses,
+app/full verification, stage-level monitoring and Azure blockers are saved beside
+that summary. They contain no kubeconfig, bearer token or unrestricted source logs.
+The saved desktop/narrow PNGs are actual standalone browser captures, with
+unavailable operational telemetry; they do not depict a connected local cluster.
+The Service-routing verifier is operator-only. Its allowed-client probe Job is
+separate from the application's Service selector; gateway checking executes a
+fixed bounded program inside the existing app Pod without exporting its token.
+
 ## Lifecycle extension design evidence
+
+### Current hardening and optional Automatic design
+
+- Browser artifact boundary: [exporter](../scripts/sanitize-browser-evidence.py),
+  [subprocess regressions](../tests/test_artifact_hygiene.py) and the failure-only
+  path in [Checks](../.github/workflows/checks.yml). Selection excludes raw logs;
+  synthetic screenshots are not redacted production screenshots.
+- Gateway seccomp: [Helm Pod template](../infra/helm/market-explorer/templates/gateway.yaml)
+  explicitly sets RuntimeDefault. Parse/render evidence and a live deployment
+  are distinct; consult the current REPORT and commit checks.
+- [Automatic/quality addendum](AKS_AUTOMATIC_AND_QUALITY.md): optional profile
+  specification and acceptance criteria. No Automatic cluster or cloud smoke
+  result is established by adding this document.
+
+### Earlier lifecycle specification
 
 The lifecycle documentation update is a repository audit and implementation plan.
 Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and

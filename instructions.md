@@ -331,6 +331,49 @@ identities, Calico and actual permitted/rejected traffic tests. Keep incident
 injection/recovery operator-only, with production read-only agent evidence,
 independent ServiceHTTP proof and current-generation recovery checks. Distinguish
 UTC loadtime from historical date-only observations; never mark old CSV unhealthy
-without an updatepolicy. No replay/batch is claimed while core live acceptance is
-blocked. Optional Azure Bicep/azd preparation is static only with explicit opt-in
-for future provisioning; ignore Azure environment state from Git and Docker.
+without an updatepolicy. No replay/batch is required. Azure tooling must support static validation and
+bounded optional deployment through explicit environment configuration and opt-in;
+ignore Azure environment state from Git and Docker.
+
+
+## Final integration contracts
+
+Expose azure-doctor/validate/check/deploy/verify/down through one bounded Python
+controller and existing azd hooks. Validate exact tool versions, complete pinned
+azure.yaml schema, Bicep parameter/output names and the existing chart overlay.
+Authenticate only an explicitly configured sandbox; bind subscription, group tags,
+resource IDs, registry and dedicated Kubernetes endpoint before deployment. Build
+one commit-identified image, pass that exact reference to Helm and independently
+check the observed image plus bounded rendered-browser behaviour. Cleanup needs
+explicit environment confirmation and must handle a proven-owned group whose
+children are missing. No cloud mutation in ordinary CI.
+
+Use actual AsyncOpenAI transport tests for configured endpoint/auth/model, bounded
+errors/retries, streaming/cancellation and interrupted usage. Keep received usage
+on callback/stream failure and unknown cost null. Keep the existing JSON decision
+loop, real MCP and semantic evidence validators; native function calls/Agents SDK
+Runner are not claimed. Add redacted Gitleaks history and pip-audit locked-dependency
+checks as required CI jobs. Validate monitoring consumers against actual pinned
+Helm output so Service/CR/secret names cannot drift. Deployed browser checks wait
+for application HTTP health and use Playwright's explicit assertion timeout, with
+sanitized failure artefacts. Preserve failed/blocked outcomes and exact source IDs.
+
+Require actual application Service DNS/HTTP routing before browser verification.
+Use a bounded owned-image allowed-client Job whose labels do not join the app
+Service selector. For the full profile, a fixed operator-only exec from the actual
+app Pod must reach the authenticated gateway Service and receive connected,
+ready-workload evidence; keep tokens inside the Pod and export only booleans.
+Preserve aggregate command deadlines, failed checkpoints and foreign-Job rejection.
+This operator check never expands model tools or gateway RBAC. Permission checks
+must use kubectl's explicit --subresource flag: TYPE/NAME denotes a named resource.
+Record exact yes/no plus exit status so transport errors cannot count as denials.
+
+For the controlled rollback, wait for the current Deployment generation and strict
+readiness/revision predicate before checking rollout status; previous failure
+conditions may remain briefly after undo. Reject concurrent identity/revision
+changes, API errors and deadline exhaustion. The rollout demonstration can use a
+small deployment/events scripted policy through the existing production MCP runner;
+require agent completion separately from verified infrastructure observations.
+A timed-out answer with partial facts must fail the incident gate, even when
+independent Service connectivity succeeds. Keep original runtime deadlines and
+explicitly identify omitted metric/log collection rather than expanding budgets.

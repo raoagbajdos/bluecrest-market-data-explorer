@@ -1,0 +1,34 @@
+{
+  "databaseId": 50076159932,
+  "headSha": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076159932",
+  "jobs": [
+    {
+      "name": "kind",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "executed_gates": [
+    {
+      "name": "Run make demo-up PROFILE=full",
+      "conclusion": "success",
+      "startedAt": "2026-12-17T14:30:23Z",
+      "completedAt": "2026-12-17T14:36:20Z"
+    },
+    {
+      "name": "Human-authorized scripted incident demonstration",
+      "conclusion": "success",
+      "startedAt": "2026-12-17T14:36:20Z",
+      "completedAt": "2026-12-17T14:38:23Z"
+    },
+    {
+      "name": "Run make demo-down",
+      "conclusion": "success",
+      "startedAt": "2026-12-17T14:38:23Z",
+      "completedAt": "2026-12-17T14:38:27Z"
+    }
+  ]
+}

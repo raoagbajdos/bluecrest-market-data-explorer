@@ -44,11 +44,12 @@ def global_context():
         f"Configured namespace {os.environ.get('OPS_NAMESPACE', 'bluecrest')} · "
         "Market source: synthetic CSV"
     )
-    result = call("get_workload_health")
+    # Shared navigation is configuration only: market rerenders must not wait
+    # for optional Kubernetes/Prometheus requests. Operational pages fetch and
+    # display their own current evidence, including explicit unavailable states.
     st.caption(
-        f"Monitoring: {result.get('state', 'unavailable')} · "
-        f"Source: {result.get('source', 'Live local infrastructure')} · "
-        f"Last observation: {result.get('observed_at') or 'Unavailable'}"
+        "Operations source: configured read-only gateway · "
+        "Open Kubernetes or Performance for current observations"
     )
     st.caption(
         "Market agent: "
@@ -142,7 +143,7 @@ def kubernetes():
 
 
 def grafana_link(uid, workload="market-explorer"):
-    base = os.environ.get("GRAFANA_URL", "http://localhost:3000").rstrip("/")
+    base = os.environ.get("GRAFANA_URL", "http://localhost:13000").rstrip("/")
     st.link_button(
         "Open Grafana dashboard",
         f"{base}/d/{uid}?var-namespace=bluecrest&var-workload={workload}&from=now-1h&to=now",

@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "category": "integration",
-  "run_id": "70996097-5cc2-443e-9227-dc3be69dc6b6",
-  "commit": "a2ef80f3055d444134b070c922632f32f892e2bb",
+  "run_id": "5ca07104-efee-4530-bae5-b550c1b071d7",
+  "commit": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
   "case_set_version": "1.0",
   "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
   "working_tree_dirty": false,
@@ -14,7 +14,7 @@
   "model": null,
   "mode": "offline contract execution",
   "execution_kind": "reference_contract",
-  "evaluated_at": "2026-12-17T12:58:48.039041+00:00",
+  "evaluated_at": "2026-12-17T14:31:55.010066+00:00",
   "required_case_ids": [
     "prometheus-unavailable",
     "sdk-wire-loop",
@@ -33,7 +33,7 @@
     {
       "case_id": "prometheus-unavailable",
       "outcome": "passed",
-      "duration_seconds": 1.2308903990779072,
+      "duration_seconds": 1.9529378679580986,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_evaluation_scenarios.py::test_prometheus_unavailable_no_zero",
@@ -45,7 +45,7 @@
     {
       "case_id": "sdk-wire-loop",
       "outcome": "passed",
-      "duration_seconds": 4.233671949943528,
+      "duration_seconds": 4.687138181994669,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_provider_sdk.py::test_real_sdk_http_adapter_usage_next_step_and_cleanup",
@@ -57,7 +57,7 @@
     {
       "case_id": "market-mcp-protocol",
       "outcome": "passed",
-      "duration_seconds": 3.4097612210316584,
+      "duration_seconds": 3.2410354670137167,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_mcp.py::test_real_protocol",
@@ -69,7 +69,7 @@
     {
       "case_id": "operations-mcp-protocol",
       "outcome": "passed",
-      "duration_seconds": 4.921757573960349,
+      "duration_seconds": 3.688502714037895,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_real_operations_mcp",

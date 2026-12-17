@@ -33,6 +33,7 @@ if [[ "$exercise" =~ ^(break|collect|recover|cleanup)$ ]]; then
     collect) uv run python scripts/incident-report.py ;;
     recover)
       "${K[@]}" rollout undo deployment/incident-demo
+      uv run python scripts/wait-incident-recovery.py
       "${K[@]}" rollout status deployment/incident-demo --timeout=120s
       uv run python scripts/incident-report.py --recovered ;;
     cleanup) "${K[@]}" delete deployment,service incident-demo --wait=true --timeout=90s ;;
@@ -131,4 +132,5 @@ for _ in {1..6}; do "${K[@]}" get deployment,pods -l app=incident-demo; sleep 5;
 printf 'Use Investigate for workload incident-demo now. Press Enter to restore (auto restore after 120s).\n'
 read -r -t 120 _ || true
 "${K[@]}" rollout undo deployment/incident-demo
+uv run python scripts/wait-incident-recovery.py
 "${K[@]}" rollout status deployment/incident-demo --timeout=120s

@@ -169,6 +169,12 @@ gate needs a named human, reviewed evidence and an explicit exit decision.
 
 ## Runtime options: an explicit architecture decision
 
+The optional [AKS Automatic profile](AKS_AUTOMATIC_AND_QUALITY.md) is an
+infrastructure choice underneath these runtime options. It does not replace
+application identity, data-release policy, controlled tools or release evaluations.
+Keep the same application chart and one infrastructure owner; validate Automatic
+admission and networking before claiming compatibility with a real environment.
+
 | Option | Responsibility and benefit | Trade-off / decision evidence |
 | --- | --- | --- |
 | Existing self-hosted loops plus approved model endpoint | Preserve application-owned orchestration, gateway contracts and deployment control | Team operates identity, state, scheduling, upgrades and telemetry; prove model-boundary controls |

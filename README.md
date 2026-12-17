@@ -303,10 +303,11 @@ evaluation gate. It does not introduce a competing agent framework.
 | Hill climbing | No optimiser or automatic promotion. | Bounded offline strategy experiments with a separate holdout and human promotion. |
 | In-cluster investigator | UI investigations execute in the application process when deployed. | Optional one-shot Kubernetes Job reusing the operations loop and gateway. |
 | Lens | No Lens GUI acceptance evidence. | Optional [desktop reviewer workflow](docs/LENS.md), reusing the cluster and Prometheus. |
+| AKS Automatic | Current Azure sandbox is conventional Base/Free AKS; cloud acceptance is unexecuted. | Optional managed profile through the same azd/Bicep entry point and Helm chart; see [quality and cloud specification](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
 
-First establish existing local/CI Kubernetes acceptance on a supported runtime;
-the historical test results in REPORT do not prove a successful deployment. The
-extension must also address two boundaries: bounded logs are not redacted logs,
+Preserve the now-verified Linux CI application and full-profile Kubernetes
+acceptance. The Mac's unsupported container runtime remains a separate local
+limitation. The extension must address two boundaries: bounded logs are not redacted logs,
 and the enforcing application NetworkPolicy does not currently allow hosted-model
 egress. Neither more agent instructions nor a judge resolves those issues.
 
@@ -315,6 +316,11 @@ on-premises and single-live-cluster context to prerequisites and acceptance evid
 Microsoft Foundry and Azure SRE Agent are separately evaluated options; an AKS
 deployment is not automatically an integration with either service.
 
+[AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) maps existing unit,
+regression, integration and smoke coverage to the next acceptance criteria. It
+limits additional visible features to an evidence summary/export, image-security
+evidence, and one chart built on existing deterministic analytics.
+
 ## Troubleshooting, evidence and limits
 
 - `make doctor` failing on Docker: start a supported daemon; a Podman-backed shim
@@ -322,15 +328,19 @@ deployment is not automatically an integration with either service.
 - Port in use: stop your own forward; the controller never kills an unknown listener.
   Standalone Streamlit8501 is separate from cluster forward18501.
 - Missing browser: install Playwright Chromium or select an executable explicitly.
-- macOS editable import failure after sync: this machine previously needed
-  `chflags -R nohidden .venv`; this changes only workspace flags, not global Python.
+- macOS editable import failure after sync: the editable `.pth` file was repeatedly
+  marked hidden on this machine. `chflags -R nohidden .venv` repairs workspace flags. For the
+  review UI, `uv run --locked --no-editable streamlit run src/market_explorer/app.py`
+  uses an installed package instead; this mode was browser-tested and changes only
+  the workspace environment. Rerun it after editing application Python files.
 - Provider/telemetry unavailable: core Markets still works; no synthetic healthy
   fallback is substituted. Do not infer availability from Pod phase alone.
 - Historical/invalid/absent reports: Quality & Evals displays that state; rerunning
   the page does not execute a model/evaluation or reassign old evidence to HEAD.
 
 [REPORT](REPORT.md) is the executed verification ledger. [Evidence index](docs/EVIDENCE_INDEX.md)
-maps claims to tests and diagrams; [implementation audit](docs/ARCHITECTURE_AUDIT.md)
+maps claims to tests and diagrams; [final integration evidence](docs/evidence/final-integration/verification-summary.json)
+records tested revisions, commands and explicit limits; [implementation audit](docs/ARCHITECTURE_AUDIT.md)
 and [walkthrough](docs/CODE_WALKTHROUGH.md) explain boundaries. [UI captures](docs/screenshots)
 show real local rendering, not a connected cluster. [AI_USAGE](AI_USAGE.md) records
 prompts, actual delegation and independent findings. [instructions.md](instructions.md)
