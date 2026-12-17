@@ -170,17 +170,44 @@ kubectl --kubeconfig .local/gateway-verification.kubeconfig config set-credentia
 unset TOKEN
 D=(kubectl --kubeconfig .local/gateway-verification.kubeconfig --context kind-bluecrest-demo)
 record_check gateway_identity passed
+# TYPE/NAME means a named resource, not a subresource. Use the supported explicit
+# kubectl flag so reading Pod proxy is tested independently of reading a Pod.
+check_permission() {
+  expected=$1 namespace=$2 verb=$3 resource=$4 subresource=${5:-}
+  args=("${D[@]}" -n "$namespace" auth can-i "$verb" "$resource")
+  if [[ -n "$subresource" ]]; then args+=(--subresource="$subresource"); fi
+  if answer=$("${args[@]}"); then
+    status=0
+  else
+    status=$?
+  fi
+  uv run python - "$expected" "$namespace" "$verb" "$resource" "$subresource" "$answer" "$status" <<'PYRBAC'
+import json,sys
+from pathlib import Path
+expected,namespace,verb,resource,subresource,answer,status=sys.argv[1:]
+status=int(status)
+actual=answer if answer in {'yes','no'} else 'error'
+passed=actual==expected and status==(0 if expected=='yes' else 1)
+p=Path('.local/evidence/monitoring-checks.json'); d=json.loads(p.read_text())
+d.setdefault('rbac_checks',[]).append(dict(namespace=namespace,verb=verb,resource=resource,subresource=subresource or None,expected=expected,actual=actual,exit_code=status,passed=passed))
+p.write_text(json.dumps(d,indent=2,allow_nan=False)+'\n')
+PYRBAC
+  [[ "$answer" == "$expected" && "$status" == "$([[ "$expected" == yes ]] && echo 0 || echo 1)" ]]
+}
 record_check rbac_permitted active
-for resource in pods deployments.apps replicasets.apps events pods/log; do
-  [[ $("${D[@]}" -n bluecrest auth can-i get "$resource") == yes ]]
+for resource in pods deployments.apps replicasets.apps events; do
+  check_permission yes bluecrest get "$resource"
 done
+check_permission yes bluecrest get pods log
 record_check rbac_permitted passed
 record_check rbac_rejected active
-for permission in 'get secrets' 'create pods/exec' 'create pods/attach' 'get pods/proxy' 'delete pods' 'patch deployments.apps' 'get nodes'; do
-  read -r verb resource <<< "$permission"
-  [[ $("${D[@]}" -n bluecrest auth can-i "$verb" "$resource") == no ]]
-done
-[[ $("${D[@]}" -n default auth can-i get pods) == no ]]
-
+check_permission no bluecrest get secrets
+check_permission no bluecrest create pods exec
+check_permission no bluecrest create pods attach
+check_permission no bluecrest get pods proxy
+check_permission no bluecrest delete pods
+check_permission no bluecrest patch deployments.apps
+check_permission no bluecrest get nodes
+check_permission no default get pods
 record_check rbac_rejected passed
 record_check complete passed
