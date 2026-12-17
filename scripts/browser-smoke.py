@@ -46,6 +46,9 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.set_default_timeout(30000)
+        # Locator assertions have a separate 5s default in pinned Playwright.
+        # Keep the intended 30s UI bound for cold imports and live gateway reads.
+        expect.set_options(timeout=30000)
         stage = "health"
         health_status = None
         try:
