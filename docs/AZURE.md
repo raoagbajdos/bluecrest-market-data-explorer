@@ -1,199 +1,79 @@
-# Optional Azure preparation: static validation only
+# Selected Terraform environments
 
-Cloud operations are outside `make demo-*` and ordinary CI; CI runs only
-`make azure-validate` without Azure credentials. **No AKS deployment was run.**
-AKS Free tier means free cluster management, not free VMs, disks, IPs, load
-balancers, registry storage or ACR remote image builds. Review regional pricing,
-quota and subscription policy before opting in. The named local kind environment
-remains the default reviewer path.
+Terraform is the active azd provider. Bicep under infra/azure is inactive reference
+material; it must not manage these resources. No cloud resources were provisioned
+in this implementation. Local kind remains the credential-free default.
 
-## Ownership and trade-off
+Use exactly dev, uat or prod. Prod is a synthetic assignment demonstration, not
+BlueCrest production or a highly available service. One fixed node and one Streamlit
+replica preserve the tested session model. No HPA or session-sharing claim is made.
 
-Bicep exclusively owns a dedicated `bluecrest-<environment>` resource group, one
-AKS cluster (one system VM, Standard_D2s_v5 default), managed identity, Basic ACR
-and kubelet AcrPull assignment. Its tag identifies this demonstration. Bicep was
-chosen for azd's default support and no separate Terraform state/authentication
-surface. Helm exclusively owns the `market-explorer` release in namespace bluecrest,
-using **the same** `infra/helm/market-explorer` chart as kind and an Azure values
-overlay. There is no second application Deployment manifest.
+Each environment has its own resource group, private AKS, network and Premium ACR,
+Entra access, and backend key bluecrest/ENV/infrastructure.tfstate. The shared
+backend is a separate owner under infra/terraform/backend-bootstrap with deletion
+protection. Application teardown never removes it. Backend access uses Entra and
+Blob leases, not committed storage keys. State, plans and kubeconfigs contain
+sensitive material and belong in ignored per-environment directories.
 
-`azure.yaml` uses a postprovision hook, not native azd Helm deployment; no Helm
-alpha flag is required. Native azd Helm remains documented behind
-`azd config set alpha.aks.helm on`; switching to it would require a deliberate
-ownership change rather than enabling a second deployment manager. See
-[Helm support](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/helm-kustomize-support).
-The hook builds in ACR, obtains a dedicated operator
-kubeconfig and runs Helm with an explicit context/file. It is an implementation
-with syntax/static evidence, not a verified live hook. One Streamlit replica
-preserves the tested session model. Gateway, monitoring and desk extensions are
-not enabled in this optional Azure profile. Service remains ClusterIP; no public
-reviewer endpoint is provisioned.
-
-Pinned azd: **1.41.0**, actually executed `azd version` locally; supported local
-Helm remains 3.19.0. Install the platform-appropriate azd release from
-[the exact upstream tag](https://github.com/Azure/azure-dev/releases/tag/azure-dev-cli_1.41.0).
-Bicep CLI 0.50.24 compiled the infrastructure without errors or warnings.
-
-## Prerequisites and deliberate opt-in
-
-An operator needs approval to create/delete the dedicated resource group and
-create role assignments (Contributor alone is insufficient for the AcrPull role),
-plus ACR image build and AKS admin-credential permissions. Register the
-Microsoft.ContainerService and Microsoft.ContainerRegistry providers. Confirm VM
-SKU capacity, vCPU quota and supported Kubernetes version in the selected region;
-there is no assumed universally available region/version or free hardware.
-Azure CLI, azd, Helm and kubectl are required. No credentials belong in source.
-
-These commands are instructions for an approved future deployment; they were
-**not executed** during this task:
+## Commands
 
 ```sh
-az login
-azd auth login
-azd env new YOUR_UNIQUE_ENVIRONMENT
-azd env set AZURE_SUBSCRIPTION_ID APPROVED_SUBSCRIPTION
-azd env set AZURE_LOCATION APPROVED_REGION
-az aks get-versions --subscription APPROVED_SUBSCRIPTION --location APPROVED_REGION -o table
-azd env set AZURE_KUBERNETES_VERSION SELECTED_SUPPORTED_VERSION
-export BLUECREST_ENABLE_AZURE=1
-azd provision
+make azure-doctor AZURE_ENV=prod
+make azure-validate AZURE_ENV=prod
+make azure-plan AZURE_ENV=prod
+make azure-provision AZURE_ENV=prod
+make azure-deploy AZURE_ENV=prod
+make azure-verify AZURE_ENV=prod
+make azure-access AZURE_ENV=prod
+make azure-down AZURE_ENV=prod
 ```
 
-The preprovision hook requires opt-in, subscription, region and explicit version.
-Postprovision expects azd outputs as environment variables and checks the resource
-ownership tag. ACR build produces an immutable Git-SHA tag; kubelet pulls via
-AcrPull. Runtime workload Pods retain the chart's no-token/non-root settings.
-Admin kubeconfig is operator-only at `.local/azure/kubeconfig`, never mounted into
-the application. Local AKS admin accounts are enabled for this demonstration;
-this is not enterprise Entra access design. Never run the hook against company or
-unrelated clusters. No global kubeconfig is modified.
+Doctor/validate are offline. Plan is authenticated and must have explicit tenant,
+subscription, location, regional Kubernetes version, owner-selected name suffix,
+operator groups and backend configuration. No default subscription is selected.
+No apply/destroy runs without BLUECREST_ENABLE_AZURE=1. Deletion additionally needs
+BLUECREST_AZURE_DELETE_ENV matching the selection; prod also requires the separate
+BLUECREST_AZURE_PROD_REVIEW=destroy-reviewed-prod confirmation. These local operator
+controls are not an enterprise approval service. Review permissions before use.
 
-Hook failures preserve command exit codes. Role propagation, regional APIs,
-capacity, ACR build support and AKS image pulls need live validation. If repeating
-application deployment separately, use the azd-loaded environment; do not source
-untrusted shell text. The documented postprovision lifecycle is the intended path.
+Set AZURE_ENV_NAME, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP,
+AZURE_LOCATION, AZURE_KUBERNETES_VERSION, TF_VAR_name_suffix,
+TF_VAR_operator_group_ids (JSON array), RS_STORAGE_ACCOUNT, RS_CONTAINER_NAME and
+RS_RESOURCE_GROUP in the selected trusted environment. Provision exports
+AZURE_AKS_NAME, AZURE_CLUSTER_RESOURCE_ID, AZURE_CONTAINER_REGISTRY_NAME and
+AZURE_CONTAINER_REGISTRY_ENDPOINT. Missing values block dependent commands.
 
-## Reviewer access, inventory and cleanup
+Use Azure CLI and azd authentication independently; azd1.41.0 Terraform integration
+is beta and its provider does not consume azd's credential cache. Alternatively an
+operator may deliberately configure azd auth.useAzCliAuth. This repository changes
+no global authentication configuration. Terraform1.17.3 and AzureRM4.78.0 are pinned;
+provider locks include macOS/Linux checksums. Namespace/bootstrap operator grants
+and private DNS/VNet reviewer connectivity must be reviewed before live acceptance.
+Existing Bicep-owned groups are refused until an import/state plan is approved.
 
-The hook prints an explicit `kubectl --kubeconfig ... --context
-bluecrest-azure-review -n bluecrest port-forward --address 127.0.0.1
-service/market-explorer 18501:8501`. Open localhost:18501. This is an operator's
-local forward, not a persistent URL. No model API key is required.
+Deploy requires BLUECREST_IMAGE_DIGEST=REGISTRY/market-explorer@sha256:DIGEST.
+Promotion reuses that digest; deploy does not rebuild content. An authorised image
+build/push is separate from deployment. Private ACR requires an authorised builder
+with private network access; disabling its firewall is not a workaround.
 
-Review inventory before deletion with `az resource list --subscription ID
---resource-group bluecrest-ENV -o table`. AKS also creates a managed node resource
-group containing its VMs/network/disks. Review that associated group too. Only an
-approved operator should invoke `azd down` for this environment; inspect its plan
-and verify these are the intended dedicated resources. No cleanup command is run
-by local demo teardown. After Azure deletion, verify both application and managed
-node resources are gone and billing has stopped. `.azure/` environment state,
-`.local/azure/kubeconfig`, local reports and any local images remain until removed
-locally. Remove retained credentials when finished; do not commit them.
+The existing controller owns Helm. Terraform never declares helm_release. Azure
+values enable gateway, monitoring and policy using the shared chart and existing
+Prometheus/Grafana approach. A trusted owner must bootstrap namespace bluecrest
+with bluecrest.environment=ENV and bluecrest.owner=azd-bluecrest-demo labels.
+Controller verifies ARM identity, private endpoint, cluster and namespace UIDs and
+writes .local/azure/ENV/target-registry.json before application observations.
+Credentials use Entra/kubelogin, never --admin, in an environment-specific file.
+Streamlit and investigation Pods do not receive Kubernetes credentials.
 
-## Executed checks and limitations
+## Evidence and remaining acceptance
 
-- azd1.41.0 binary version verified (no login/provision).
-- azure.yaml validated with jsonschema against the exact azd1.41.0 upstream schema.
-- `bicep build infra/azure/main.bicep --outfile .local/azure-static.json`: passed.
-- `bash -n scripts/azure-*.sh`: passed.
-- Existing chart lint + Azure overlay render: passed.
-- Strict kubeconform Kubernetes1.35: **4 valid, zero invalid/errors/skips**.
-- Unset Azure opt-in fails preflight with exit2 before Azure commands.
+Executed Terraform fmt/init(-backend=false)/validate validates provider schemas,
+not regional versions, quota, identity grants or cloud connectivity. Provider-
+mocked tests are labelled as such. Actual plan/apply, ACR image pull, enforcing
+Cilium policy, DNS, service dataplane, live scrape/alerts and browser acceptance
+need the approved private sandbox. No paid resources, models or notifications ran.
+Remote backend creation requires a separate reviewed scope and cost estimate;
+changing backends never triggers teardown. AKS Automatic remains optional/planned.
 
-No ARM server-side what-if, credentials, API compatibility, registry push/pull,
-Helm install or AKS readiness was verified. Kubernetes1.35 is a static resource
-schema target; the actual AKS version must be selected from regional availability.
-
-References: [azd schema](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/azd-schema),
-[Terraform support/auth requirements](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/use-terraform-for-azd).
-Terraform is an alternative, not implemented here; official guidance says its
-Azure provider requires Azure CLI sign-in even when azd is authenticated.
-
-
-## Unified application integration commands
-
-All six Make targets call `uv run --locked python scripts/azure.py ACTION`:
-`azure-doctor`, `azure-validate`, `azure-check`, `azure-deploy`, `azure-verify`,
-`azure-down`. `azure-deploy` deploys the application into **already provisioned**
-Bicep resources; provisioning remains separately explicit through `azd provision`.
-The azd hooks are wrappers around this same controller, not competing Helm owners.
-
-Doctor checks pinned compatibility baselines declared in `scripts/azure.py`:
-Azure CLI2.74.0, azd1.41.0, Bicep0.50.24, Helm3.19.0 and kubectl presence. Newer
-Azure CLI releases exist; a baseline is not a claim to use the latest release.
-[CLI version command](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli)
-and [azd exact release](https://github.com/Azure/azure-dev/releases/tag/azure-dev-cli_1.41.0)
-are upstream references. CLI version agreement is not authentication. Validate
-compiles Bicep and lints the shared chart/configuration without Azure credentials.
-
-Check requires AZURE_SUBSCRIPTION_ID, AZURE_ENV_NAME, AZURE_LOCATION,
-AZURE_KUBERNETES_VERSION and the four Bicep output names shown above. Export these
-from the trusted selected azd environment; do not source untrusted shell output.
-It checks selected subscription, actual token acquisition, resource group owner/
-environment/application tags, resource IDs/names and actual registry endpoint.
-It does not establish deployment/delete permissions or quota. Missing config fails
-before CLI calls. No token or account record is written to reports.
-
-Deploy additionally requires BLUECREST_ENABLE_AZURE=1, clean committed source and
-the checked tools/sandbox. It builds the current Git-SHA image in ACR and passes
-that exact repository/tag to the shared chart. Verification checks rollout, installed image identity and actual rendered
-application through a temporary loopback API-server port-forward. It does not
-establish ClusterIP dataplane routing. Existing verify requires the dedicated `.local/azure/kubeconfig`.
-Down checks authentication and resource-group ownership without requiring AKS/ACR
-to survive a partial provisioning failure. Authenticated absence is idempotent.
-It additionally requires
-`BLUECREST_AZURE_DELETE_ENV` to equal AZURE_ENV_NAME before bounded resource-group
-deletion. It never deletes the currently selected subscription or unrelated groups.
-
-Every CLI subprocess receives an argument list and deadline; nonzero exits remain
-failures. Diagnostics omit unrestricted stderr and credentials. Machine-readable
-results are stored at `.local/azure/{action}.json`. Static/controlled tests do not
-prove Azure deployment or effective cloud permissions.
-
-
-The exact-tag azd1.41.0 JSON schema is vendored as
-`infra/azure/azure-yaml.schema.json` from
-https://raw.githubusercontent.com/Azure/azure-dev/azure-dev-cli_1.41.0/schemas/v1.0/azure.yaml.json
-(upstream MIT license). Static validation applies this complete schema, the pinned
-azd requirement and compiled ARM-template output names/types before Helm lint.
-Version checks require complete version tokens, not substring prefixes.
-Application verification closes the forwarding process on success, failure, timeout
-or cancellation. Browser execution uses the fixed existing repository smoke script
-with a bounded180s deadline; no paid model is involved.
-
-## Proposed enterprise agent integration
-
-The [production roadmap](PRODUCTION_ROADMAP.md) separates three choices: keep the
-application-owned runtime with an approved model endpoint, adapt it for Foundry
-hosted agents, or integrate scoped tools with Azure SRE Agent. None is established
-by deploying this application chart to AKS.
-
-The current operations gateway has deliberate local-kind guards. A production
-cluster adapter needs explicit trusted identity, scope and endpoint configuration
-plus refusal tests; do not remove those guards to make an arbitrary cluster work.
-The current enforcing egress policy also does not supply hosted-model connectivity.
-Plan and verify a constrained model path, private DNS/routes where chosen, and
-local disclosure controls before sending sensitive telemetry.
-
-Keep the existing Bicep/azd and Helm ownership model for this prototype. Foundry
-credentials, private networking, production memory, delegated Teams/Copilot access
-and cloud budget controls remain separately specified work, subject to actual
-feature/region availability and the organisation's approved architecture.
-
-## Optional AKS Automatic profile — specified, not implemented
-
-[AKS_AUTOMATIC_AND_QUALITY.md](AKS_AUTOMATIC_AND_QUALITY.md) defines the next
-profile. The existing sandbox is Base/Free AKS with one fixed system pool and
-local-admin operator access; its Azure values disable the gateway, monitoring and
-application NetworkPolicy. It must not be described as an enterprise deployment.
-
-Automatic needs compatible CLI/Bicep contracts, Entra-based operator access,
-explicit workload permissions and Cilium/admission compatibility. The currently
-tested Azure CLI 2.74.0 baseline is below the Automatic quickstart's 2.86.0 minimum.
-Preserve CLI authentication → azd lifecycle → Bicep resources → shared Helm release.
-Avoid a second imperative cluster creator or an in-place environment conversion.
-
-Kind stays the default reviewer path; no cloud profile is provisioned in ordinary
-CI. Test both Bicep profiles offline when implemented. Actual Automatic identity,
-admitted workloads, Service routing, policies, browser behaviour and cleanup need
-a separately authorised sandbox run. No such cloud execution is claimed here.
+References: [azd Terraform beta/auth/backend](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/use-terraform-for-azd),
+[AKS resource provider](https://registry.terraform.io/providers/hashicorp/azurerm/4.78.0/docs/resources/kubernetes_cluster).

@@ -1,11 +1,10 @@
-# Optional only: no Azure action is part of the local Make targets.
+# One infrastructure owner; Helm remains owned by the application controller.
 name: bluecrest-market-explorer
 requiredVersions:
   azd: '=1.41.0'
 infra:
-  provider: bicep
-  path: infra/azure
-  module: main
+  provider: terraform
+  path: infra/terraform
 hooks:
   preprovision:
     shell: sh

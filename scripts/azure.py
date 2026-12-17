@@ -2,9 +2,12 @@
 
 import argparse
 import contextlib
+import fcntl
+import hashlib
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import sys
@@ -14,7 +17,7 @@ from urllib.parse import urlparse
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSIONS = {"az": "2.74.0", "azd": "1.41.0", "bicep": "0.50.24", "helm": "3.19.0"}
+VERSIONS = {"az": "2.74.0", "azd": "1.41.0", "terraform": "1.17.3", "helm": "3.19.0"}
 
 
 class AzureError(RuntimeError):
@@ -39,12 +42,19 @@ def execute(args, *, timeout=30, env=None, cwd=ROOT):
 
 
 class Azure:
-    def __init__(self, root=ROOT, runner=execute, env=None):
+    def __init__(self, root=ROOT, runner=execute, env=None, environment=None):
         self.root = Path(root)
-        self.directory = self.root / ".local/azure"
+        self.environment = environment or (os.environ if env is None else env).get("AZURE_ENV_NAME")
+        if self.environment not in {"dev", "uat", "prod"}:
+            raise AzureError("Explicit canonical environment dev, uat or prod required")
+        self.directory = self.root / ".local/azure" / self.environment
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.env = dict(os.environ if env is None else env)
         self.env["PATH"] = str(self.root / ".local/bin") + os.pathsep + self.env.get("PATH", "")
+        if self.env.get("AZURE_ENV_NAME") not in {None, "", self.environment}:
+            raise AzureError("Explicit environment conflicts with selected azd metadata")
+        self.env["AZURE_ENV_NAME"] = self.environment
+        self.env["TF_DATA_DIR"] = str(self.directory / "terraform-data")
         self.runner = runner
         self.kubeconfig = self.directory / "kubeconfig"
 
@@ -63,6 +73,7 @@ class Azure:
     def config(self, partial=False):
         names = [
             "AZURE_SUBSCRIPTION_ID",
+            "AZURE_TENANT_ID",
             "AZURE_ENV_NAME",
             "AZURE_LOCATION",
             "AZURE_KUBERNETES_VERSION",
@@ -72,7 +83,12 @@ class Azure:
             "AZURE_CONTAINER_REGISTRY_ENDPOINT",
         ]
         if partial:
-            names = ["AZURE_SUBSCRIPTION_ID", "AZURE_ENV_NAME", "AZURE_RESOURCE_GROUP"]
+            names = [
+                "AZURE_SUBSCRIPTION_ID",
+                "AZURE_TENANT_ID",
+                "AZURE_ENV_NAME",
+                "AZURE_RESOURCE_GROUP",
+            ]
         values = {k: self.env.get(k, "") for k in names}
         if not all(values.values()):
             raise AzureError(
@@ -80,7 +96,7 @@ class Azure:
             )
         if not re.fullmatch(r"[0-9a-fA-F-]{36}", values["AZURE_SUBSCRIPTION_ID"]):
             raise AzureError("Subscription must be an explicit UUID")
-        if not re.fullmatch(r"[a-z][a-z0-9-]{2,23}", values["AZURE_ENV_NAME"]):
+        if values["AZURE_ENV_NAME"] not in {"dev", "uat", "prod"}:
             raise AzureError("Environment must be a lowercase sandbox identifier (3-24 chars)")
         if values["AZURE_RESOURCE_GROUP"] != "bluecrest-" + values["AZURE_ENV_NAME"]:
             raise AzureError("Resource group does not match environment")
@@ -101,7 +117,7 @@ class Azure:
         for tool, args in [
             ("az", ["version", "-o", "json"]),
             ("azd", ["version"]),
-            ("bicep", ["--version"]),
+            ("terraform", ["version"]),
             ("helm", ["version", "--short"]),
         ]:
             value = self.run(tool, *args)
@@ -117,41 +133,119 @@ class Azure:
 
     def validate(self):
         import yaml
-        from jsonschema import validate
 
         document = yaml.safe_load((self.root / "azure.yaml").read_text())
-        validate(
-            document, json.loads((self.root / "infra/azure/azure-yaml.schema.json").read_text())
-        )
-        if document.get("requiredVersions", {}).get("azd") != "=" + VERSIONS["azd"]:
-            raise AzureError("azure.yaml azd version mismatch")
-        if document.get("infra") != {"provider": "bicep", "path": "infra/azure", "module": "main"}:
-            raise AzureError("azure.yaml infrastructure path/provider mismatch")
-        parameters = json.loads((self.root / "infra/azure/main.parameters.json").read_text())
-        if parameters["parameters"]["environmentName"]["value"] != "${AZURE_ENV_NAME}":
-            raise AzureError("Environment parameter mapping mismatch")
+        if document.get("infra", {}).get("provider") != "terraform":
+            raise AzureError("Terraform must be the sole active infrastructure owner")
+        self.run("terraform", "-chdir=infra/terraform", "fmt", "-check", "-recursive")
         self.run(
-            "bicep",
-            "build",
-            "infra/azure/main.bicep",
-            "--outfile",
-            str(self.directory / "compiled.json"),
+            "terraform",
+            "-chdir=infra/terraform",
+            "init",
+            "-backend=false",
+            "-input=false",
+            timeout=180,
         )
-        compiled = json.loads((self.directory / "compiled.json").read_text())
-        expected = {
-            "AZURE_RESOURCE_GROUP",
-            "AZURE_AKS_NAME",
-            "AZURE_CONTAINER_REGISTRY_NAME",
-            "AZURE_CONTAINER_REGISTRY_ENDPOINT",
-        }
-        if not expected <= set(compiled.get("outputs", {})) or any(
-            compiled["outputs"][key].get("type") != "string" for key in expected
-        ):
-            raise AzureError("Bicep outputs do not match deployment configuration")
+        self.run("terraform", "-chdir=infra/terraform", "validate")
         self.run("helm", "lint", "infra/helm/market-explorer", "-f", "infra/azure/values.yaml")
         return {
             "outcome": "passed",
-            "scope": "static Bicep/chart/configuration only; not Azure provisioning",
+            "scope": "offline Terraform/provider-schema/chart validation; no authenticated plan",
+        }
+
+    @contextlib.contextmanager
+    def locked(self):
+        owner_path = self.directory / "operation-owner.json"
+        inherited = self.env.get("BLUECREST_AZURE_PARENT_LOCK")
+        if inherited and owner_path.exists():
+            owner = json.loads(owner_path.read_text())
+            if owner.get("token") == inherited:
+                try:
+                    os.kill(owner["pid"], 0)
+                except (OSError, KeyError, TypeError):
+                    raise AzureError("Expired parent operation lock") from None
+                yield
+                return
+        with (self.directory / "operation.lock").open("a+") as stream:
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise AzureError("Selected environment already has an active operation") from None
+            token = secrets.token_hex(32)
+            owner_path.write_text(json.dumps({"token": token, "pid": os.getpid()}))
+            owner_path.chmod(0o600)
+            self.env["BLUECREST_AZURE_PARENT_LOCK"] = token
+            try:
+                yield
+            finally:
+                self.env.pop("BLUECREST_AZURE_PARENT_LOCK", None)
+                owner_path.unlink(missing_ok=True)
+
+    def preflight(self):
+        c = self.config(partial=True)
+        self.auth_group(c, allow_absent=True)
+        for name in (
+            "AZURE_LOCATION",
+            "AZURE_KUBERNETES_VERSION",
+            "TF_VAR_name_suffix",
+            "TF_VAR_operator_group_ids",
+            "RS_STORAGE_ACCOUNT",
+            "RS_CONTAINER_NAME",
+            "RS_RESOURCE_GROUP",
+        ):
+            if not self.env.get(name):
+                raise AzureError("Explicit reviewed Terraform configuration missing: " + name)
+        self.env.update(
+            TF_VAR_environment=self.environment,
+            TF_VAR_subscription_id=c["AZURE_SUBSCRIPTION_ID"],
+            TF_VAR_tenant_id=c["AZURE_TENANT_ID"],
+            TF_VAR_location=self.env["AZURE_LOCATION"],
+            TF_VAR_kubernetes_version=self.env["AZURE_KUBERNETES_VERSION"],
+        )
+        return {
+            "outcome": "passed",
+            "scope": "authenticated scope/configuration checks, no provisioning",
+        }
+
+    def plan(self):
+        self.preflight()
+        self.run(
+            "terraform",
+            "-chdir=infra/terraform",
+            "init",
+            "-input=false",
+            "-reconfigure",
+            "-backend-config=storage_account_name=" + self.env["RS_STORAGE_ACCOUNT"],
+            "-backend-config=container_name=" + self.env["RS_CONTAINER_NAME"],
+            "-backend-config=resource_group_name=" + self.env["RS_RESOURCE_GROUP"],
+            "-backend-config=key=bluecrest/" + self.environment + "/infrastructure.tfstate",
+            "-backend-config=use_azuread_auth=true",
+            timeout=180,
+        )
+        plan = self.directory / "reviewed.tfplan"
+        self.run(
+            "terraform",
+            "-chdir=infra/terraform",
+            "plan",
+            "-input=false",
+            "-out=" + str(plan),
+            timeout=300,
+        )
+        plan.chmod(0o600)
+        return {
+            "outcome": "passed",
+            "scope": "authenticated Terraform plan only",
+            "plan_digest": hashlib.sha256(plan.read_bytes()).hexdigest(),
+        }
+
+    def provision(self):
+        if self.env.get("BLUECREST_ENABLE_AZURE") != "1":
+            raise AzureError("Cloud provisioning disabled")
+        self.preflight()
+        self.run("azd", "provision", "--environment", self.environment, timeout=1800)
+        return {
+            "outcome": "passed",
+            "scope": "selected azd Terraform provision returned; deployment unverified",
         }
 
     def az(self, *args):
@@ -160,8 +254,14 @@ class Azure:
         )
 
     def auth_group(self, c, allow_absent=False):
-        account = self.json("az", "account", "show", "-o", "json")
-        if account.get("id") != c["AZURE_SUBSCRIPTION_ID"] or account.get("state") != "Enabled":
+        account = self.json(
+            "az", "account", "show", "--subscription", c["AZURE_SUBSCRIPTION_ID"], "-o", "json"
+        )
+        if (
+            account.get("id") != c["AZURE_SUBSCRIPTION_ID"]
+            or account.get("state") != "Enabled"
+            or account.get("tenantId") != c["AZURE_TENANT_ID"]
+        ):
             raise AzureError("Wrong selected subscription or disabled authentication context")
         # Actually acquire a token, but discard it without storing/logging it.
         self.json(
@@ -207,6 +307,7 @@ class Azure:
             "owner": "azd-bluecrest-demo",
             "environment": c["AZURE_ENV_NAME"],
             "application": "bluecrest-market-explorer",
+            "infra_owner": "terraform",
         }:
             raise AzureError("Resource group ownership/environment tags mismatch")
         return True
@@ -255,14 +356,73 @@ class Azure:
             c["AZURE_RESOURCE_GROUP"],
             "-n",
             c["AZURE_AKS_NAME"],
-            "--admin",
             "--file",
             str(self.kubeconfig),
             "--context",
-            "bluecrest-azure-review",
+            "bluecrest-" + self.environment,
             "--overwrite-existing",
         )
         self.kubeconfig.chmod(0o600)
+        # Entra exec credentials remain in a selected environment's file only.
+        self.run(
+            "kubelogin",
+            "convert-kubeconfig",
+            "--login",
+            "azurecli",
+            "--kubeconfig",
+            str(self.kubeconfig),
+        )
+
+    def register_target(self):
+        c = self.config()
+        cluster = self.az("aks", "show", "-g", c["AZURE_RESOURCE_GROUP"], "-n", c["AZURE_AKS_NAME"])
+        config = json.loads(
+            self.run(
+                "kubectl",
+                "--kubeconfig",
+                str(self.kubeconfig),
+                "--context",
+                "bluecrest-" + self.environment,
+                "config",
+                "view",
+                "--minify",
+                "-o",
+                "json",
+            )
+        )
+        endpoint = config["clusters"][0]["cluster"]["server"]
+        if urlparse(endpoint).hostname != cluster.get("privateFqdn") or not cluster.get(
+            "apiServerAccessProfile", {}
+        ).get("enablePrivateCluster"):
+            raise AzureError("Private AKS endpoint identity mismatch")
+        system = json.loads(self.kube("get", "namespace", "kube-system", "-o", "json"))
+        namespace = json.loads(self.kube("get", "namespace", "bluecrest", "-o", "json"))
+        labels = namespace["metadata"].get("labels", {})
+        if (
+            labels.get("bluecrest.environment") != self.environment
+            or labels.get("bluecrest.owner") != "azd-bluecrest-demo"
+        ):
+            raise AzureError("Namespace must be bootstrapped by the reviewed environment owner")
+        target = {
+            "environment": self.environment,
+            "platform": "aks",
+            "context": "bluecrest-" + self.environment,
+            "namespace": "bluecrest",
+            "workloads": ["market-explorer", "incident-demo"],
+            "cluster_resource_id": cluster["id"],
+            "cluster_uid": system["metadata"]["uid"],
+            "namespace_uid": namespace["metadata"]["uid"],
+            "api_server": endpoint,
+            "tenant_id": c["AZURE_TENANT_ID"],
+            "subscription_id": c["AZURE_SUBSCRIPTION_ID"],
+        }
+        path = self.directory / "target-registry.json"
+        path.write_text(
+            json.dumps({"schema_version": "1", "targets": {self.environment: target}}, indent=2)
+            + "\n"
+        )
+        path.chmod(0o600)
+        return path
 
     def kube(self, *args):
         return self.run(
@@ -270,7 +430,7 @@ class Azure:
             "--kubeconfig",
             str(self.kubeconfig),
             "--context",
-            "bluecrest-azure-review",
+            "bluecrest-" + self.environment,
             "-n",
             "bluecrest",
             *args,
@@ -282,24 +442,17 @@ class Azure:
         c = self.config()
         if self.run("git", "status", "--porcelain"):
             raise AzureError("Commit reviewed source before building an identified image")
-        sha = self.run("git", "rev-parse", "HEAD")
         self.credentials()
-        self.run(
-            "az",
-            "acr",
-            "build",
-            "--subscription",
-            c["AZURE_SUBSCRIPTION_ID"],
-            "-r",
-            c["AZURE_CONTAINER_REGISTRY_NAME"],
-            "-t",
-            "market-explorer:" + sha,
-            "--build-arg",
-            "APP_COMMIT_SHA=" + sha,
-            ".",
-            timeout=900,
-        )
-        image = c["AZURE_CONTAINER_REGISTRY_ENDPOINT"] + "/market-explorer:" + sha
+        registry = self.register_target()
+        image = self.env.get("BLUECREST_IMAGE_DIGEST", "")
+        if not re.fullmatch(
+            re.escape(c["AZURE_CONTAINER_REGISTRY_ENDPOINT"])
+            + r"/market-explorer@sha256:[0-9a-f]{64}",
+            image,
+        ):
+            raise AzureError(
+                "Explicit immutable promoted registry image digest required; deploy never rebuilds"
+            )
         self.run(
             "helm",
             "upgrade",
@@ -309,16 +462,20 @@ class Azure:
             "--kubeconfig",
             str(self.kubeconfig),
             "--kube-context",
-            "bluecrest-azure-review",
+            "bluecrest-" + self.environment,
             "-n",
             "bluecrest",
             "--create-namespace",
             "-f",
             "infra/azure/values.yaml",
             "--set-string",
-            "image.repository=" + image.rsplit(":", 1)[0],
+            "image.repository=" + image.split("@", 1)[0],
             "--set-string",
-            "image.tag=" + sha,
+            "image.digest=" + image.split("@", 1)[1],
+            "--set-file",
+            "target.registryJson=" + str(registry),
+            "--set-string",
+            "target.environment=" + self.environment,
             "--wait",
             "--atomic",
             "--timeout",
@@ -342,7 +499,7 @@ class Azure:
                     "--kubeconfig",
                     str(self.kubeconfig),
                     "--context",
-                    "bluecrest-azure-review",
+                    "bluecrest-" + self.environment,
                     "config",
                     "view",
                     "--minify",
@@ -355,11 +512,14 @@ class Azure:
             raise AzureError("Malformed dedicated kubeconfig observation") from exc
         if not server or server not in {cluster.get("fqdn"), cluster.get("privateFqdn")}:
             raise AzureError("Dedicated kubeconfig endpoint differs from selected AKS cluster")
+        self.register_target()
         self.kube("rollout", "status", "deployment/market-explorer", "--timeout=180s")
         try:
             deployment = json.loads(self.kube("get", "deployment", "market-explorer", "-o", "json"))
             images = [x["image"] for x in deployment["spec"]["template"]["spec"]["containers"]]
-            endpoint = self.config()["AZURE_CONTAINER_REGISTRY_ENDPOINT"] + "/market-explorer:"
+            endpoint = (
+                self.config()["AZURE_CONTAINER_REGISTRY_ENDPOINT"] + "/market-explorer@sha256:"
+            )
             if (
                 len(images) != 1
                 or not images[0].startswith(endpoint)
@@ -381,7 +541,6 @@ class Azure:
                 "scripts/browser-smoke.py",
                 "--url",
                 url,
-                "--expect-unavailable",
                 "--screenshots",
                 str(self.directory / "screenshots"),
             ]
@@ -408,7 +567,7 @@ class Azure:
             "--kubeconfig",
             str(self.kubeconfig),
             "--context",
-            "bluecrest-azure-review",
+            "bluecrest-" + self.environment,
             "-n",
             "bluecrest",
             "port-forward",
@@ -455,32 +614,62 @@ class Azure:
                 "outcome": "passed",
                 "scope": "authenticated selected resource group already absent",
             }
-        self.run(
-            "az",
-            "group",
-            "delete",
-            "--subscription",
-            c["AZURE_SUBSCRIPTION_ID"],
-            "-n",
-            c["AZURE_RESOURCE_GROUP"],
-            "--yes",
-            timeout=900,
-        )
+        if (
+            self.environment == "prod"
+            and self.env.get("BLUECREST_AZURE_PROD_REVIEW") != "destroy-reviewed-prod"
+        ):
+            raise AzureError("Prod destruction requires separate explicit review confirmation")
+        self.preflight()
+        self.run("azd", "down", "--environment", self.environment, timeout=1800)
         return {
             "outcome": "passed",
-            "scope": "owned resource group deletion returned; verify managed node resources and billing separately",
+            "scope": "selected Terraform-owned azd teardown returned; backend/shared resources retained",
+        }
+
+    def access(self):
+        self.check()
+        return {
+            "outcome": "configured",
+            "command": [
+                "kubectl",
+                "--kubeconfig",
+                str(self.kubeconfig),
+                "--context",
+                "bluecrest-" + self.environment,
+                "-n",
+                "bluecrest",
+                "port-forward",
+                "--address",
+                "127.0.0.1",
+                "service/market-explorer",
+                "18501:8501",
+            ],
         }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=["doctor", "validate", "check", "deploy", "verify", "down"]
+        "action",
+        choices=[
+            "doctor",
+            "validate",
+            "check",
+            "preflight",
+            "plan",
+            "provision",
+            "deploy",
+            "verify",
+            "access",
+            "down",
+        ],
     )
+    parser.add_argument("--environment", choices=["dev", "uat", "prod"], required=True)
     args = parser.parse_args()
-    controller = Azure()
+    controller = Azure(environment=args.environment)
     try:
-        result = getattr(controller, args.action)()
+        with controller.locked():
+            result = getattr(controller, args.action)()
     except (ValueError, KeyError, TypeError, IndexError):
         result = {
             "outcome": "failed",

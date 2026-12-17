@@ -1,10 +1,11 @@
-# Overlay for the SAME chart used by kind. No public LoadBalancer/Ingress.
+# Same application chart: private service only, one tested Streamlit session owner.
 replicas: 1
 image:
   pullPolicy: IfNotPresent
 gateway:
-  enabled: false
+  enabled: true
+  prometheusUrl: http://bluecrest-monitoring-kube-prometheus.monitoring.svc:9090
 monitoring:
-  enabled: false
+  enabled: true
 networkPolicy:
-  enabled: false
+  enabled: true
