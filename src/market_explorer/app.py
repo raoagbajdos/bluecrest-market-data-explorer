@@ -108,6 +108,9 @@ with market:
         selection.to_csv(index=False).encode(),
         "selected-market-data.csv",
         "text/csv",
+        # The bytes already reflect the current filters. Downloading must not
+        # race a tab click by starting another server rerun.
+        on_click="ignore",
     )
 with provenance:
     st.success(
