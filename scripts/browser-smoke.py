@@ -23,7 +23,25 @@ def main():
         parser.error("The smoke test only targets a local dashboard")
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True, executable_path=args.browser_executable)
+        try:
+            browser = playwright.chromium.launch(
+                headless=True, executable_path=args.browser_executable
+            )
+        except Exception as exc:
+            if args.screenshots:
+                directory = Path(args.screenshots)
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / "failure.json").write_text(
+                    json.dumps(
+                        {
+                            "stage": "browser launch",
+                            "error_type": type(exc).__name__,
+                        },
+                        indent=2,
+                    )
+                    + "\n"
+                )
+            raise
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
