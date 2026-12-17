@@ -9,12 +9,20 @@ import plotly.express as px
 import streamlit as st
 
 from market_explorer.design import CHART_COLOURS
+from market_explorer.metric_catalogue import CATALOGUE
+from market_explorer.sre import Assessment
+from market_explorer.targets import TargetIdentity, load_target
 
 
 def call(operation, arguments=None):
     from market_explorer.ops_client import OpsClient
 
-    return OpsClient.from_env().call(operation, arguments or {})
+    try:
+        return OpsClient.from_env().call(operation, arguments or {})
+    except ValueError:
+        from market_explorer.ops_service import envelope
+
+        return envelope(state="unavailable", error="Trusted operations target is unavailable")
 
 
 def evidence(result):
@@ -38,11 +46,37 @@ def evidence(result):
     return result.get("data")
 
 
-def global_context():
+def configured_target():
+    """Read only trusted local configuration; displaying a badge is not a probe."""
+    try:
+        target = load_target()
+    except ValueError:
+        st.warning("Trusted target unavailable; no environment or current health inferred.")
+        return
+    identity = target.safe_identity()
     st.caption(
-        "Configured local target · Cluster kind-bluecrest-demo · "
-        f"Configured namespace {os.environ.get('OPS_NAMESPACE', 'bluecrest')} · "
-        "Market source: synthetic CSV"
+        f"Configured environment: {target.environment} · Namespace: {target.namespace} · "
+        f"Cluster reference: {identity['cluster_ref'][:12]} · "
+        + (
+            "Registered identity; live gateway verification required"
+            if target.configured
+            else "Unregistered identity; live operations unavailable"
+        )
+    )
+
+
+def approved_workloads():
+    try:
+        return list(load_target().workloads)
+    except ValueError:
+        # Displaying the finite aliases does not bypass the gateway's refusal.
+        return ["market-explorer", "incident-demo"]
+
+
+def global_context():
+    configured_target()
+    st.caption(
+        "Market source: synthetic CSV · Historical demo snapshot; no live market feed configured"
     )
     # Shared navigation is configuration only: market rerenders must not wait
     # for optional Kubernetes/Prometheus requests. Operational pages fetch and
@@ -69,12 +103,12 @@ def global_context():
 
 def kubernetes():
     st.header("Kubernetes")
-    st.write("Current API state for approved local workloads. Running does not imply ready.")
+    st.write("Current API state for approved configured workloads. Running does not imply ready.")
     st.button("Refresh workload status")
     data = evidence(call("get_workload_health"))
     if data:
         st.json(data)
-    workload = st.selectbox("Approved workload", ["market-explorer", "incident-demo"])
+    workload = st.selectbox("Approved workload", approved_workloads())
     with st.expander("Deployment details", expanded=True):
         details = evidence(call("get_deployment_details", {"workload_id": workload}))
         if details:
@@ -152,29 +186,42 @@ def grafana_link(uid, workload="market-explorer"):
 
 def performance():
     st.header("Performance")
-    st.write("Historical Prometheus samples, separate from current Kubernetes API state.")
-    paused = st.toggle("Pause automatic refresh", value=False)
-    workload = st.selectbox("Performance workload", ["market-explorer", "incident-demo"])
-    metric = st.selectbox(
-        "Metric",
-        [
-            "cpu",
-            "memory",
-            "cpu_requests",
-            "cpu_limits",
-            "memory_requests",
-            "memory_limits",
-            "restarts",
-            "calculation_duration",
-            "agent_duration",
-            "agent_errors",
-            "tool_calls",
-            "tool_failures",
-        ],
+    st.write(
+        "Live infrastructure telemetry from stored Prometheus samples, separate from current Kubernetes API state."
     )
     st.caption(
-        "CPU: millicores; memory: MiB. Requests and limits are configuration, not usage. Unset limits are unavailable, not zero. Histogram p95 is meaningful only with sufficient observations."
+        "Historical demo market prices are not a live feed. Failed live telemetry is never replaced with recorded observations."
     )
+    paused = st.toggle("Pause automatic refresh", value=False)
+    workload = st.selectbox("Performance workload", approved_workloads())
+    metric = st.selectbox(
+        "Metric", [name for name, entry in CATALOGUE.items() if entry.query is not None]
+    )
+    definition = CATALOGUE[metric]
+    st.caption(
+        f"Metric: {metric} · Unit: {definition.unit} · Window: {definition.window} · Freshness limit: {definition.freshness_seconds}s"
+    )
+    st.caption(f"Source: {definition.source} · Scope: {definition.scope}")
+    st.write(definition.interpretation)
+    st.caption(f"Prerequisite: {definition.prerequisite} · Runbook: {definition.runbook}")
+    st.caption(
+        "Requests and limits are configuration, not usage. Missing samples and unset denominators are unavailable, not zero. Demo thresholds are not company SLOs."
+    )
+    with st.expander("Collector availability and evidence gaps"):
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Group": entry.group,
+                        "Availability": entry.interpretation,
+                        "Prerequisite": entry.prerequisite,
+                    }
+                    for entry in CATALOGUE.values()
+                    if entry.query is None
+                ]
+            ),
+            hide_index=True,
+        )
 
     @st.fragment(run_every=None if paused else "15s")
     def monitoring():
@@ -232,7 +279,7 @@ def investigate():
         "Read-only incident investigation. Suggested remediation requires a separate operator action."
     )
     st.caption("The market investigation stays in Markets → Ask about this dataset.")
-    workload = st.selectbox("Investigation workload", ["market-explorer", "incident-demo"])
+    workload = st.selectbox("Investigation workload", approved_workloads())
     with st.form("ops_investigation"):
         question = st.text_area(
             "Incident question",
@@ -271,12 +318,25 @@ def investigate():
     if saved and saved[0] != workload:
         st.info("Workload changed. Submit again for matching incident evidence.")
     answer = saved[1] if saved and saved[0] == workload else None
+    if answer and isinstance(answer.get("target"), dict):
+        try:
+            expected = load_target().safe_identity(
+                verified=answer["target"].get("verified") is True
+            )
+        except ValueError:
+            expected = None
+        if answer["target"] != expected:
+            st.info(
+                "Configured target changed or is unavailable. Submit again for matching incident evidence."
+            )
+            answer = None
     if answer:
         from market_explorer.quality import render_runtime_provenance
 
         render_runtime_provenance(answer)
         st.caption(str(answer.get("mode", "Unknown mode")))
         st.write(answer.get("summary", "No summary available"))
+        incident_assessment(answer)
         for field in ("facts", "hypotheses", "next_checks", "evidence", "trace"):
             with st.expander(field.replace("_", " ").title(), expanded=field == "facts"):
                 st.json(answer.get(field, []))
@@ -285,9 +345,53 @@ def investigate():
         )
 
 
+def incident_assessment(answer):
+    """Display observed identity separately from configuration and missing evidence.
+
+    A configured prod registry is not proof the gateway reached prod. Only the
+    runtime's typed verified identity may label an incident as observed there.
+    """
+    identity = answer.get("target")
+    try:
+        observed = TargetIdentity.model_validate(identity)
+        st.caption(
+            f"Incident environment: {observed.environment} · Cluster reference: {observed.cluster_ref[:12]} · Identity: {'verified by gateway' if observed.verified else 'not verified'}"
+        )
+    except (ValueError, TypeError):
+        st.warning("Observed target unavailable; configured environment is not current evidence.")
+    try:
+        assessment = Assessment.model_validate(answer.get("assessment"))
+    except (ValueError, TypeError):
+        st.warning("Assessment unavailable; no healthy state inferred.")
+        st.caption("Recovery proposal unavailable; live execution disabled.")
+        return
+    st.subheader("Incident assessment")
+    st.write(f"Severity: {assessment.severity} · Confidence: {assessment.confidence}")
+    if assessment.severity == "unknown":
+        st.warning("Current health is unknown; missing evidence is not a healthy result.")
+    for title, values in [
+        ("Observed facts", assessment.facts),
+        ("Missing evidence", assessment.missing_evidence),
+        ("Next checks", assessment.next_checks),
+    ]:
+        st.markdown(f"**{title}**")
+        if values:
+            for value in values:
+                st.write(value)
+        else:
+            st.caption("None recorded")
+    st.caption(
+        "Recovery: proposed for operator review only; live execution unavailable."
+        if assessment.recovery_status == "proposed"
+        else "Recovery proposal unavailable; live execution disabled."
+    )
+
+
 def architecture():
     st.header("Architecture and Runbooks")
-    st.write("Synthetic market analytics and live local telemetry use separate evidence paths.")
+    st.write(
+        "Historical synthetic market analytics and current infrastructure telemetry use separate evidence paths."
+    )
     st.code(
         "Application operation → metrics endpoint → ServiceMonitor → Prometheus scrape → stored samples → approved gateway query → Streamlit / Grafana\n\nIncident question → diagnostic agent → approved MCP tool → authenticated operations gateway → Kubernetes / Prometheus → evidence → explanation",
         language="text",
@@ -299,7 +403,7 @@ def architecture():
         "Counters count operations, gauges describe current state, and histograms measure distributions. Missing telemetry is unavailable, never a healthy zero."
     )
     st.caption(
-        "Node measurements describe kind's container/VM environment, not necessarily laptop-host resources."
+        "Node/storage collectors are unavailable until explicitly configured; HPA is intentionally absent. Missing telemetry does not describe laptop resources or prove health."
     )
     for title, path in [
         ("Runbook", "docs/RUNBOOK.md"),

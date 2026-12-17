@@ -145,7 +145,8 @@ Make and legacy scripts call it. Dedicated kubeconfig, containerIDs, clusterUID 
 creation markers prevent same-name adoption/deletion. Calico enables enforceable
 policies; the [desk verifier](../scripts/verify-desks.sh) must demonstrate actual
 allowed/denied traffic. Two synthetic namespaces are business desks, not agents.
-The optional azd Bicep path reuses the same Helm chart with an explicit owned hook.
+The optional azd lifecycle delegates to the environment-scoped controller and
+Terraform infrastructure owner, then reuses the same Helm chart.
 This Mac cannot run the supported local container runtime. Actual Linux app/full-profile outcomes are recorded in REPORT.md; Azure provisioning remains unexecuted.
 
 - [Deployment paths](diagrams/deployment-paths.svg), [source](diagrams/deployment-paths.mmd): Make→owned kind/image→shared Helm; optional azd→AKS/ACR→hook→same Helm.
@@ -160,8 +161,8 @@ No replay clock, operational freshness policy or exactly-once batch claim is add
 ## Final integration evidence
 
 The [Azure controller](../scripts/azure.py) now supplies doctor/validate/check/deploy/verify/down
-through Make and the same azd hooks. Bicep owns provisioning; Helm owns one application
-release. Read-only checks bind subscription/environment/resource IDs and the dedicated
+through Make and the same azd hooks. Terraform owns provisioning for separate dev/uat/prod state; Helm owns one
+application release per environment. Read-only checks bind subscription/environment/resource IDs and the dedicated
 AKS endpoint. Explicit mutation/deletion opt-ins remain separate from static validation;
 no AKS deployment ran in this pass. Rendered-app verification uses a bounded loopback
 forward and does not establish AKS ClusterIP dataplane isolation.
@@ -270,3 +271,72 @@ establishes approved enterprise model-egress routing.
 See the concurrently reviewed [Automatic/quality addendum](AKS_AUTOMATIC_AND_QUALITY.md)
 for optional infrastructure work. Automatic remains proposed and must retain the
 same data, identity and application-owned orchestration boundaries.
+
+
+## Environment identity, overnight collection and reviewer UI
+
+The following maintained Mermaid diagrams describe the current extension. The
+three Azure environments are configuration/deployment boundaries; their cloud
+resources remain unprovisioned until an operator explicitly authorises deployment.
+The UI reads the trusted target registry and displays its configured environment.
+It cannot select a Kubernetes context or namespace. A configured registry never
+becomes evidence that an API connection succeeded.
+
+```mermaid
+flowchart TD
+    Operator["Operator chooses trusted environment registry"] --> Dev["dev: separate Terraform state and cluster identity"]
+    Operator --> Uat["uat: separate Terraform state and cluster identity"]
+    Operator --> Prod["prod: separate Terraform state and cluster identity"]
+    Dev --> Helm["Shared Helm chart; promote immutable image digest"]
+    Uat --> Helm
+    Prod --> Helm
+    Helm --> UI["Streamlit: configured environment badge; no API token"]
+    UI --> Client["Operations MCP and HTTP client: fixed tools and target headers"]
+    Client --> Gateway["Authenticated scoped gateway"]
+    Gateway --> Identity["Require approved TLS endpoint and live kube-system / namespace UIDs"]
+    Identity --> Ownership["Resolve Deployment → ReplicaSet → Pod owner UIDs"]
+    Ownership --> API["Read-only workload / endpoint API observations"]
+    Ownership --> Prom["Fixed PromQL catalogue; explicit service or owned-Pod scope"]
+    API --> Release["Structured minimisation and target-bound evidence hashes"]
+    Prom --> Release
+    Release --> Triage["Deterministic severity, confidence and missing evidence"]
+    Triage --> Display["UI: observed identity, facts, gaps and next checks"]
+```
+
+Identity probes add only get access to the two named Namespace objects. They grant
+no Namespace list, Node inventory, Secret or mutation capability. Service-wide
+metrics keep their aggregate scope; they do not become evidence of an individual
+workload's request behaviour. Missing source samples, unsupported collectors and
+historical ownership gaps remain explicit. The synthetic historical CSV has no
+live-feed freshness policy; live infrastructure scraping uses separate timestamps.
+
+```mermaid
+flowchart TD
+    Config["Explicit opt-in; CronJob initially suspended"] --> Schedule["Bounded schedule; concurrency Forbid; zero retries"]
+    Schedule --> Job["Existing investigator worker; no Kubernetes API token"]
+    Job --> Guard["Private PVC state: lock, dedup key, cooldown, retention"]
+    Guard --> Loop["Existing operations loop: 5 scripted decisions / 4 tools"]
+    Loop --> Evidence["Fresh verified target-bound observations"]
+    Evidence --> Memory["Reviewed lessons partitioned by environment + cluster_ref + workload_ref"]
+    Memory --> Advice["Advisory historical check codes only"]
+    Evidence --> Assess["Deterministic assessment; missing evidence stays unknown"]
+    Advice --> Assess
+    Assess --> Report["Minimised report: target, release, memory snapshot and evidence"]
+    Assess --> Proposal["Check-only recovery proposal: exact identity/version, expiry and risk"]
+    Proposal --> Block["Live executor disabled; model approval has no authority"]
+    Block -. "production work" .-> External["Authenticated external human approval and scoped executor"]
+```
+
+The worker's four fixed reads are deployment details, Service endpoints,
+termination summaries and reset-aware restart increase. Gateway/DNS routing is
+explicit in the network profile, and hosted model egress is disabled. PVC and
+rendered NetworkPolicy objects do not establish storage availability or network
+enforcement. Static tests, actual Job execution, scrape evidence and connectivity
+proof are different acceptance results; current results belong in REPORT.md.
+Notification delivery and an authenticated external recovery executor are absent.
+
+Historical lessons require review and expiry and match exact environment,
+cluster reference and hashed observed Deployment UID. Recreating the same workload
+name creates a different memory partition. The UI shows the advisory snapshot
+separately from current facts. A proposed recovery remains review material, with
+no execution button or UI approval path.

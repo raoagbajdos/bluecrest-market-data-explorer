@@ -150,3 +150,28 @@ cannot both collect, and a failed first run still consumes its cooldown. A corru
 or oversized ledger fails before collection. Reports have a byte limit, private
 file mode and count-based retention; cancellation cannot produce a success report.
 The local file lock coordinates one shared filesystem, not distributed workers.
+
+
+The operations UI separates configured scope from observed identity. For example,
+loading a prod registry displays “Configured environment: prod” and says live
+gateway verification is required; it makes no Kubernetes or model call. A later
+incident answer may carry `target.verified=True` only after the gateway's endpoint
+and UID checks. `ops_views.incident_assessment` validates this typed identity and
+the deterministic assessment before displaying them. Missing identity is shown as
+unavailable rather than copied from the badge.
+
+For an assessment `{severity: "unknown", confidence: "low", facts: [],
+missing_evidence: ["metric_samples_unavailable"]}`, the UI displays unknown health,
+the exact missing-evidence code and next checks. It cannot turn empty facts into a
+healthy status. With recovery_status="proposed", wording limits the proposal to
+operator review; there is no execution control. Explicit incident submit remains
+the only trigger for investigation, so changing a market chart does not consume
+model/tool budgets.
+
+The Performance selector derives its executable metric identifiers and metadata
+from the same fixed catalogue as the gateway. Selecting gateway_p95 shows seconds,
+a five-minute window, the freshness limit, gateway aggregate scope, the sample
+prerequisite and runbook path. An unavailable response produces no chart and no
+recorded replacement. Separate availability rows explain unsupported Node/storage
+collectors and intentional HPA absence. Historical demo CSV prices have a distinct
+label because their sample dates do not represent an operational live feed.
