@@ -5,9 +5,11 @@ import os
 import sys
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -21,16 +23,22 @@ class Snapshot:
     dataset_id: str
     # Trusted ingestion provenance, never a model-supplied tool argument.
     source_path: str | None = None
+    # Retrieval metadata is deliberately outside the byte identity/evidence hash.
+    loaded_at: str | None = None
 
 
-def load_dataset(path: str | Path | None = None) -> Snapshot:
+def load_dataset(
+    path: str | Path | None = None, *, clock: Callable[[], datetime] | None = None
+) -> Snapshot:
     with METRICS.csv_load() as outcome:
-        snapshot = _load_dataset(path)
+        snapshot = _load_dataset(path, clock=clock)
         outcome["rows"] = len(snapshot.frame)
         return snapshot
 
 
-def _load_dataset(path: str | Path | None = None) -> Snapshot:
+def _load_dataset(
+    path: str | Path | None = None, *, clock: Callable[[], datetime] | None = None
+) -> Snapshot:
     started = time.monotonic()
     source = Path(path or os.environ.get("MARKET_DATA_PATH", "data/demo.csv"))
     if source.stat().st_size > 5_000_000:
@@ -47,6 +55,10 @@ def _load_dataset(path: str | Path | None = None) -> Snapshot:
         raise ValueError("CSV must contain 1–50,000 observations")
     if frame.isna().any().any():
         raise ValueError("Missing required values")
+    # pandas accepts some non-padded dates; reject ambiguous representations first.
+    # These are session calendar days, not intraday instants or implied UTC prices.
+    if not frame["date"].astype(str).str.fullmatch(r"\d{4}-\d{2}-\d{2}").all():
+        raise ValueError("Dates must be exact YYYY-MM-DD session dates")
     frame["date"] = pd.to_datetime(frame["date"], format="%Y-%m-%d", errors="raise")
     if not frame["symbol"].astype(str).str.fullmatch(r"[A-Z][A-Z0-9_]{0,15}").all():
         raise ValueError("Invalid symbol; uppercase identifiers only")
@@ -77,4 +89,7 @@ def _load_dataset(path: str | Path | None = None) -> Snapshot:
         ),
         file=sys.stderr,
     )
-    return Snapshot(frame, identity, str(source.resolve()))
+    loaded = (clock or (lambda: datetime.now(UTC)))()
+    if loaded.tzinfo is None or loaded.utcoffset() is None:
+        raise ValueError("Dataset load clock must return a timezone-aware datetime")
+    return Snapshot(frame, identity, str(source.resolve()), loaded.astimezone(UTC).isoformat())

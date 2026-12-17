@@ -1,6 +1,7 @@
 flowchart LR
   C[Trusted configured CSV] --> L[Bounded bytes and schema validation]
-  L --> S[Sorted snapshot and SHA256 identity]
+  L --> S[Sorted historical snapshot and SHA256 identity]
+  L --> T[Separate UTC load time; no replay or age-health policy]
   S --> UI[Streamlit window selection]
   S --> M[Market MCP startup snapshot]
   UI --> A[Shared market service]

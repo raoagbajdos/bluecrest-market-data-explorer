@@ -54,6 +54,10 @@ def describe(snapshot: Snapshot) -> dict:
         "end": str(frame.date.max().date()),
         "currency": str(frame.currency.iloc[0]),
         "source": "Seeded fictional daily prices",
+        "contract_version": "historical-daily-v1",
+        "price_convention": "Raw unadjusted close in currency units; no dividends or FX conversion",
+        "observation_time": "YYYY-MM-DD session calendar date; no intraday timezone supplied",
+        "freshness_policy": "Historical snapshot; no expected-update deadline",
     }
     result["evidence_id"] = sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()[:20]
     return result
