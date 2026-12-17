@@ -418,3 +418,12 @@ and honest simulated, missing, historical and current status. Include worked
 examples for hashing, projections, retrieval and candidate selection. Update the
 architecture, sequence, trust-boundary and promotion diagrams and the evidence
 report. Preserve failure evidence; ordinary CI must remain free of paid keys.
+
+
+Treat Prometheus target discovery and first rule evaluation as asynchronous. Use
+bounded waits that require both expected services healthy and all five unique
+rules healthy with recent evaluations. Record only finite reason/count diagnostics;
+missing, malformed, unhealthy and late responses must remain failures, including
+a response that arrives after the overall deadline. Preserve the outer CLI budget.
+CSV download should use prepared bytes without a Streamlit rerun that can race
+navigation. Test the real CSV → provenance → scripted-MCP browser journey.

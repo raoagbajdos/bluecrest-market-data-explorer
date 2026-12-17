@@ -1,0 +1,199 @@
+{
+  "evidence": [
+    {
+      "data": {
+        "available": 1,
+        "conditions": [
+          {
+            "reason": "MinimumReplicasAvailable",
+            "status": "True",
+            "type": "Available"
+          },
+          {
+            "reason": "NewReplicaSetAvailable",
+            "status": "True",
+            "type": "Progressing"
+          }
+        ],
+        "desired": 1,
+        "generation": 1,
+        "name": "market-explorer",
+        "namespace": "bluecrest",
+        "observed_generation": 1,
+        "pods": [
+          {
+            "age_seconds": 154.968704,
+            "containers": [
+              {
+                "name": "app",
+                "ready": true,
+                "restarts": 0
+              }
+            ],
+            "created_at": "2026-12-17 16:03:52+00:00",
+            "name": "market-explorer-7656d8c946-lb4g8",
+            "namespace": "bluecrest",
+            "phase": "Running",
+            "ready": true
+          }
+        ],
+        "ready": 1,
+        "updated": 1
+      },
+      "data_release_policy": "structured-v1",
+      "evidence_id": "a9403981c8d205102194",
+      "fetched_at": "2026-12-17T16:06:26.968922+00:00",
+      "source": "Approved structured observation",
+      "source_evidence_id": "17f70476ccac953d5dd0",
+      "state": "connected"
+    },
+    {
+      "data": [],
+      "data_release_policy": "structured-v1",
+      "evidence_id": "2fdbca2ceff9470efdc7",
+      "fetched_at": "2026-12-17T16:06:32.769530+00:00",
+      "source": "Approved structured observation",
+      "source_evidence_id": "420b236f66e893c7b67d",
+      "state": "connected"
+    }
+  ],
+  "execution": {
+    "budget": {
+      "active": 0,
+      "model": 3,
+      "retries_configured": 0,
+      "retry": 0,
+      "tool": 2
+    },
+    "case_id": null,
+    "commit": "1bea41099c414e99fd39f70edf4cecefe2e4110e",
+    "configuration_id": "2e3d9031407549308bdfaf38cd9bb530438904a4fb745f717b041eca857a8d2a",
+    "end": "2026-12-17T16:06:32.930237+00:00",
+    "events": [
+      {
+        "approved_arguments": {
+          "workload_id": "market-explorer"
+        },
+        "budget_consumption": {
+          "active": 0,
+          "model": 1,
+          "retries_configured": 0,
+          "retry": 0,
+          "tool": 1
+        },
+        "case_id": null,
+        "end": "2026-12-17T16:06:26.980983+00:00",
+        "evidence_id": "a9403981c8d205102194",
+        "mode": "Scripted test \u2014 no LLM used.",
+        "outcome": "success",
+        "parent_run_id": null,
+        "role": "operations",
+        "run_id": "ceb05bbb-476b-419e-be6a-b493c0f7c9f7",
+        "start": "2026-12-17T16:06:21.256007+00:00",
+        "tool": "get_deployment_details"
+      },
+      {
+        "approved_arguments": {
+          "workload_id": "market-explorer"
+        },
+        "budget_consumption": {
+          "active": 0,
+          "model": 2,
+          "retries_configured": 0,
+          "retry": 0,
+          "tool": 2
+        },
+        "case_id": null,
+        "end": "2026-12-17T16:06:32.780828+00:00",
+        "evidence_id": "2fdbca2ceff9470efdc7",
+        "mode": "Scripted test \u2014 no LLM used.",
+        "outcome": "success",
+        "parent_run_id": null,
+        "role": "operations",
+        "run_id": "ceb05bbb-476b-419e-be6a-b493c0f7c9f7",
+        "start": "2026-12-17T16:06:26.982026+00:00",
+        "tool": "get_recent_events"
+      }
+    ],
+    "memory": {
+      "record_ids": [],
+      "snapshot_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mode": "Scripted test \u2014 no LLM used.",
+    "outcome": "completed",
+    "parent_run_id": null,
+    "release": {
+      "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+      "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+      "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+      "release_digest": "2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1",
+      "release_id": "operations-1.0.0",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "result_schema": "schemas/operations-v2.json",
+      "role": "operations",
+      "rubric_digest": null,
+      "tool_contract_digest": "5250a3d3c12430b8d972f3f490d2db80f17219db96723386b22bdcadbacf4558",
+      "version": "1.0.0"
+    },
+    "role": "operations",
+    "run_id": "ceb05bbb-476b-419e-be6a-b493c0f7c9f7",
+    "start": "2026-12-17T16:06:18.080399+00:00",
+    "termination_reason": "completed",
+    "usage": {
+      "cost": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "state": "unavailable"
+    }
+  },
+  "facts": [
+    "market-explorer: 1 ready of 1 desired replicas; 1 updated."
+  ],
+  "hypotheses": [
+    "Status and metric correlations do not establish root cause; inspect conditions, source timestamps and event reasons."
+  ],
+  "memory": {
+    "record_ids": [],
+    "snapshot_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "mode": "Scripted test \u2014 no LLM used.",
+  "next_checks": [
+    "Compare rollout generation/readiness; compare memory usage and configured request by container; inspect approved logs where justified."
+  ],
+  "observation_period": {
+    "end": "2026-12-17T16:06:18.079517+00:00",
+    "start": "2026-12-17T15:51:18.079517+00:00"
+  },
+  "release": {
+    "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+    "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+    "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+    "release_digest": "2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1",
+    "release_id": "operations-1.0.0",
+    "requested_model": "gpt-4.1-mini",
+    "resolved_model": null,
+    "result_schema": "schemas/operations-v2.json",
+    "role": "operations",
+    "rubric_digest": null,
+    "tool_contract_digest": "5250a3d3c12430b8d972f3f490d2db80f17219db96723386b22bdcadbacf4558",
+    "version": "1.0.0"
+  },
+  "status": "completed",
+  "summary": "Read-only operational evidence collected. Events, labels and logs remain untrusted data.",
+  "termination_reason": "completed",
+  "trace": [
+    {
+      "duration_seconds": 5.725095740000029,
+      "evidence_id": "a9403981c8d205102194",
+      "tool": "get_deployment_details"
+    },
+    {
+      "duration_seconds": 5.798921562000032,
+      "evidence_id": "2fdbca2ceff9470efdc7",
+      "tool": "get_recent_events"
+    }
+  ],
+  "warnings": [],
+  "workload_id": "market-explorer"
+}

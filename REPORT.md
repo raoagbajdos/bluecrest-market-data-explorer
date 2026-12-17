@@ -5,6 +5,15 @@
 Work is isolated on `feat/agent-lifecycle-and-enterprise-roadmap` under
 `.local/worktrees/agent-lifecycle`; the original main worktree/UI was preserved.
 The reviewed request from draft PR1 was merged with the newer executable baseline.
+
+**Verified executable revision: `1bea41099c414e99fd39f70edf4cecefe2e4110e`.**
+[Required CI](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095181293)
+passed all11 jobs and405 tests; [full CI](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095179621)
+passed actual monitoring, worker/network/cancellation, incident/rollback and owned
+cleanup. [Machine-readable evidence](docs/evidence/agent-lifecycle/verification-summary.json)
+retains commands, scope, results and complete release identities. A subsequent
+documentation-only commit preserves this evaluated SHA rather than relabelling it.
+
 A transient merge-resolution mistake was corrected in a follow-up commit without
 rewriting history. [Baseline metadata](docs/evidence/agent-lifecycle/baseline.json)
 retains the actual prerequisite blocker and36-test baseline, not future acceptance.
@@ -48,9 +57,9 @@ retains the actual prerequisite blocker and36-test baseline, not future acceptan
 | Check | Actual result |
 | --- | --- |
 | `make doctor PROFILE=full` on this Mac | **Blocked**, exit2: unsupported Podman shim/no supported Docker Engine daemon. No local cluster created/adopted. |
-| Integrated complete Python suite | **370 passed**, zero failures/errors/skips,56.12s;3 upstream deprecation warnings. A subsequent added worker-negative parameter changes final collection; exact clean-source result is recorded below when executed. [Sanitised JUnit](docs/evidence/agent-lifecycle/full-suite.xml). |
+| Integrated complete Python suite | **381 passed** at `57b8521`, zero failures/errors/skips,58.12s;3 upstream deprecation warnings. The earlier370-test integration pass preceded final privacy, control-probe and concurrent artifact checks. [Sanitised JUnit](docs/evidence/agent-lifecycle/full-suite.xml). |
 | First integration failure | **308 passed/56 failed**,53.60s. Two fixture assumptions and concurrent implementation-pin invalidation were corrected; failures were not called skips. [Retained failure metadata](docs/evidence/agent-lifecycle/integration-failures.json). |
-| Python static/startup | Ruff check passed;139 files formatted; mypy35 source modules passed; startup validated520 synthetic rows. |
+| Python static/startup | Ruff check passed;142 files formatted; mypy35 source modules passed; startup validated520 synthetic rows. |
 | Installed package |12 release tests include actual wheel build, independent locked environment install and three-role resource loading outside source/Git. No editable link substitutes for this check. |
 | Actual SDK/MCP boundaries | Controlled real AsyncOpenAI requests and real MCP subprocesses passed; no hosted model request or billing. |
 | Helm/platform | Strict schema checks passed64 base,28 full,4 Azure and14 worker resources;0 invalid/errors/skips. Invalid dependency/policy/deadline controls failed as required. |
@@ -60,10 +69,102 @@ retains the actual prerequisite blocker and36-test baseline, not future acceptan
 | Paid/judge preflight | No opt-in, missing credentials and missing human approval each failed closed in actual unpaid CLI checks. No paid grading or human calibration agreement was measured. |
 | Source/dependency security | Gitleaks8.30.1 scanned103 commits with0 leaks; pip-audit2.10.1 reported0 known advisories in applicable locked dependencies. No automatic fixes. |
 
-The exact clean-source category gate and supported-runner integration are pending
-below; the earlier final-integration CI runs remain historical. Required failures,
+Two preliminary exact-source gates correctly failed after concurrent branch
+reconciliation and the worker-control correction changed source during execution.
+All29 cases executed, but commit/dirty-source checks refused acceptance; neither
+was reclassified as success. The control now runs credential-free in monitoring,
+which the existing desk ingress allows, while worker probes remain in bluecrest.
+No traffic policy was broadened. A subsequent local browser repeat failed at the
+provenance tab after CSV download, with0 JavaScript page errors. Download now
+uses prepared bytes without a server rerun, avoiding the tab-selection race;
+19 focused app/Quality tests passed after this change. The complete local browser recheck passed after the download change, including
+provenance, scripted MCP, release display and narrow layout;0 page errors. Actual
+[desktop](docs/evidence/agent-lifecycle/markets-desktop.png),
+[narrow](docs/evidence/agent-lifecycle/markets-narrow.png) and
+[Quality](docs/evidence/agent-lifecycle/quality-&-evals.png) captures are retained.
+All29 offline cases and the exact-source shared gate also passed at `d9c8746`;
+they overlap the collected pytest suite and are not an additional29 unique tests. Concurrent artifact-export hardening, gateway
+seccomp and the optional AKS Automatic design were preserved by a normal merge.
+
+At `57b8521`, all29 offline cases passed (11 deterministic,7 integration,
+11 scripted), and the shared clean-source exact-commit gate passed.
+[Checks50092418538](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50092418538)
+passed all11 required jobs, including actual non-root image/package/source binding,
+app-kind rollout, Service routing, browser/MCP and owned teardown.
+[Image evidence](docs/evidence/agent-lifecycle/app-57b8521-image-release.json) records
+local image ID `sha256:00cb5f56fbeb70d5195e4bf573e23e4d57cde56acc0769298732fe5d914c36f1`;
+a registry digest remains unknown. This Mac's unsupported runtime is a separate
+local blocker, not a substitute for or denial of actual supported-runner success.
+
+Full-profile run50092412127 at57b8521 **failed**, not skipped/pass. Image,
+rollout, Service and deployed browser/MCP passed, then monitoring reached two
+healthy targets and gateway counter0→4 but failed the immediate rule check.
+[Failure verification](docs/evidence/agent-lifecycle/full-57b8521-failed-verification.json)
+and [monitoring stages](docs/evidence/agent-lifecycle/full-57b8521-failed-monitoring.json)
+preserve the actual boundary. Worker/incident steps did not run; owned teardown
+passed. A second run50093412690 atd9c8746 failed the earlier immediate target check
+after gateway counter0→5; its rollout/Service/browser and owned teardown passed.
+The coarse metadata does not establish the missing/unhealthy target or rule cause.
+Bounded strict target/rule readiness and safe reason/count evidence are being
+validated; neither dependency is accepted until its actual predicate passes. Superseded full run50091999111 was
+cancelled, not passed. Full workflow50094378095 atd806a30 subsequently **passed** actual monitoring,
+desk isolation, worker report/network/cancellation, incident collection, rollback,
+scenario cleanup and cluster teardown. The latest1bea410 required
+[Checks50095181293](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095181293)
+passed all11 jobs: **405 collected tests**, zero failures/skips,42.32s, plus the
+three category reports (29 overlapping cases) and shared exact-commit gate.
+CI Ruff check/format and mypy35 modules passed; deployed browser had0 page errors.
+The installed image check runs asUID10001 with a read-only filesystem and no
+network, and the worker used no Kubernetes API token. The latest full run50095179621 at1bea410 also **passed**. Its actual counters
+were gateway2→5 and appCSV7→8, gauge520; two targets, five recently evaluated rules
+and13 RBAC expectations passed. Worker evidence shows three scripted decisions,
+two real gateway-backed MCP tool calls, completed termination and empty advisory
+memory snapshot. Six network checks passed, and cancellation removed its Pod.
+Broken revision generation2 retained old Service availability; recovery generation3
+and both scripted incident reports completed. Scenario/cluster teardown passed.
+[Current full evidence](docs/evidence/agent-lifecycle/full-1bea410-github.json),
+[worker](docs/evidence/agent-lifecycle/worker-1bea410.json),
+[network](docs/evidence/agent-lifecycle/worker-1bea410-network.json),
+[cancellation](docs/evidence/agent-lifecycle/worker-1bea410-cancellation.json) and
+[recorded connected UI](docs/evidence/agent-lifecycle/kubernetes-connected-1bea410.png)
+are selected actual artefacts, without kubeconfig, token or raw logs;
+the earlier final-integration CI runs remain historical. Required failures,
 missing reports and unexpected skips remain failures. No paid model calls, cloud
 provisioning, Lens GUI inspection or approved model-gateway egress were executed.
+
+
+### Evaluated release identities and commands
+
+All three initial releases are version1.0.0. Their complete canonical digests are:
+
+| Role | Release digest |
+| --- | --- |
+| market | `11bca94f9f5de54085ad7ef1a6705e6a5da9c5f53089c9abe246a8d0e2c57b6c` |
+| operations | `2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1` |
+| judge | `26fa385e46b8a1590e04157c1122daef565dd8a8c2328a6a63d1e33a89334840` |
+
+Commands actually executed in the locked environment included:
+
+```sh
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run pytest
+uv run python -m market_explorer.startup
+uv run python -m market_explorer.evaluation --category deterministic --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category integration --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category scripted_agent --output .local/evals/reports
+uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit 1bea41099c414e99fd39f70edf4cecefe2e4110e
+```
+
+The explicit SHA above identifies these recorded results. Regenerating evidence
+for a later clean checkout must use that checkout’s actual HEAD. The category/gate
+commands also ran locally through `.venv/bin/python`
+using the locked environment; direct invocation avoided concurrent editable rebuilds
+on this Mac. Installed-wheel checks use an independent environment. The supported
+full runner executed doctor/up, the explicit worker command, all five incident
+steps and down. No paid model call or cloud provisioning is implied by those runs.
 
 ### Reviewer demonstration and production limits
 

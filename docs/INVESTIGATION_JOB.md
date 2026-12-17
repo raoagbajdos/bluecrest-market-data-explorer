@@ -103,3 +103,23 @@ and its negative probes remain in `bluecrest`; no policy or Role was broadened.
 Follow-up controlled verification: 15 worker/operator tests passed in 4.51s,
 including the control namespace/identity, unchanged worker template and foreign
 monitoring-Job rejection. Live traffic evidence remains a separate CI result.
+
+
+## Executed supported-runner acceptance
+
+Full workflow [50095179621](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095179621)
+passed at `1bea41099c414e99fd39f70edf4cecefe2e4110e`: the actual Job completed,
+used three scripted decisions and two real gateway-backed MCP calls, and recorded
+`operations-1.0.0` plus the empty advisory-memory snapshot. All six network checks
+passed: no API token, connected authenticated gateway, rejected unapproved workload,
+and denied API/desk/Prometheus TCP destinations after reachable operator controls.
+Cancellation removed the owned control Job and its Pod. Monitoring, desk separation,
+incident/rollback and owned cluster cleanup also passed. This is an ephemeral Linux
+kind result, not a local-Mac deployment, paid inference or enterprise tenant proof.
+
+[Worker report](evidence/agent-lifecycle/worker-1bea410.json),
+[network proof](evidence/agent-lifecycle/worker-1bea410-network.json),
+[cancellation proof](evidence/agent-lifecycle/worker-1bea410-cancellation.json)
+and [complete verification](../REPORT.md) retain their evaluated identities.
+The earlier offline counts above remain historical controlled checks; they are not
+added to the405 collected tests or29 overlapping reference cases from current CI.

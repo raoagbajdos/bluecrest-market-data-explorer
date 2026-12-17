@@ -146,3 +146,14 @@ Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and
 Historical results retain their original commit. The required evidence is not
 substituted by adding a document, an unchecked TODO, a model-generated score or a
 configured workflow.
+
+
+The completed lifecycle snapshot at `1bea410` is indexed by
+[verification-summary.json](evidence/agent-lifecycle/verification-summary.json).
+[Required CI](evidence/agent-lifecycle/required-1bea410-github.json) passed all11 jobs
+and405 collected tests; [full CI](evidence/agent-lifecycle/full-1bea410-github.json)
+passed actual image/package/source checks, monitoring, worker/network/cancellation,
+incident/rollback and owned cleanup. Actual worker memory was empty; nonempty
+advisory retrieval is proven separately by controlled runtime/MCP tests. Optional
+judge grading/human calibration, Lens GUI, model-gateway egress and cloud remain
+unexecuted. Simulated experiment metadata and failed attempts are saved separately.

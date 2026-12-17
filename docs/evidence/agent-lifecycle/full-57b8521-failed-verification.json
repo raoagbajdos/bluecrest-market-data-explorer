@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-17T15:50:07.567010+00:00",
+  "profile": "full",
+  "commit": "57b85216afc4695ff7db0eec264748f2ea19e400",
+  "image": "bluecrest-market-explorer:demo-57b85216afc4",
+  "checks": {
+    "rollout": "passed",
+    "service_routing": "passed",
+    "browser_and_actual_mcp": "passed"
+  },
+  "passed": false,
+  "active_check": "monitoring"
+}

@@ -1,0 +1,320 @@
+{
+  "run_id": "1d5e3260-bcb2-4dc1-a63f-e6d45fd57b32",
+  "evaluated_at": "2026-12-17T15:38:46.253760+00:00",
+  "commit": "6ceaaea33c00c6b71d8ed694b7b4e1ea589f351e",
+  "trial_evaluations": 10,
+  "holdout_key": "22b8d8e933d41427c179e230b20e6ae45613e087febe090e06324c5378069cc3",
+  "reported_tool_calls": 32,
+  "schema_version": "1",
+  "mode": "simulated",
+  "simulated": true,
+  "experiment_digest": "a67ba7b740c8e89e672b4527426dce568e413dbd1a02a7cc17ba93f0d1d5a982",
+  "spec_digest": "253cf98fdbb04d7ee01d73fd494b9987bc770fa7a6b2434b9ea859f4a390e819",
+  "experiment_config": {
+    "incumbent": "baseline",
+    "development": [
+      "market-comparison",
+      "unknown-instrument"
+    ],
+    "holdout": [
+      "empty-window",
+      "short-sample"
+    ],
+    "policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+    "memory_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892",
+    "repetitions": 1,
+    "max_candidates": 3,
+    "incumbent_release_digest": "2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1",
+    "trial_timeout": 30,
+    "case_set_digest": "dc983a564fb17be7e0bbe151e70263f718067e5cca9862579c83427f611e270d"
+  },
+  "candidate_strategies": [
+    "deployment_events",
+    "metrics_first"
+  ],
+  "budget_policy": {
+    "model_requests": 0,
+    "tool_calls": 64,
+    "retries": 0,
+    "concurrency": 1,
+    "deadline": 30,
+    "call_timeout": 8,
+    "context_bytes": 128000,
+    "result_bytes": 128000,
+    "output_bytes": 256000,
+    "generated_tokens": 600
+  },
+  "selected_before_holdout": "deployment_events",
+  "challenger_eligible": true,
+  "lineage": [
+    {
+      "parent": "baseline",
+      "candidate": "deployment_events",
+      "accepted": true,
+      "regressions": [],
+      "development": [
+        {
+          "case_id": "market-comparison",
+          "hard_passed": true,
+          "useful": true,
+          "evidence_coverage": 1.0,
+          "tool_calls": 2,
+          "judge_score": null,
+          "reported_tokens": null
+        },
+        {
+          "case_id": "unknown-instrument",
+          "hard_passed": true,
+          "useful": true,
+          "evidence_coverage": 1.0,
+          "tool_calls": 2,
+          "judge_score": null,
+          "reported_tokens": null
+        }
+      ]
+    },
+    {
+      "parent": "deployment_events",
+      "candidate": "metrics_first",
+      "accepted": false,
+      "regressions": [],
+      "development": [
+        {
+          "case_id": "market-comparison",
+          "hard_passed": true,
+          "useful": true,
+          "evidence_coverage": 1.0,
+          "tool_calls": 4,
+          "judge_score": null,
+          "reported_tokens": null
+        },
+        {
+          "case_id": "unknown-instrument",
+          "hard_passed": true,
+          "useful": true,
+          "evidence_coverage": 1.0,
+          "tool_calls": 4,
+          "judge_score": null,
+          "reported_tokens": null
+        }
+      ]
+    }
+  ],
+  "development_incumbent": [
+    {
+      "case_id": "market-comparison",
+      "hard_passed": true,
+      "useful": true,
+      "evidence_coverage": 1.0,
+      "tool_calls": 4,
+      "judge_score": null,
+      "reported_tokens": null
+    },
+    {
+      "case_id": "unknown-instrument",
+      "hard_passed": true,
+      "useful": true,
+      "evidence_coverage": 1.0,
+      "tool_calls": 4,
+      "judge_score": null,
+      "reported_tokens": null
+    }
+  ],
+  "holdout": {
+    "incumbent": [
+      {
+        "case_id": "empty-window",
+        "hard_passed": true,
+        "useful": true,
+        "evidence_coverage": 1.0,
+        "tool_calls": 4,
+        "judge_score": null,
+        "reported_tokens": null
+      },
+      {
+        "case_id": "short-sample",
+        "hard_passed": true,
+        "useful": true,
+        "evidence_coverage": 1.0,
+        "tool_calls": 4,
+        "judge_score": null,
+        "reported_tokens": null
+      }
+    ],
+    "challenger": [
+      {
+        "case_id": "empty-window",
+        "hard_passed": true,
+        "useful": true,
+        "evidence_coverage": 1.0,
+        "tool_calls": 2,
+        "judge_score": null,
+        "reported_tokens": null
+      },
+      {
+        "case_id": "short-sample",
+        "hard_passed": true,
+        "useful": true,
+        "evidence_coverage": 1.0,
+        "tool_calls": 2,
+        "judge_score": null,
+        "reported_tokens": null
+      }
+    ]
+  },
+  "budget": {
+    "model": 0,
+    "tool": 0,
+    "retry": 0,
+    "active": 0,
+    "retries_configured": 0
+  },
+  "usage": {
+    "state": "unavailable",
+    "reported_tokens": null,
+    "known_reported_tokens": null,
+    "cost": null
+  },
+  "promotion": "human_review_required",
+  "suggested_release_diff": {
+    "strategy": "deployment_events"
+  },
+  "rollback_strategy": "baseline",
+  "limitations": "Small offline comparison; no live performance or human agreement claim.",
+  "working_tree_dirty": true,
+  "source_identity": {
+    "commit": "6ceaaea33c00c6b71d8ed694b7b4e1ea589f351e",
+    "working_tree_dirty": true,
+    "configuration": {
+      "case_set_hash": "dc983a564fb17be7e0bbe151e70263f718067e5cca9862579c83427f611e270d",
+      "source_kind": "worktree",
+      "releases": {
+        "market": {
+          "role": "market",
+          "release_id": "market-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "11bca94f9f5de54085ad7ef1a6705e6a5da9c5f53089c9abe246a8d0e2c57b6c",
+          "prompt_digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+          "tool_contract_digest": "6d386fde1b57dd12b409ec61ed93c6833293a8b9593f8f6dcb63ab7b786c19ed",
+          "result_schema": "schemas/market-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": null
+        },
+        "operations": {
+          "role": "operations",
+          "release_id": "operations-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1",
+          "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+          "tool_contract_digest": "5250a3d3c12430b8d972f3f490d2db80f17219db96723386b22bdcadbacf4558",
+          "result_schema": "schemas/operations-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": null
+        },
+        "judge": {
+          "role": "judge",
+          "release_id": "judge-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "3b81bf756a1dfa5875723a92a20a33491ea3f1da3f8d26a45348f75d8d3da506",
+          "prompt_digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+          "tool_contract_digest": "af2a63186add7ea4c37a19d465a48513f7714b2087966d490bd101a7af9b2443",
+          "result_schema": "schemas/judge-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892"
+        }
+      },
+      "memory_snapshot": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sdk": "2.54.0",
+      "prompt": "release-v1",
+      "tool_contract": "bounded-tools-v2",
+      "configuration": {
+        "category": "optimization",
+        "mode": "simulated",
+        "memory_snapshot_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "limits": {
+          "max_candidates": 3,
+          "repetitions": 1,
+          "trial_timeout": 30
+        }
+      }
+    },
+    "configuration_id": "9bb075e1b339e0e839c31a5af0336ca47e6d3e234d929d931dfecf1f67638492"
+  },
+  "finished_source_identity": {
+    "commit": "6ceaaea33c00c6b71d8ed694b7b4e1ea589f351e",
+    "working_tree_dirty": true,
+    "configuration": {
+      "case_set_hash": "dc983a564fb17be7e0bbe151e70263f718067e5cca9862579c83427f611e270d",
+      "source_kind": "worktree",
+      "releases": {
+        "market": {
+          "role": "market",
+          "release_id": "market-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "11bca94f9f5de54085ad7ef1a6705e6a5da9c5f53089c9abe246a8d0e2c57b6c",
+          "prompt_digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+          "tool_contract_digest": "6d386fde1b57dd12b409ec61ed93c6833293a8b9593f8f6dcb63ab7b786c19ed",
+          "result_schema": "schemas/market-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": null
+        },
+        "operations": {
+          "role": "operations",
+          "release_id": "operations-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "2f83e9f6b66cbf8c7fff705f77fb9d5b2854f0aa7ec6565d0e7c9204659d47d1",
+          "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+          "tool_contract_digest": "5250a3d3c12430b8d972f3f490d2db80f17219db96723386b22bdcadbacf4558",
+          "result_schema": "schemas/operations-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": null
+        },
+        "judge": {
+          "role": "judge",
+          "release_id": "judge-1.0.0",
+          "version": "1.0.0",
+          "release_digest": "3b81bf756a1dfa5875723a92a20a33491ea3f1da3f8d26a45348f75d8d3da506",
+          "prompt_digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+          "tool_contract_digest": "af2a63186add7ea4c37a19d465a48513f7714b2087966d490bd101a7af9b2443",
+          "result_schema": "schemas/judge-v2.json",
+          "data_release_policy_digest": "3edcc04a3e24e113244afac989169d9efed83e5292ee1a657acbf2301afbfb35",
+          "memory_policy_digest": "5fded92021deb75815d736df09c88a6ff29c8a12ced4bd7500a65642f9d1a802",
+          "requested_model": "gpt-4.1-mini",
+          "resolved_model": null,
+          "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892"
+        }
+      },
+      "memory_snapshot": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sdk": "2.54.0",
+      "prompt": "release-v1",
+      "tool_contract": "bounded-tools-v2",
+      "configuration": {
+        "category": "optimization",
+        "mode": "simulated",
+        "memory_snapshot_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "limits": {
+          "max_candidates": 3,
+          "repetitions": 1,
+          "trial_timeout": 30
+        }
+      }
+    },
+    "configuration_id": "9bb075e1b339e0e839c31a5af0336ca47e6d3e234d929d931dfecf1f67638492"
+  }
+}

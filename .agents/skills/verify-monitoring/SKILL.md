@@ -26,3 +26,10 @@ must be tested together; test denied destinations only after a bounded control
 probe proves those destinations reachable. Connection refusal is not proof of
 NetworkPolicy denial. See `docs/INVESTIGATION_JOB.md`. Approved memory or a past
 experiment must never supply a current Prometheus sample or healthy status.
+
+
+The verifier uses `scripts/wait-monitoring-rules.py` for bounded target discovery
+and first evaluation: both expected services must be healthy, and all five named
+rules must have healthy recent evaluations. Check `target_discovery` and
+`rule_discovery` finite diagnostics in monitoring-checks.json. Missing, unhealthy,
+malformed and late responses fail; waiting never substitutes for the predicate.

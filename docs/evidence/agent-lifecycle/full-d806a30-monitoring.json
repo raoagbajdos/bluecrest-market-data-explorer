@@ -1,0 +1,174 @@
+{
+  "passed": true,
+  "completed": {
+    "ownership": true,
+    "resource_discovery": true,
+    "scrape_config": true,
+    "forwards": true,
+    "gateway_counter": true,
+    "targets": true,
+    "rules": true,
+    "app_counter_baseline": true,
+    "browser_metrics": true,
+    "application_samples": true,
+    "gateway_identity": true,
+    "rbac_permitted": true,
+    "rbac_rejected": true,
+    "complete": true
+  },
+  "observations": {
+    "gateway_counter_before": 2.0,
+    "gateway_counter_after": 5.0,
+    "healthy_target_count": 2,
+    "healthy_rule_count": 5,
+    "app_counter_before": 7.0,
+    "app_gauge_values": [
+      520.0
+    ],
+    "app_counter_after": 8.0
+  },
+  "active_check": "complete",
+  "rule_discovery": {
+    "rule_count": 5,
+    "expected_rule_count": 5,
+    "missing_rule_count": 0,
+    "unexpected_rule_count": 0,
+    "unhealthy_rule_count": 0,
+    "unknown_health_count": 0,
+    "reported_error_count": 0,
+    "reason": "healthy",
+    "attempt": 1
+  },
+  "rbac_checks": [
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "pods",
+      "subresource": null,
+      "expected": "yes",
+      "actual": "yes",
+      "exit_code": 0,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "deployments.apps",
+      "subresource": null,
+      "expected": "yes",
+      "actual": "yes",
+      "exit_code": 0,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "replicasets.apps",
+      "subresource": null,
+      "expected": "yes",
+      "actual": "yes",
+      "exit_code": 0,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "events",
+      "subresource": null,
+      "expected": "yes",
+      "actual": "yes",
+      "exit_code": 0,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "pods",
+      "subresource": "log",
+      "expected": "yes",
+      "actual": "yes",
+      "exit_code": 0,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "secrets",
+      "subresource": null,
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "create",
+      "resource": "pods",
+      "subresource": "exec",
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "create",
+      "resource": "pods",
+      "subresource": "attach",
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "pods",
+      "subresource": "proxy",
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "delete",
+      "resource": "pods",
+      "subresource": null,
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "patch",
+      "resource": "deployments.apps",
+      "subresource": null,
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "bluecrest",
+      "verb": "get",
+      "resource": "nodes",
+      "subresource": null,
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    },
+    {
+      "namespace": "default",
+      "verb": "get",
+      "resource": "pods",
+      "subresource": null,
+      "expected": "no",
+      "actual": "no",
+      "exit_code": 1,
+      "passed": true
+    }
+  ]
+}

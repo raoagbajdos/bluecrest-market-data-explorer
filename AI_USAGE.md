@@ -365,3 +365,29 @@ resource or paid model was used. Publishing the reconciled draft branch triggers
 its configured CI, whose results must be read separately from local checks. No
 different model identity, external company access or production readiness is
 inferred from this session.
+
+Supported-runner execution exposed full-profile assertions at initial target and
+rule verification despite successful image/rollout/Service/browser checks. The
+platform specialist added bounded discovery/evaluation waits with strict health,
+exact required rules, real evaluation timestamps, fixed diagnostic counts and hard
+post-response deadlines; missing/unhealthy/late responses remain failures. The
+coordinator retained both failed runs and their owned teardown, corrected a CSV
+rerun/tab race using Streamlit's installed `on_click="ignore"` interface, and fixed
+public evaluation-gate diagnostics with a planted-value CLI regression. Actual
+full workflow50094378095 then passed worker report/network/cancellation, monitoring,
+desk isolation, controlled incident/rollback and cleanup atd806a30. Latest required
+workflow50095181293 passed all11 jobs and405 collected tests at1bea410. These are
+scripted decisions against real ephemeral local-kind observations, not live model
+quality, paid calibration, Lens GUI or cloud-provisioning evidence. The subsequent
+full-profile result is recorded with its actual commit in REPORT.md.
+
+
+Latest full workflow50095179621 at1bea410 also completed successfully: actual
+healthy targets/rules and changing application/gateway counters, worker gateway
+and denied-destination checks, token absence, foreground cancellation with Pod
+absence, failed-new-revision/old-Service observations, rollback and both owned
+cleanup paths. The snapshot retains the actual1bea410 source and release digests;
+final documentation does not rewrite that identity. Required CI ran405 tests and29
+overlapping category cases without paid credentials. Exact commands and selected
+sanitised artifacts are saved in the lifecycle evidence directory. Independent
+reviews remained development work, not runtime sandbox or enterprise certification.
