@@ -1,21 +1,25 @@
 # Azure MCP, isolated environments and overnight SRE
 
-Current implementation uses agent patch release **2.0.1**, v3 tool/result/evaluation
+Current implementation uses agent patch release **2.0.2**, v3 tool/result/evaluation
 contracts and v2 disclosure/memory policies. Historical1.0.0/1.0.1/2.0.0 assets are
 preserved. The complete [request](docs/AZURE_SRE_REQUEST.md),
 [baseline](docs/evidence/azure-sre/baseline.json),
-[release/check results](docs/evidence/azure-sre/patch-release.json) and
+[release/check results](docs/evidence/azure-sre/patch-release-2.0.2.json) and
 [retained security findings](docs/evidence/azure-sre/security-and-release.json)
 separate the baseline, implementation and executed acceptance.
 
-Executed patch validation: **563 full-suite tests passed**, followed by **17 worker
-checks passed** after current-report freshness and explicit overnight rendering
-checks were added. Focused judge/disclosure/worker96passed and evaluation/Quality
-57passed. Black, Ruff, mypy, YAML/actionlint, Helm/kubeconform and promtool passed.
-The installed-wheel test runs outside the checkout. Full desktop/narrow browser
-smoke and actual operations-MCP unavailable-source rendering passed against2.0.1;
-UI remains at http://127.0.0.1:18509, with screenshots under
-`.local/evidence/overnight-ui-2.0.1/`.
+Executed current patch validation: **585 full-suite tests passed**, plus24 focused
+tool/metrics tests and18 worker/network-controller checks. Actual MCP cancellation
+increments the cancelled counter without an execution error; the Prometheus fixture
+excludes denials, timeouts, budgets and cancellation from execution/dependency error
+counts. All12gateway operations retain their own finite labels. Black, Ruff, mypy,
+YAML/actionlint, Helm/kubeconform, promtool and installed-wheel checks pass.
+
+Real market MCP, operations-MCP unavailable-source rendering and all3release
+identities passed actual browser checks against2.0.2. Full desktop/narrow smoke
+passed on2.0.1 before this counter-only runtime change. UI remains at
+http://127.0.0.1:18509, with final screenshots under
+`.local/evidence/overnight-ui-2.0.2/`.
 
 Linux Checks on implementation commit1ea2ea9 passed Python/browser, SDK/MCP,
 manifest/rule, all3evaluation categories and actual app-kind acceptance. That run's
@@ -23,6 +27,16 @@ aggregate correctly failed security:15Checkov findings and one Gitleaks false
 positive in public Lens instruction prose. The latter received an exact immutable
 location review/exclusion, and history/dependency rescans now pass. New patch CI
 will evaluate the final pushed commit; earlier successes are not substituted.
+
+The da00b43 Linux app-kind path passed. Its full profile also passed deployment,
+Service routing, browser/MCP, monitoring and desk RBAC/network checks. The five-read
+worker completed with verified target, six scripted decisions, five tool calls and
+a bound proposal. The surrounding network-control test then failed: its Pod moved
+to monitoring but retained bluecrest's target ConfigMap mount. The
+[retained evidence](docs/evidence/azure-sre/overnight-first-run.json) distinguishes
+worker success from workflow failure. Patch2.0.2 strips all non-tmp control mounts,
+records attempted failure stages and regression-tests the actual rendered control.
+Final full Linux acceptance must rerun; the earlier failure is not a passing gate.
 
 Local Docker/kind is still blocked by the unsupported Podman shim. Live Azure
 provisioning/private networking/Entra/ACR/CNI/scrapes, Lens desktop, notifications

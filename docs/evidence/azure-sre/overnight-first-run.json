@@ -1,0 +1,85 @@
+{
+  "source_commit": "da00b43b39a3fdef3ced3fe5737eec20a180d166",
+  "workflow": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50134988909",
+  "workflow_outcome": "failed",
+  "worker_status": "completed",
+  "worker_release": {
+    "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+    "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+    "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+    "release_digest": "7ed3963d8dc615f4cff3ae32167c9d3fdf2e84932c8f370ff984cb777ac11bbe",
+    "release_id": "operations-2.0.1",
+    "requested_model": "gpt-4.1-mini",
+    "resolved_model": null,
+    "result_schema": "schemas/operations-v3.json",
+    "role": "operations",
+    "rubric_digest": null,
+    "tool_contract_digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+    "version": "2.0.1"
+  },
+  "worker_target": {
+    "cluster_ref": "1dbef301df2783927acc3a92c7e7ee1527098c96a3cce3ada44a38dfafe75181",
+    "environment": "kind-bluecrest-demo",
+    "namespace": "bluecrest",
+    "target_ref": "7c0e9605ca08ce97bdec317c885c193c1a00c369fa152ad1a7ed9aeb9ca0de45",
+    "verified": true
+  },
+  "worker_budget": {
+    "active": 0,
+    "model": 6,
+    "retries_configured": 0,
+    "retry": 0,
+    "tool": 5
+  },
+  "assessment": {
+    "confidence": "high",
+    "evidence_ids": [
+      "0199ca64e05c6f218a6a",
+      "385297261252898db0ae",
+      "a4448d051a229e9494a4",
+      "aec898812b24ff1506b3",
+      "d3a68a5e0fd19ed1c3a5"
+    ],
+    "facts": [
+      "[a4448d051a229e9494a4] replicas desired=1, ready=1, updated=1, available=1",
+      "[0199ca64e05c6f218a6a] restart_increase latest maximum=0.000 restarts / 5m; window=5m"
+    ],
+    "hypotheses": [],
+    "missing_evidence": [],
+    "next_checks": [],
+    "recovery_status": "proposed",
+    "severity": "info"
+  },
+  "observations": [
+    {
+      "tool": "get_deployment_details",
+      "evidence_id": "a4448d051a229e9494a4",
+      "state": "connected"
+    },
+    {
+      "tool": "get_endpoints",
+      "evidence_id": "385297261252898db0ae",
+      "state": "connected"
+    },
+    {
+      "tool": "get_termination_summaries",
+      "evidence_id": "d3a68a5e0fd19ed1c3a5",
+      "state": "connected"
+    },
+    {
+      "tool": "get_metric_series",
+      "evidence_id": "0199ca64e05c6f218a6a",
+      "state": "connected"
+    },
+    {
+      "tool": "get_recovery_proposals",
+      "evidence_id": "aec898812b24ff1506b3",
+      "state": "connected"
+    }
+  ],
+  "failure_stage": "network availability control",
+  "failure": "Control moved to monitoring retained a ConfigMap volume available only in bluecrest. Worker execution passed; network and cancellation acceptance did not pass.",
+  "followup": "Remove non-tmp control mounts, retain failed stage, regression-test actual rendered control; rerun complete Linux acceptance.",
+  "provider_mode": "Scripted plan; no LLM API call",
+  "model_budget_units": "Six scripted decisions; not billed tokens or API requests"
+}

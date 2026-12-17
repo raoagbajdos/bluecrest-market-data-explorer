@@ -142,7 +142,7 @@ optional [configuration](mcp.playwright.json). Runtime allowlists remain narrow.
 
 ## Governed lifecycle reviewer path
 
-Three current packaged releases (`market-2.0.1`, `operations-2.0.1`, `judge-2.0.1`)
+Three current packaged releases (`market-2.0.2`, `operations-2.0.2`, `judge-2.0.2`)
 bind prompts, discovered tools, schemas, provider settings, budgets and policies to
 content digests. Runtime verifies them before dependent work. Current reports bind
 the complete configuration and immutable memory snapshot; old schema-v1/v2 evidence

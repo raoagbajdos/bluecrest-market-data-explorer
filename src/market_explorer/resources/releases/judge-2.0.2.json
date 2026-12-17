@@ -1,0 +1,75 @@
+{
+  "schema_version": "1",
+  "release_id": "judge-2.0.2",
+  "role": "judge",
+  "version": "2.0.2",
+  "prompt": {
+    "path": "prompts/judge-v1.txt",
+    "digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+    "encoding": "text"
+  },
+  "tool_contract": {
+    "path": "contracts/judge-v3.json",
+    "digest": "6599e27e3f86496583a44878964d35a0bfe33b083b7ed348de34eecabee467e3",
+    "encoding": "json"
+  },
+  "result_schema": {
+    "path": "schemas/judge-v3.json",
+    "digest": "135336bc9d731d1cc59858e797fa5a5d5866715c3964beb9df39a391320dcdd6",
+    "encoding": "json"
+  },
+  "provider": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "allowed_models": [
+      "gpt-4.1-mini"
+    ],
+    "allowed_base_urls": [
+      "https://api.openai.com/v1"
+    ],
+    "max_output_tokens": 400
+  },
+  "budget": {
+    "model_requests": 7,
+    "tool_calls": 6,
+    "retries": 0,
+    "concurrency": 1,
+    "deadline": 30,
+    "call_timeout": 8,
+    "context_bytes": 128000,
+    "result_bytes": 128000,
+    "output_bytes": 256000,
+    "generated_tokens": 600
+  },
+  "memory_policy": {
+    "path": "policies/memory-v2.json",
+    "digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+    "encoding": "json"
+  },
+  "data_release_policy": {
+    "path": "policies/data-release-v2.json",
+    "digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+    "encoding": "json"
+  },
+  "capabilities": [],
+  "rubric": {
+    "path": "rubrics/quality-v1.json",
+    "digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892",
+    "encoding": "json"
+  },
+  "implementation_digests": {
+    "agent_memory.py": "68a55898eca8bc99eb2fe91949c1d3661179d68fc363898cfc9c77f57ab92aee",
+    "agent_release.py": "844bcf44cf6131a44216b72ed6fa95861f5677419fb91fcbc54cc681598aeeda",
+    "budget.py": "17ffa9719a5246cdd9b271fed4b4044fa151355c9902c407ba7f49b5688a571b",
+    "data_release.py": "14669da4933a7bbd8143cae96e0fff3a7210e4283bdaac855787b5130ac5ccff",
+    "execution.py": "366b7f1b03b72f3d0f5e6642cac6f2bc684c797fcb01929990feb8440898ac3c",
+    "judge.py": "b506904c36b7246216bc21e355f8baa3d68cd31044e987980fe0e1aab3c36d2f",
+    "metric_catalogue.py": "7a2b4f0f94051873895ea0785b0b5b7c525ce28f28627f7713745abfbff58c75",
+    "metrics.py": "69a28d2830decf288964a5470f7756f8784234702a51eb8d2f6411092e3b14ec",
+    "provider.py": "ba4acbedd9ab385df90b188102950cef2cb7c151225df61dab77eb94d0176c3f",
+    "result_models.py": "6e04996d5b2c1fa92752c2e61b13f81b44456ef6bffadcbbe0706bbcfe5d8231",
+    "sre.py": "6d59a3df38882962fa05f93ceed0d4ba050fdf931f36d32b584ac1d5c0f4e2c3",
+    "targets.py": "94f8c7af581a69a3d0726b1d873b30f00fd4840bef336055f45eece2a5078000"
+  },
+  "strategy": "baseline"
+}

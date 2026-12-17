@@ -18,7 +18,7 @@ from market_explorer.agent_release import load_release, provider_configuration, 
 from market_explorer.budget import BudgetExceeded, ExecutionBudget
 from market_explorer.data_release import digest, release_evidence
 from market_explorer.execution import finish, record, stamp, tool_event
-from market_explorer.metrics import agent_run, record_tool
+from market_explorer.metrics import agent_run, record_tool, tool_failure_outcome
 from market_explorer.ops_service import METRICS
 from market_explorer.provider import SDKProvider
 from market_explorer.result_models import validate_incident_output, verify_incident_evidence
@@ -512,9 +512,9 @@ async def investigate(
                                 name,
                                 args,
                                 started_at,
-                                "cancelled" if isinstance(exc, asyncio.CancelledError) else "error",
+                                tool_failure_outcome(exc),
                             )
-                            record_tool(name, "error")
+                            record_tool(name, tool_failure_outcome(exc))
                             raise
                         tool_event(
                             execution,
@@ -531,7 +531,12 @@ async def investigate(
                         )
                         record_tool(
                             name,
-                            "error" if data["state"] in {"unavailable", "withheld"} else "success",
+                            {
+                                "unavailable": "dependency_failure",
+                                "withheld": "policy_denied",
+                                "stale": "unavailable",
+                                "warming_up": "unavailable",
+                            }.get(data["state"], "success"),
                         )
                         if name == "get_deployment_details" and isinstance(data.get("data"), dict):
                             context["pods"] = data["data"].get("pods", [])

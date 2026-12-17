@@ -23,7 +23,7 @@ from market_explorer.budget import Limits
 Role = Literal["market", "operations", "judge"]
 # Release selection is reviewed configuration. Breaking target/schema changes
 # receive a major release; both historical 1.0.x resource sets remain immutable.
-CURRENT_RELEASE_VERSION = "2.0.1"
+CURRENT_RELEASE_VERSION = "2.0.2"
 SHA = r"^[0-9a-f]{64}$"
 MEMORY_POLICY = json.loads(
     files("market_explorer").joinpath("resources/policies/memory-v2.json").read_text()

@@ -1,6 +1,6 @@
 # Reviewed agent releases
 
-`src/market_explorer/resources/releases` selects three role-specific **2.0.1**
+`src/market_explorer/resources/releases` selects three role-specific **2.0.2**
 manifests by default and retains **1.0.0/1.0.1** manifests unchanged for
 audit and rollback to their matching earlier image. They are packaged with prompts,
 discovered MCP input schemas, result
@@ -52,7 +52,7 @@ Preparing a local proposal is separate from running or promoting it:
 
 ```sh
 # Prepare the next version in an isolated proposal directory.
-uv run python scripts/prepare-agent-release.py --version 2.0.2
+uv run python scripts/prepare-agent-release.py --version 2.0.3
 ```
 
 This writes an unpromoted copy under `.local/release-proposals/resources` and does
@@ -110,3 +110,11 @@ current target identity rather than accepting a candidate's declared scope. Reco
 proposals include a separately projected basis, retaining source/transformed hashes
 and hashed resource-version bindings. The Linux acceptance workflow explicitly runs
 the five-read overnight plan. No promotion or repair becomes automatic.
+
+
+Patch2.0.2 adds finite labels for the new operations and separates tool cancellation,
+timeout, budget exhaustion and policy denial from execution/dependency failures.
+Both market and operational loops use those outcomes in traces and counters. The
+network availability-control Pod drops bluecrest-specific mounts when moved to
+monitoring. The original worker's5read result from2.0.1 remains successful evidence;
+its surrounding network acceptance failure remains a failure until rerun.

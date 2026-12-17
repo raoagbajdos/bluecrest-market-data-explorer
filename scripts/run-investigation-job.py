@@ -267,6 +267,17 @@ def verify_network(demo, state, job):
     """A second finite Job uses the same identity/selectors, never a host probe."""
     import copy
 
+    output = demo.root / ".local/evidence/investigation-network.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    # Retain the attempted stage even when kubectl wait raises. Stage names are
+    # fixed metadata; raw Pod messages, logs, credentials and manifests stay out.
+    def stage(name):
+        output.write_text(
+            json.dumps({"passed": False, "status": "not_verified", "stage": name}) + "\n"
+        )
+
+    stage("positive_control")
     probe = copy.deepcopy(job)
     name = "ops-investigator-network-proof"
     probe["metadata"]["name"] = name
@@ -318,6 +329,17 @@ def verify_network(demo, state, job):
     container["command"] = ["python", "-c", CONTROL_PROBE]
     container.pop("args", None)
     container["env"] = [{"name": "HOME", "value": "/tmp"}]
+    # This availability control runs in monitoring, where bluecrest's target
+    # ConfigMap does not exist. It needs only sockets and scratch space: carrying
+    # the worker mount would prevent startup, rather than test network availability.
+    control["spec"]["template"]["spec"]["volumes"] = [
+        v
+        for v in control["spec"]["template"]["spec"].get("volumes", [])
+        if v.get("name") == "tmp" and "emptyDir" in v
+    ]
+    container["volumeMounts"] = [
+        m for m in container.get("volumeMounts", []) if m.get("name") == "tmp"
+    ]
     demo.kube("-n", "monitoring", "create", "-f", "-", input=json.dumps(control), timeout=20)
     demo.kube(
         "-n",
@@ -333,6 +355,7 @@ def verify_network(demo, state, job):
     )
     if positive != {"api": True, "desk": True, "prometheus": True}:
         raise ValueError("Destination positive controls unavailable")
+    stage("restricted_worker_probe")
     probe["spec"]["activeDeadlineSeconds"] = 60
     probe["spec"]["template"]["spec"]["containers"][0]["command"] = ["python", "-c", NETWORK_PROBE]
     probe["spec"]["template"]["spec"]["containers"][0].pop("args", None)
@@ -392,6 +415,17 @@ def verify_cancellation(demo, state, job):
     container["command"] = ["python", "-c", "import time; time.sleep(60)"]
     container.pop("args", None)
     container["env"] = [{"name": "HOME", "value": "/tmp"}]
+    # This availability control runs in monitoring, where bluecrest's target
+    # ConfigMap does not exist. It needs only sockets and scratch space: carrying
+    # the worker mount would prevent startup, rather than test network availability.
+    control["spec"]["template"]["spec"]["volumes"] = [
+        v
+        for v in control["spec"]["template"]["spec"].get("volumes", [])
+        if v.get("name") == "tmp" and "emptyDir" in v
+    ]
+    container["volumeMounts"] = [
+        m for m in container.get("volumeMounts", []) if m.get("name") == "tmp"
+    ]
     demo.kube("-n", "bluecrest", "create", "-f", "-", input=json.dumps(control), timeout=20)
     demo.kube(
         "-n",

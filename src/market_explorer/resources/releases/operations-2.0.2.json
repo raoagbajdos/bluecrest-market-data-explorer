@@ -1,0 +1,89 @@
+{
+  "schema_version": "1",
+  "release_id": "operations-2.0.2",
+  "role": "operations",
+  "version": "2.0.2",
+  "prompt": {
+    "path": "prompts/operations-v1.txt",
+    "digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+    "encoding": "text"
+  },
+  "tool_contract": {
+    "path": "contracts/operations-v3.json",
+    "digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+    "encoding": "json"
+  },
+  "result_schema": {
+    "path": "schemas/operations-v3.json",
+    "digest": "030869737634205a9bfa08975a4e43ee69f3deb83861e0985138a478703593e9",
+    "encoding": "json"
+  },
+  "provider": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "allowed_models": [
+      "gpt-4.1-mini"
+    ],
+    "allowed_base_urls": [
+      "https://api.openai.com/v1"
+    ],
+    "max_output_tokens": 600
+  },
+  "budget": {
+    "model_requests": 7,
+    "tool_calls": 6,
+    "retries": 0,
+    "concurrency": 1,
+    "deadline": 30,
+    "call_timeout": 8,
+    "context_bytes": 128000,
+    "result_bytes": 128000,
+    "output_bytes": 256000,
+    "generated_tokens": 600
+  },
+  "memory_policy": {
+    "path": "policies/memory-v2.json",
+    "digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+    "encoding": "json"
+  },
+  "data_release_policy": {
+    "path": "policies/data-release-v2.json",
+    "digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+    "encoding": "json"
+  },
+  "capabilities": [
+    "get_active_alerts",
+    "get_deployment_details",
+    "get_endpoints",
+    "get_metric_series",
+    "get_pod_conditions",
+    "get_pod_details",
+    "get_recent_events",
+    "get_recent_logs",
+    "get_recovery_proposals",
+    "get_rollout_status",
+    "get_termination_summaries"
+  ],
+  "rubric": null,
+  "implementation_digests": {
+    "agent_memory.py": "68a55898eca8bc99eb2fe91949c1d3661179d68fc363898cfc9c77f57ab92aee",
+    "agent_release.py": "844bcf44cf6131a44216b72ed6fa95861f5677419fb91fcbc54cc681598aeeda",
+    "budget.py": "17ffa9719a5246cdd9b271fed4b4044fa151355c9902c407ba7f49b5688a571b",
+    "data_release.py": "14669da4933a7bbd8143cae96e0fff3a7210e4283bdaac855787b5130ac5ccff",
+    "execution.py": "366b7f1b03b72f3d0f5e6642cac6f2bc684c797fcb01929990feb8440898ac3c",
+    "investigation_job.py": "08f6fc3f4397d3a7b96272eb48f0340abb29dfb33ead483f04c305e25228178f",
+    "metric_catalogue.py": "7a2b4f0f94051873895ea0785b0b5b7c525ce28f28627f7713745abfbff58c75",
+    "metrics.py": "69a28d2830decf288964a5470f7756f8784234702a51eb8d2f6411092e3b14ec",
+    "ops_agent.py": "2364c3cd9da7f29eaf3a84554da84ff18c2bd53a6139f7c1fa95519661894b42",
+    "ops_client.py": "514a7835d92ba3a9ceb54624882d97f2aa5808c2386784ddc7aedb3ca624ec8f",
+    "ops_gateway.py": "b08f1f2ad9eefba3157a8f5d8d54b128848013e489f279f4f2e8ec457b4c66f8",
+    "ops_mcp.py": "3ce235507b93b9738107dc986492e6edc8fc5defc5d4294cdfabc52b6e92d3ef",
+    "ops_service.py": "090ffcb8281988642b32921814380dac2453520ee9349e46f954592b888d1483",
+    "overnight.py": "a132f2028e097f179d8a6ad010bdbccca2794829cb08db41389bd59c3d79b4d1",
+    "provider.py": "ba4acbedd9ab385df90b188102950cef2cb7c151225df61dab77eb94d0176c3f",
+    "result_models.py": "6e04996d5b2c1fa92752c2e61b13f81b44456ef6bffadcbbe0706bbcfe5d8231",
+    "sre.py": "6d59a3df38882962fa05f93ceed0d4ba050fdf931f36d32b584ac1d5c0f4e2c3",
+    "targets.py": "94f8c7af581a69a3d0726b1d873b30f00fd4840bef336055f45eece2a5078000"
+  },
+  "strategy": "baseline"
+}

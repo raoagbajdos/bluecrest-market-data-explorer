@@ -399,3 +399,62 @@ def test_rendered_overnight_job_selects_existing_five_read_plan():
     assert result.returncode == 0, result.stderr
     job = next(r for r in yaml.safe_load_all(result.stdout) if r and r["kind"] == "Job")
     assert "--overnight" in job["spec"]["template"]["spec"]["containers"][0]["args"]
+
+
+def test_cross_namespace_control_never_mounts_worker_registry_or_credentials(tmp_path):
+    from types import SimpleNamespace
+
+    from market_explorer.targets import Target
+
+    target = Target(
+        environment="kind-bluecrest-demo",
+        platform="kind",
+        context="kind-bluecrest-demo",
+        cluster_resource_id="kind://bluecrest-demo",
+        cluster_uid="fixture-cluster",
+        namespace_uid="fixture-namespace",
+        api_server="https://fixture.invalid:6443",
+    )
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps(
+            {"schema_version": "1", "targets": {target.environment: target.model_dump(mode="json")}}
+        )
+    )
+    result = render(
+        "--set",
+        "investigation.enabled=true",
+        "--set",
+        "gateway.enabled=true",
+        "--set",
+        "networkPolicy.enabled=true",
+        "--set-file",
+        "target.registryJson=" + str(registry),
+    )
+    assert result.returncode == 0, result.stderr
+    job = next(r for r in yaml.safe_load_all(result.stdout) if r and r["kind"] == "Job")
+    assert any("configMap" in v for v in job["spec"]["template"]["spec"]["volumes"])
+    created = []
+
+    class StopAfterControl(RuntimeError):
+        pass
+
+    def kube(*args, **kwargs):
+        if "create" in args:
+            created.append(json.loads(kwargs["input"]))
+            raise StopAfterControl
+        return ""
+
+    with pytest.raises(StopAfterControl):
+        operator_module()["verify_network"](
+            SimpleNamespace(kube=kube, root=tmp_path), {"owner": "fixture"}, job
+        )
+    assert len(created) == 1
+    control = created[0]
+    assert control["metadata"]["namespace"] == "monitoring"
+    pod = control["spec"]["template"]["spec"]
+    assert pod["automountServiceAccountToken"] is False
+    assert all(set(v) == {"name", "emptyDir"} for v in pod["volumes"])
+    container = pod["containers"][0]
+    assert container["env"] == [{"name": "HOME", "value": "/tmp"}]
+    assert [m["name"] for m in container["volumeMounts"]] == ["tmp"]

@@ -19,7 +19,7 @@ from market_explorer.budget import BudgetExceeded, ExecutionBudget
 from market_explorer.data_release import release_evidence, release_payload
 from market_explorer.execution import finish, record, stamp, tool_event
 from market_explorer.market_mcp import validate_request
-from market_explorer.metrics import agent_run, record_tool
+from market_explorer.metrics import agent_run, record_tool, tool_failure_outcome
 from market_explorer.provider import SDKProvider
 from market_explorer.result_models import validate_market_output
 
@@ -158,9 +158,9 @@ async def run_loop(
                     name,
                     args,
                     started_at,
-                    "cancelled" if isinstance(exc, asyncio.CancelledError) else "error",
+                    tool_failure_outcome(exc),
                 )
-                record_tool(name, "error")
+                record_tool(name, tool_failure_outcome(exc))
                 raise
             else:
                 record_tool(name, "success")
@@ -193,8 +193,12 @@ async def run_loop(
     except TimeoutError:
         reason = "timeout"
     except Exception as exc:  # noqa: BLE001 - provider failures become bounded trace records
-        reason = "rejected"
-        trace.append({"error": type(exc).__name__, "message": "Provider or tool contract rejected"})
+        reason = {
+            "policy_denied": "rejected",
+            "timeout": "timeout",
+            "budget_exhausted": "budget_exhausted",
+        }.get(tool_failure_outcome(exc), "source_unavailable")
+        trace.append({"error": type(exc).__name__, "message": "Provider or tool execution ended"})
     answer = {
         "observation_period": {"start": context["start"], "end": context["end"]},
         "request_id": request_id,
@@ -331,5 +335,7 @@ async def investigate(
                     else {}
                 ),
             )
-            outcome["status"] = answer["status"]
+            outcome["status"] = (
+                "error" if answer["status"] == "source_unavailable" else answer["status"]
+            )
             return answer

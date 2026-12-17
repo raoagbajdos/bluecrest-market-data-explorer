@@ -482,3 +482,15 @@ that release. A collection-time UI fixture was changed to calculate relative tim
 when executed, after an actual full-suite timing failure. One public instruction
 sentence triggered Gitleaks; its exact historical location was reviewed as prose
 and recorded, without excluding a rule or file generally.
+
+Patch2.0.2 follows a real Linux acceptance failure and final metric review. The
+worker artifact completed five reads with verified hashes/identity; a copied
+availability-control Pod failed because its bluecrest ConfigMap did not exist in
+monitoring. The fix removes unnecessary cross-namespace mounts and preserves
+attempted failure stages. The downloaded artifact digest and all five observation
+hashes were verified before retaining a sanitized summary. Source review also found
+new operations labelled other and controlled tool cancellation/denial counted as
+errors. Fixed bounded labels/outcomes now have real production-loop, subprocess MCP
+cancellation and Prometheus query tests. Six scripted decisions are not paid LLM
+calls. Full suite585passed and focused24tool/metrics plus18worker checks passed.
+No published release manifests were overwritten;2.0.2 binds changed runtime bytes.

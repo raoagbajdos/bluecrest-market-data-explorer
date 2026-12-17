@@ -296,3 +296,9 @@ bounded overnight collection. This does not establish Azure production acceptanc
   views separately from CLI, browser or Grafana acceptance.
 - Governance: paid grading, notifications and cloud provisioning each require
   explicitly configured authorization, budgets and actual evidence.
+
+The current gateway policy permits API ports443/6443 broadly to accommodate Service
+VIP and kind DNAT; TLS/UID checks enforce its approved API identity in Python.
+Before production, pin effective gateway API destinations for the selected private
+cluster and prove allowed/denied egress. App/investigator model HTTPS egress remains
+disabled; a gateway port allowance is not proof of a complete network perimeter.

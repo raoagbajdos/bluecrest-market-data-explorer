@@ -152,7 +152,7 @@ def cron_values():
             "suspend": True,
             "schedule": "0 */2 * * *",
             "workload": "incident-demo",
-            "release": "operations-2.0.1",
+            "release": "operations-2.0.2",
             "existingClaim": "reviewed-overnight-state",
         },
     }

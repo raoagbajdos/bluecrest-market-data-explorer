@@ -172,7 +172,7 @@
         },
         "release": {
           "enum": [
-            "operations-2.0.1"
+            "operations-2.0.2"
           ]
         },
         "activeDeadlineSeconds": {
@@ -243,7 +243,7 @@
         },
         "release": {
           "enum": [
-            "operations-2.0.1"
+            "operations-2.0.2"
           ]
         },
         "existingClaim": {

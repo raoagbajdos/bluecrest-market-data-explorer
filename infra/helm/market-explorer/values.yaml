@@ -26,7 +26,7 @@ investigation:
   enabled: false
   workload: incident-demo
   overnight: false
-  release: operations-2.0.1
+  release: operations-2.0.2
   activeDeadlineSeconds: 90
   ttlSecondsAfterFinished: 600
 
@@ -41,5 +41,5 @@ overnight:
   suspend: true
   schedule: "0 */2 * * *"
   workload: market-explorer
-  release: operations-2.0.1
+  release: operations-2.0.2
   existingClaim: ""
