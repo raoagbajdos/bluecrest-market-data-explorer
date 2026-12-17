@@ -1,0 +1,18 @@
+flowchart TB
+ C[Commit] --> D[Deterministic checks]
+ C --> I[SDK and MCP integration]
+ C --> S[Scripted evaluations]
+ C --> H[Helm and rule checks]
+ C --> B[Browser smoke]
+ D --> R[Category reports]
+ I --> R
+ S --> R
+ H --> R
+ B --> R
+ R --> G[Required-result aggregation]
+ G -->|missing, failed, skipped or invalid required evidence| F[Fail]
+ G -->|all required evidence valid| P[Pass]
+ W[Manual trusted-code workflow] --> L[Optional live evaluations]
+ W --> K[Optional full kind integration]
+ L --> LR[Separate live report]
+ K --> KR[Actual integration evidence]

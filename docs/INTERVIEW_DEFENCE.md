@@ -90,3 +90,62 @@ actual local API/metric calls when connected. Live decisions require opt-in API
 credentials and remain unverified here. Both have separate operations allowlists,
 deadlines, output caps and evidence-based facts. The market agent gained no
 infrastructure permissions. Operator scripts, not agents, inject/recover incidents.
+
+
+## Evaluation interview answers
+
+**How did you evaluate individual runtime agents?** Market and operations have
+separate scope contracts and versioned success/failure cases. Hand arithmetic and
+known telemetry fixtures check useful outcomes as well as denials. A universal
+refusal would fail successful-task cases. Current counts/results belong in REPORT.
+
+**How did you evaluate the combined workflow?** Production entry points, actual MCP
+subprocesses and HTTP/SDK adapters are exercised together where possible. Shared
+budget/context and final-evidence checks test composition. Full live cluster recovery
+still needs its separate real environment; offline fixtures cannot establish it.
+
+**How did you assess coding subagents?** Real scoped diffs and independent corrections
+are retained, with task-specific rubrics and starting commits. No seeded controlled
+benchmark was fabricated. See DEVELOPMENT_ASSESSMENTS for examples and limits.
+
+**What do offline tests establish?** Deterministic contracts, dispatch/parsing,
+authorization, deadlines, budget accounting, cleanup and report failure behaviour.
+They do not establish live-model linguistic reliability or working deployed scrapes.
+
+**What requires a live model?** Actual prompt interpretation, provider behaviour and
+variability on repeated fixed cases. That requires explicit mode, trusted code,
+credentials and run budgets; ordinary PR checks never make paid calls.
+
+**Why is structured output insufficient?** A typed −20% claim can still contradict
+the fixture's −1% result. Evidence IDs and schema shape must be checked against
+actual accepted source evidence, scope and independent numeric expectations.
+
+**How do parent and child budgets interact?** A child shares atomic global counters,
+deadline and context ceilings. Per-child turn limits do not reset the parent's
+budget. There is no deployed runtime coordinator/handoff in this application.
+
+**How are deterministic scripts tested?** Pure data/query decisions use fixtures and
+invariants; command guards use controlled inputs; deployment/incident scripts also
+require an actual named-cluster integration. Static success is not runtime recovery.
+
+**What causes CI to fail?** Failed checks/cases, required skips, zero collection,
+invalid or missing required reports, wrong identity and errored prerequisites. A
+report-writing step cannot replace the failed exit code with success.
+
+**What happens when evidence is missing?** The gate fails when evidence is required,
+and Quality & Evals displays unavailable/not run. Historical commits are labelled,
+not promoted to current-code verification.
+
+**How do you know the reviewer is useful?** Material findings such as scope-offset
+and timeout issues led to executable regressions. A reviewer remains fallible;
+without seeded truth, missed-defect/false-positive rates cannot be computed honestly.
+
+**How do you stop a judge hiding a serious defect?** Arithmetic, evidence, permissions,
+budgets and side effects are mandatory deterministic checks. Optional clarity grades
+are a separate category and cannot override failures. The judge is unexecuted unless
+an actual sanitized model/rubric record exists.
+
+**What did you actually verify?** Read REPORT and EVIDENCE_INDEX for current executable
+results, SDK/MCP/browser evidence, diagram renders and environment blockers. No live
+model quality, paid-token costs, remote CI success or live Kubernetes recovery is
+inferred from source code, fixtures or a successful development patch.

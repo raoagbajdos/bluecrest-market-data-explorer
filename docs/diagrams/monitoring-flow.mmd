@@ -1,0 +1,11 @@
+flowchart LR
+ A[Actual operation instrumentation] --> M[Metrics endpoint 9100]
+ M --> S[Named Service port]
+ S --> SM[ServiceMonitor discovery]
+ SM --> P[Prometheus scrape and stored samples]
+ P --> Q[Approved gateway query]
+ Q --> U[Streamlit telemetry]
+ P --> G[Grafana]
+ P --> R[PrometheusRule alert]
+ R --> L[Local Alertmanager receiver]
+ N[Source scrape time differs from fetch time] -.-> Q

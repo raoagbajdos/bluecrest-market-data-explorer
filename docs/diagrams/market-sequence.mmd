@@ -1,0 +1,18 @@
+sequenceDiagram
+ participant U as User
+ participant A as Market agent
+ participant P as Provider scripted or live
+ participant V as Validation and shared budget
+ participant M as Market MCP
+ participant C as Pure analytics
+ U->>A: Explicit submit with approved selection
+ A->>V: Check inputs before dependent activity
+ A->>P: Propose bounded JSON tool selection
+ P-->>A: Tool name and arguments
+ A->>V: Validate schema, scope and budget
+ A->>M: Approved tool call
+ M->>C: Deterministic calculation
+ C-->>M: Numeric evidence
+ M-->>A: Dataset and evidence identifiers
+ A->>V: Validate evidence and final result
+ A-->>U: Validated evidence or explicit failure

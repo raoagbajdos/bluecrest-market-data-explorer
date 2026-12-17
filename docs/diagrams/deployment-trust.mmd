@@ -1,0 +1,18 @@
+flowchart TB
+ subgraph Local[Local demo: kind-bluecrest-demo]
+  subgraph App[Application namespace: bluecrest]
+   S[Streamlit: no API token] -->|bearer token HTTP| G[Operations gateway]
+   M[Market MCP subprocess] --> C[Trusted baked CSV]
+   S --> M
+   OM[Operations MCP subprocess] -->|HTTP only| G
+   S --> OM
+   SA[Restricted gateway ServiceAccount] --> G
+  end
+  subgraph Monitoring[Monitoring namespace]
+   P[Prometheus] --> F[Grafana]
+  end
+  G -->|named scoped query| P
+  G -->|namespaced reads| K[Kubernetes API]
+ end
+ S -. optional TLS live calls .-> O[Remote model provider]
+ N[NetworkPolicy enforcement unverified] -. limitation .-> Local

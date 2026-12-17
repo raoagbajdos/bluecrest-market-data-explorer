@@ -1,0 +1,21 @@
+stateDiagram-v2
+ [*] --> Ready
+ Ready --> Rejected: invalid input or scope
+ Ready --> CallingModel: prechecks complete
+ CallingModel --> ValidatingTool: tool proposal
+ CallingModel --> ValidatingFinal: finish proposal
+ ValidatingTool --> RunningTool: schema and budget accepted
+ ValidatingTool --> Rejected: unsupported request
+ RunningTool --> CallingModel: validated evidence
+ RunningTool --> Failed: tool error
+ ValidatingFinal --> Completed: evidence and claims valid
+ ValidatingFinal --> Rejected: contradictory or missing evidence
+ CallingModel --> TimedOut: deadline
+ RunningTool --> TimedOut: deadline or cancellation
+ CallingModel --> BudgetExhausted: shared cap
+ RunningTool --> BudgetExhausted: shared cap
+ Completed --> [*]
+ Rejected --> [*]
+ Failed --> [*]
+ TimedOut --> [*]
+ BudgetExhausted --> [*]

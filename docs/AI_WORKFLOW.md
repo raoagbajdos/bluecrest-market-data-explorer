@@ -33,3 +33,20 @@ validation; the monitoring skill also received an independent bounded forward-re
 against this unavailable-container environment. That establishes procedure clarity,
 not a live monitoring success. `mcp.playwright.json` is optional isolated development
 tooling; active native client registration remains a separate check.
+
+
+## Evaluation milestone
+
+The evaluation extension keeps OpenAI Python SDK orchestration already present;
+there is no Agents SDK Runner migration, handoff or hosted tracing assumption.
+Development assignments are runtime contracts/SDK, versioned evaluations/CI, and
+architecture/evidence documentation, with the coordinator owning UI and integration.
+Starting commit: `2861224`. Expectations and report validators are distinct from
+agent-editable benchmark tasks. Runtime mode selection stays deterministic.
+
+Architecture sources and offline renders are consolidated under ARCHITECTURE.md
+and diagrams/. Diagrams are validated using pinned Mermaid CLI 12.2.0 and local
+isolated Chrome. Diagram rendering proves syntax/layout, not deployment correctness.
+Use AGENT_INVENTORY, EVALUATION_STRATEGY, FUNCTION_CONTRACTS and EVIDENCE_INDEX to
+connect responsibilities, executable checks and limitations. Source documentation
+never upgrades an unexecuted benchmark, live model or judge to a passing gate.

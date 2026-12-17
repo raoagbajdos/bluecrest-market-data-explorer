@@ -1,0 +1,7 @@
+flowchart LR
+ U[User or reviewer] --> S[Streamlit app]
+ S --> C[Synthetic CSV analytics]
+ S --> G[Local operations gateway]
+ G --> K[Named local kind environment]
+ G --> P[Local Prometheus]
+ S -. opt-in live model requests .-> O[Remote OpenAI provider]

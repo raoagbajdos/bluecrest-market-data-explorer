@@ -1,0 +1,18 @@
+sequenceDiagram
+ participant U as User
+ participant A as Operations agent
+ participant M as Operations MCP
+ participant G as Authenticated gateway
+ participant K as Kubernetes or Prometheus
+ U->>A: Question and approved workload
+ A->>M: Deployment details first
+ M->>G: Named bounded HTTP operation
+ G->>K: Ownership-scoped status read
+ K-->>A: Evidence via gateway and MCP
+ A->>M: Named metrics, events and justified logs
+ M->>G: Same scope and budgets
+ G->>K: Fixed query or approved read
+ K-->>A: Timestamped evidence
+ A->>A: Validate findings and uncertainty
+ A-->>U: Facts, hypotheses and next operator checks
+ Note over U,K: Remediation is an operator action, not an agent tool

@@ -1,0 +1,27 @@
+# Evidence index
+
+This is a claim map, not another results database. Current execution counts and
+commands are in [REPORT](../REPORT.md); machine-readable case reports carry their
+own commit/case-set identity. Earlier commits and example reports are historical.
+
+| Claim | Implementation | Test/evaluation evidence | Result and diagram/runbook |
+| --- | --- | --- | --- |
+| Financial values are deterministic | data.py, analytics.py, market_service.py | test_analytics.py hand fixture/invariants; versioned market comparison/unknown/empty/insufficient cases | Actual current run in REPORT; market-sequence diagram, DATA_CONTRACT |
+| Market agent cannot access infrastructure | agent.py, market_mcp.py strict registry | test_agent.py, test_mcp.py unsupported tool/provenance cases | Production MCP calls versus scripted decisions distinguished; market-sequence |
+| Operations authorization is scoped | ops_service.py, ops_gateway.py, ops_mcp.py | test_ops.py owner UIDs, arbitrary PromQL/namespace/log/Secrets boundaries | Fixture/HTTP evidence in REPORT; deployment-trust, RUNBOOK |
+| Running is not readiness | ops_service.py, ops_views.py | Running-unready fixture and explicit readiness/age test; rollout cases | Fixture is not actual cluster state; operations-sequence |
+| Missing/stale telemetry is not healthy zero | ops_service.py and fixed query catalogue | Empty/NaN/stale/unit/request comparison fixtures | Query parsing versus live samples separate; monitoring-flow, OBSERVABILITY |
+| Registry and answer reruns are bounded | metrics.py, market_service.py, app.py | test_metrics.py, test_app.py, browser smoke | Actual HTTP/browser evidence in REPORT; system-context |
+| Provider adapter uses actual supported SDK | provider.py, OpenAI adapters | test_provider_sdk.py controlled HTTP wire tests, SDK version pin | Controlled transport is not live model/token cost; market-sequence |
+| Budget and final-output checks protect composition | budget.py, result_models.py, production loops | test_budget.py, test_runtime_contracts.py; forbidden child/contradictory parent cases | No deployed handoff/coordinator claim; agent-state |
+| Required omissions/failures cannot pass | evaluation*.py and CI | test_evaluation*.py failing/missing/duplicate/empty/report cases | Actual report exit codes in REPORT; ci-evaluation |
+| Quality page uses real evidence | quality view and evaluation report models | UI/report validity and historical-commit tests | Missing report is not run; system-context |
+| Monitoring profile is correctly configured | infra/monitoring, app chart, verifier scripts | Helm, kubeconform, promtool and decoded dashboard parsing | Live scrape/RBAC/incident gates remain separate; monitoring-flow, DEMO |
+| Development reviewer findings were useful | scoped historical diffs | git show d22f5ee, 4b3fdad, 5383d84 and regressions | Limited task evidence, no broad reliability score; development-workflow |
+| Diagrams match a bounded implemented system | eight diagrams/*.mmd and adjacent SVGs | Actual pinned Mermaid CLI render of every source | Rendering is not live deployment; ARCHITECTURE |
+
+Module paths above refer to src/market_explorer; tests refer to tests/. Cases live
+under evals/ and use one versioned schema. See [Evaluation strategy](EVALUATION_STRATEGY.md)
+for categories and limitations and [Development assessments](DEVELOPMENT_ASSESSMENTS.md)
+for role rubrics and historical patch artifacts. Optional live/judge capabilities
+remain not run without their actual reports; no grade substitutes for hard checks.

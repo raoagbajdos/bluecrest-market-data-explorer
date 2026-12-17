@@ -1,0 +1,12 @@
+flowchart LR
+ C[Development coordinator] --> I[Agree interfaces and disjoint ownership]
+ I --> A[Application or runtime engineer]
+ I --> E[Evaluation engineer]
+ I --> P[Platform engineer when needed]
+ A --> R[Independent reviewer]
+ E --> R
+ P --> R
+ R --> X[Executable checks and evidence]
+ X --> C
+ C --> G[Integrate and conventional commit]
+ N[Roles guide behaviour, not sandbox isolation] -.-> I
