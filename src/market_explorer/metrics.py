@@ -7,7 +7,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from jsonschema.exceptions import ValidationError
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, start_http_server
 
 from market_explorer.budget import BudgetExceeded
@@ -72,9 +71,14 @@ def tool_failure_outcome(exc: BaseException) -> str:
     # BudgetExceeded subclasses ValueError, so budgets must precede denials.
     if isinstance(exc, BudgetExceeded):
         return "budget_exhausted"
-    if isinstance(exc, (ValueError, ValidationError, PermissionError)):
+    if isinstance(exc, (ValueError, PermissionError)):
         return "policy_denied"
-    return "error"
+    # Gateway spawn workers import this metrics module on every call but never
+    # classify model/tool failures. Keep jsonschema's package initialization off
+    # that bounded hot path; agent loops already load it for proposal validation.
+    from jsonschema.exceptions import ValidationError
+
+    return "policy_denied" if isinstance(exc, ValidationError) else "error"
 
 
 class Instruments:

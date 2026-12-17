@@ -2,8 +2,10 @@
 
 import asyncio
 import json
+import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -213,3 +215,23 @@ async def test_real_mcp_attempt_cancellation_is_not_an_execution_error(monkeypat
             if not pending.done():
                 pending.cancel()
         await asyncio.gather(task, waiting, return_exceptions=True)
+
+
+def test_fresh_gateway_import_does_not_load_jsonschema():
+    """Measure the real dependency graph in a new interpreter, without mocks."""
+    code = """
+import sys
+import market_explorer.ops_gateway
+assert 'jsonschema' not in sys.modules
+from market_explorer.metrics import tool_failure_outcome
+from jsonschema.exceptions import ValidationError
+assert tool_failure_outcome(ValidationError('invalid proposal')) == 'policy_denied'
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        env={**os.environ, "PYTHONPATH": str(Path("src").resolve())},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
