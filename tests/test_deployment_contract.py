@@ -330,3 +330,54 @@ def test_cni_diagnostics_survive_absent_application_namespace(tmp_path):
     )
     assert report["namespaces"]["bluecrest"]["state"] == "collection unavailable"
     assert "private-text" not in text and "secret-value" not in text
+
+
+def test_port_forward_waits_for_application_health_and_cleans_up(tmp_path, monkeypatch):
+    from urllib.error import URLError
+
+    demo, commands = environment(tmp_path)
+    exited = []
+
+    class Process:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            exited.append("terminated")
+
+        def wait(self, timeout):
+            exited.append("reaped")
+
+    class Health:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size):
+            return b"ok"
+
+    attempts = []
+
+    def urlopen(url, timeout):
+        attempts.append(url)
+        if len(attempts) < 3:
+            raise URLError("backend not ready")
+        return Health()
+
+    monkeypatch.setattr(MODULE["subprocess"], "Popen", lambda *a, **k: Process())
+    monkeypatch.setattr(MODULE["urllib"].request, "urlopen", urlopen)
+    monkeypatch.setattr(MODULE["time"], "sleep", lambda _: None)
+    monkeypatch.setitem(Demo.forward.__wrapped__.__globals__, "port_free", lambda _: True)
+    with demo.forward("app") as url:
+        assert len(attempts) == 3 and url == "http://127.0.0.1:18501"
+    assert exited == ["terminated", "reaped"]

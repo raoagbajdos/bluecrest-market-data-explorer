@@ -563,16 +563,23 @@ class Demo:
             args, cwd=self.root, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         ) as child:
             try:
-                for _ in range(60):
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
                     if child.poll() is not None:
                         raise DemoError("Port-forward exited before becoming ready")
                     try:
-                        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-                            break
+                        # A listening kubectl socket alone does not establish that
+                        # its stream to the ready backend has opened successfully.
+                        with urllib.request.urlopen(
+                            f"http://127.0.0.1:{port}/_stcore/health", timeout=0.5
+                        ) as response:
+                            if response.status == 200 and response.read(3) == b"ok":
+                                break
                     except OSError:
-                        time.sleep(0.5)
+                        pass
+                    time.sleep(0.5)
                 else:
-                    raise DemoError("Port-forward did not become ready within30s")
+                    raise DemoError("Application health through port-forward unavailable within30s")
                 yield f"http://127.0.0.1:{port}"
             finally:
                 child.terminate()
