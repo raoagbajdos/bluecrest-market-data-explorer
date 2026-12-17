@@ -21,6 +21,7 @@ sensitive material and belong in ignored per-environment directories.
 make azure-doctor AZURE_ENV=prod
 make azure-validate AZURE_ENV=prod
 make azure-plan AZURE_ENV=prod
+make azure-plan-down AZURE_ENV=prod # separately review the destroy plan
 make azure-provision AZURE_ENV=prod
 make azure-deploy AZURE_ENV=prod
 make azure-verify AZURE_ENV=prod
@@ -39,7 +40,7 @@ controls are not an enterprise approval service. Review permissions before use.
 Set AZURE_ENV_NAME, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP,
 AZURE_LOCATION, AZURE_KUBERNETES_VERSION, TF_VAR_name_suffix,
 TF_VAR_operator_group_ids (JSON array), RS_STORAGE_ACCOUNT, RS_CONTAINER_NAME and
-RS_RESOURCE_GROUP in the selected trusted environment. Provision exports
+RS_RESOURCE_GROUP in the selected trusted environment. The controller exports
 AZURE_AKS_NAME, AZURE_CLUSTER_RESOURCE_ID, AZURE_CONTAINER_REGISTRY_NAME and
 AZURE_CONTAINER_REGISTRY_ENDPOINT. Missing values block dependent commands.
 
@@ -98,3 +99,80 @@ Each Job has zero retries, a 150-second active deadline and is removed in a
 enforcement. These commands are implemented and provider-mocked tests pass;
 AKS execution remains unverified without approved subscription, network access
 and spend configuration.
+
+
+## Exact plan approval and azd delegation
+
+Use the Make/controller entry points. `azure-plan` records a binary plan and a
+private review record under `.local/azure/ENV/`. Inspect it locally with
+`terraform show .local/azure/ENV/provision.tfplan`; plan contents can be sensitive
+and must not be committed or exported as evidence. After independent review, set
+`BLUECREST_AZURE_REVIEWED_PLAN` to the reported SHA256 and separately enable the
+approved spend scope with `BLUECREST_ENABLE_AZURE=1`. Approval expires after one
+hour and binds environment, tenant/subscription, backend identity, all Terraform
+inputs and implementation bytes. Any mismatch fails before apply. Provision
+applies exactly that saved binary and consumes approval; Terraform additionally
+checks remote state lineage/serial. It never creates a replacement plan during
+apply. An altered remote state must be planned and reviewed again.
+
+`azd1.41.0 hooks run preprovision --environment ENV` is the explicitly invoked
+metadata/hook wrapper; `azd env set ... --environment ENV` records named outputs.
+Direct `azd provision`, `azd up` and `azd down` are unsupported: provision's
+prehook refuses the secondary azd-generated apply path. Do not bypass it.
+Authenticate the Azure CLI and azd independently and initialise only the named
+local azd environment before use. `azd hooks run --help` was inspected against
+the installed 1.41.0 binary. Hooks have not been exercised with cloud credentials.
+
+Teardown requires a separate `azure-plan-down` reviewed destroy binary and its
+own digest, plus the environment/prod confirmations above. An absent resource
+group does not prove that remote state is clean and is not reported as success.
+Backend subscription and tenant are explicit, as well as the environment key.
+No command deletes a group outside Terraform or destroys backend-bootstrap.
+
+Regional preflight reads stable patch availability, SKU restrictions and both
+regional/Dsv5-family vCPU quotas from the selected subscription. Four free cores
+are required for the two-core node and one upgrade surge. This is a current
+observation, not a reservation or a guarantee that a subsequent allocation works.
+Kubelogin0.2.22 is pinned for Entra exec authentication; see the
+[official release](https://github.com/Azure/kubelogin/releases/tag/v0.2.22).
+
+## Offline security evidence and costs
+
+`bash scripts/validate-terraform.sh dev` executes provider/schema checks, all
+three chart renders, targeted mocked dev/uat/prod resource-policy plans, and
+Checkov3.4.15. Checkov failures remain failures. There are no global exclusions
+or per-resource suppression annotations. The native Terraform mocks target the
+AKS/ACR/VNet resources because the provider mock does not synthesize the computed
+kubelet identity consumed by AcrPull; AcrPull/private DNS/endpoints/NSG binding
+plans still require an authenticated full plan. The initial unbounded mock plan
+failed on that missing computed identity; this is not cloud acceptance.
+
+Backend bootstrap now requires reviewed existing `backend_subnet_id` and
+`backend_virtual_network_id`, a private Blob endpoint/DNS, Entra-only access,
+ZRS, infrastructure encryption, versioning and seven-day soft deletion. It has
+a separate owner, and the existing backend network is never owned by app teardown.
+The bootstrap identity must have reviewed data-plane access from that private
+network; no firewall bypass is introduced. ZRS and private endpoints incur costs.
+
+AKS explicitly configures Cilium policy, host encryption, a patch upgrade channel,
+Azure Policy and 50 pods per node. Private subnets are associated with NSGs that
+retain Azure's default VNet rules. NSG existence does not establish a tight
+allowlist or Cilium deny enforcement. Azure Policy consumes additional node
+capacity; validate a real plan and actual allocatable/requested memory before
+provisioning. Premium ACR, private endpoints, the node, backend storage and
+monitoring all incur costs. No estimate or budget authorisation is invented.
+
+External lint still identifies enterprise controls that are not implemented:
+customer-managed disk/state keys, managed audit logging, dedicated system nodes,
+AKS SLA, ACR geo/zone redundancy, signature/quarantine policy and retention.
+These are unresolved findings, not accepted exceptions. Automatically enabling
+ACR quarantine without a reviewed scanning/promotion path would prevent the
+promoted image from being pulled; a retention policy can also remove untagged
+promoted digests. Resolve those release controls together before paid use. Adding
+paid enterprise features merely to clear a scanner is not evidence of working
+operations. See the final scan summary in the implementation report.
+
+Latest executed Checkov result: 82 passed, 15 failed, 0 skipped and 0 parsing
+errors; exit 1. Python controller checks: 38 passed. Offline controller validation
+passed; native targeted mocked plans: 3 passed, 0 failed. All these checks ran
+without an Azure login, authenticated plan or paid resources.

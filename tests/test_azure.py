@@ -185,3 +185,183 @@ def test_positive_dataplane_probe_has_no_api_credentials_and_finite_deadline(tmp
     assert '"activeDeadlineSeconds": 150' in source
     assert '"backoffLimit": 0' in source
     compile(M["ACCEPTANCE_SCRIPT"], "acceptance", "exec")
+
+
+def planned_controller(tmp_path):
+    """Use local inert plan bytes: this exercises approvals, never a provider."""
+    import hashlib
+    import json
+    import time
+
+    calls = []
+    c = Azure(tmp_path, lambda args, **kwargs: calls.append(args) or "", {}, environment="dev")
+    c.env.update(BLUECREST_AZURE_REVIEWED_PLAN=hashlib.sha256(b"mock-plan").hexdigest())
+    c.backend_init = lambda: None
+    path = c.directory / "provision.tfplan"
+    path.write_bytes(b"mock-plan")
+    metadata = {
+        "environment": "dev",
+        "operation": "provision",
+        "plan_digest": c.env["BLUECREST_AZURE_REVIEWED_PLAN"],
+        "binding": c.plan_binding(),
+        "expires_at": time.time() + 1800,
+    }
+    record = c.directory / "provision-review.json"
+    record.write_text(json.dumps(metadata))
+    return c, path, record, calls
+
+
+def test_apply_uses_exact_saved_plan_once_without_replanning(tmp_path):
+    c, path, record, calls = planned_controller(tmp_path)
+    c.apply_reviewed("provision")
+    assert calls == [["terraform", "-chdir=infra/terraform", "apply", "-input=false", str(path)]]
+    assert not record.exists()
+    with pytest.raises(AzureError, match="reviewed plan"):
+        c.apply_reviewed("provision")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "tamper", ["plan", "scope", "source", "expiry", "approval", "environment", "operation"]
+)
+def test_changed_review_plan_scope_source_or_expiry_never_applies(tmp_path, tamper):
+    import json
+
+    c, path, record, calls = planned_controller(tmp_path)
+    metadata = json.loads(record.read_text())
+    if tamper == "plan":
+        path.write_bytes(b"other")
+    elif tamper == "scope":
+        c.env["TF_VAR_subscription_id"] = "other"
+    elif tamper == "source":
+        source = tmp_path / "infra/terraform/main.tf"
+        source.parent.mkdir(parents=True)
+        source.write_text("changed")
+    elif tamper == "expiry":
+        metadata["expires_at"] = 0
+    elif tamper == "approval":
+        c.env.pop("BLUECREST_AZURE_REVIEWED_PLAN")
+    elif tamper == "environment":
+        metadata["environment"] = "prod"
+    else:
+        metadata["operation"] = "destroy"
+    record.write_text(json.dumps(metadata))
+    with pytest.raises(AzureError, match="reviewed plan"):
+        c.apply_reviewed("provision")
+    assert calls == []
+
+
+def test_foreign_monitoring_namespace_rejected_without_mutation(tmp_path):
+    calls = []
+
+    def provider(args, **kwargs):
+        calls.append(args)
+        return '{"metadata":{"labels":{"bluecrest.environment":"prod"}}}'
+
+    c = Azure(tmp_path, provider, {}, environment="dev")
+    with pytest.raises(AzureError, match="foreign monitoring"):
+        c.install_monitoring()
+    assert len(calls) == 1
+    assert "get" in calls[0]
+
+
+def test_invalid_subscription_and_tenant_uuid_fail_closed(tmp_path):
+    c = Azure(
+        tmp_path,
+        env={
+            "AZURE_SUBSCRIPTION_ID": "1" * 36,
+            "AZURE_TENANT_ID": "tenant",
+            "AZURE_RESOURCE_GROUP": "bluecrest-dev",
+        },
+        environment="dev",
+    )
+    with pytest.raises(AzureError, match="UUID"):
+        c.config(partial=True)
+
+
+@pytest.mark.parametrize("failure", [None, "version", "sku", "quota", "missingquota"])
+def test_regional_readiness_fails_closed_on_unknown_or_insufficient_capacity(tmp_path, failure):
+    import json
+
+    calls = []
+
+    def provider(args, **kwargs):
+        calls.append(args)
+        if "get-versions" in args:
+            return json.dumps(
+                {"values": [{"patchVersions": {"1.35.0": {}}, "isPreview": failure == "version"}]}
+            )
+        if "list-skus" in args:
+            return json.dumps(
+                [
+                    {
+                        "name": "Standard_D2s_v5",
+                        "restrictions": ["restricted"] if failure == "sku" else [],
+                    }
+                ]
+            )
+        return json.dumps(
+            []
+            if failure == "missingquota"
+            else [
+                {
+                    "name": {"value": name},
+                    "currentValue": 0,
+                    "limit": 2 if failure == "quota" else 10,
+                }
+                for name in ["cores", "standardDSv5Family"]
+            ]
+        )
+
+    c = Azure(
+        tmp_path,
+        provider,
+        {
+            "AZURE_SUBSCRIPTION_ID": "scope",
+            "AZURE_LOCATION": "uksouth",
+            "AZURE_KUBERNETES_VERSION": "1.35.0",
+        },
+        environment="dev",
+    )
+    if failure:
+        with pytest.raises(AzureError):
+            c.regional_capacity()
+    else:
+        c.regional_capacity()
+    assert all("--subscription" in call and "scope" in call for call in calls)
+    assert not any("create" in call or "apply" in call for call in calls)
+
+
+def test_dataplane_jobs_bounded_scoped_and_cleaned_on_failure(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from market_explorer.targets import Target
+
+    monkeypatch.setattr(
+        Target, "model_validate", lambda raw: SimpleNamespace(cluster_ref="observed-cluster")
+    )
+    c = Azure(tmp_path, env={}, environment="dev")
+    (c.directory / "target-registry.json").write_text(json.dumps({"targets": {"dev": {}}}))
+    created, cleanup = [], []
+
+    def create(name, document):
+        created.append(document)
+        raise AzureError("Creation acknowledgement lost")
+
+    c.manifest = create
+    c.kube = lambda *args, **kwargs: cleanup.append((args, kwargs))
+    with pytest.raises(AzureError, match="acknowledgement"):
+        c.verify_dataplane("registry/app@sha256:" + "a" * 64)
+    job = created[0]
+    pod = job["spec"]["template"]["spec"]
+    assert job["metadata"]["namespace"] == "bluecrest"
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["restartPolicy"] == "Never"
+    assert job["spec"]["activeDeadlineSeconds"] == 150
+    assert cleanup == [
+        (
+            ("delete", "job", job["metadata"]["name"], "--ignore-not-found=true"),
+            {"namespace": "bluecrest"},
+        )
+    ]

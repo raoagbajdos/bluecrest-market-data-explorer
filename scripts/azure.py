@@ -18,8 +18,79 @@ from urllib.parse import urlparse
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-ACCEPTANCE_SCRIPT = '\nimport json, math, os, time\nfrom pathlib import Path\nfrom urllib.parse import urlencode\nfrom urllib.request import Request, urlopen\n\ndef get(url, *, body=None, headers=None):\n    request = Request(url, data=body, headers=headers or {})\n    with urlopen(request, timeout=10) as response:\n        if response.status != 200:\n            raise RuntimeError("Non-success acceptance response")\n        return response.read(262145)\n\nif os.environ["CHECK_MODE"] == "client":\n    if get("http://market-explorer.bluecrest.svc:8501/_stcore/health").strip() != b"ok":\n        raise RuntimeError("Application Service health failed")\n    headers = {"Authorization": "Bearer " + Path("/auth/token").read_text().strip(),\n        "Content-Type": "application/json",\n        "X-Bluecrest-Environment": os.environ["TARGET_ENVIRONMENT"],\n        "X-Bluecrest-Cluster": os.environ["TARGET_CLUSTER"]}\n    response = json.loads(get("http://ops-gateway.bluecrest.svc:8080/v1/get_workload_health",\n        body=b\'{}\', headers=headers))\n    if response.get("state") != "connected":\n        raise RuntimeError("Gateway Kubernetes source is unavailable")\nelse:\n    queries = [\'up{namespace="bluecrest",service="market-explorer"}\',\n               \'up{namespace="bluecrest",service="ops-gateway"}\']\n    for selector in queries:\n        # PromQL instant-vector timestamps reflect query evaluation. timestamp(up)\n        # inspects the source scrape timestamp and rejects stale successful scrapes.\n        query = selector + \' == 1 and (time() - timestamp(\' + selector + \') < 90)\'\n        for attempt in range(12):\n            response = json.loads(get("http://bluecrest-monitoring-kube-prometheus.monitoring.svc:9090/api/v1/query?" + urlencode({"query": query})))\n            samples = response.get("data", {}).get("result", [])\n            if response.get("status") == "success" and samples and all(\n                math.isfinite(float(sample["value"][1])) and float(sample["value"][1]) == 1\n                and 0 <= time.time() - float(sample["value"][0]) <= 90 for sample in samples):\n                break\n            time.sleep(5)\n        else:\n            raise RuntimeError("Required fresh successful scrape samples absent")\nprint("Scoped acceptance passed")\n'
-VERSIONS = {"az": "2.74.0", "azd": "1.41.0", "terraform": "1.17.3", "helm": "3.19.0"}
+ACCEPTANCE_SCRIPT = r"""
+import json, math, os, time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+def get(url, *, body=None, headers=None):
+    request = Request(url, data=body, headers=headers or {})
+    with urlopen(request, timeout=10) as response:
+        if response.status != 200:
+            raise RuntimeError("Non-success acceptance response")
+        return response.read(262145)
+
+
+if os.environ["CHECK_MODE"] == "client":
+    if get("http://market-explorer.bluecrest.svc:8501/_stcore/health").strip() != b"ok":
+        raise RuntimeError("Application Service health failed")
+    headers = {
+        "Authorization": "Bearer " + Path("/auth/token").read_text().strip(),
+        "Content-Type": "application/json",
+        "X-Bluecrest-Environment": os.environ["TARGET_ENVIRONMENT"],
+        "X-Bluecrest-Cluster": os.environ["TARGET_CLUSTER"],
+    }
+    response = json.loads(
+        get(
+            "http://ops-gateway.bluecrest.svc:8080/v1/get_workload_health",
+            body=b"{}",
+            headers=headers,
+        )
+    )
+    if response.get("state") != "connected":
+        raise RuntimeError("Gateway Kubernetes source is unavailable")
+else:
+    queries = [
+        'up{namespace="bluecrest",service="market-explorer"}',
+        'up{namespace="bluecrest",service="ops-gateway"}',
+    ]
+    for selector in queries:
+        # PromQL instant-vector timestamps reflect query evaluation. timestamp(up)
+        # inspects the source scrape timestamp and rejects stale successful scrapes.
+        query = selector + " == 1 and (time() - timestamp(" + selector + ") < 90)"
+        for attempt in range(12):
+            response = json.loads(
+                get(
+                    "http://bluecrest-monitoring-kube-prometheus.monitoring.svc:9090/api/v1/query?"
+                    + urlencode({"query": query})
+                )
+            )
+            samples = response.get("data", {}).get("result", [])
+            if (
+                response.get("status") == "success"
+                and samples
+                and all(
+                    math.isfinite(float(sample["value"][1]))
+                    and float(sample["value"][1]) == 1
+                    and 0 <= time.time() - float(sample["value"][0]) <= 90
+                    for sample in samples
+                )
+            ):
+                break
+            time.sleep(5)
+        else:
+            raise RuntimeError("Required fresh successful scrape samples absent")
+print("Scoped acceptance passed")
+"""
+VERSIONS = {
+    "az": "2.74.0",
+    "azd": "1.41.0",
+    "terraform": "1.17.3",
+    "helm": "3.19.0",
+    "kubelogin": "0.2.22",
+}
 
 
 class AzureError(RuntimeError):
@@ -133,6 +204,7 @@ class Azure:
             ("azd", ["version"]),
             ("terraform", ["version"]),
             ("helm", ["version", "--short"]),
+            ("kubelogin", ["--version"]),
         ]:
             value = self.run(tool, *args)
             version = (
@@ -143,7 +215,6 @@ class Azure:
                 raise AzureError(f"Unsupported {tool}: require {VERSIONS[tool]}")
             measured[tool] = VERSIONS[tool]
         self.run("kubectl", "version", "--client", "-o", "json")
-        self.run("kubelogin", "--version")
         return {"outcome": "passed", "tool_versions": measured, "authentication": "not tested"}
 
     def validate(self):
@@ -153,19 +224,63 @@ class Azure:
         if document.get("infra", {}).get("provider") != "terraform":
             raise AzureError("Terraform must be the sole active infrastructure owner")
         self.run("terraform", "-chdir=infra/terraform", "fmt", "-check", "-recursive")
+        original_data = self.env["TF_DATA_DIR"]
+        try:
+            for relative in (
+                "infra/terraform",
+                "infra/terraform/backend-bootstrap",
+                "infra/terraform/modules/platform",
+            ):
+                self.env["TF_DATA_DIR"] = str(
+                    self.directory / ("validate-" + relative.rsplit("/", 1)[-1])
+                )
+                self.run(
+                    "terraform",
+                    "-chdir=" + relative,
+                    "init",
+                    "-backend=false",
+                    "-input=false",
+                    timeout=180,
+                )
+                self.run("terraform", "-chdir=" + relative, "validate")
+            self.run(
+                "terraform",
+                "-chdir=infra/terraform/modules/platform",
+                "test",
+                "-no-color",
+                timeout=180,
+            )
+        finally:
+            self.env["TF_DATA_DIR"] = original_data
+        # lint has no --api-versions; separately render the full profile against
+        # the known installed CRD capability instead of suppressing its template.
         self.run(
-            "terraform",
-            "-chdir=infra/terraform",
-            "init",
-            "-backend=false",
-            "-input=false",
-            timeout=180,
+            "helm",
+            "lint",
+            "infra/helm/market-explorer",
+            "-f",
+            "infra/azure/values.yaml",
+            "--set",
+            "monitoring.enabled=false",
         )
-        self.run("terraform", "-chdir=infra/terraform", "validate")
-        self.run("helm", "lint", "infra/helm/market-explorer", "-f", "infra/azure/values.yaml")
+        for environment in ("dev", "uat", "prod"):
+            self.run(
+                "helm",
+                "template",
+                "market-explorer",
+                "infra/helm/market-explorer",
+                "-n",
+                "bluecrest",
+                "-f",
+                "infra/azure/values.yaml",
+                "--set-string",
+                "target.environment=" + environment,
+                "--api-versions",
+                "monitoring.coreos.com/v1/ServiceMonitor",
+            )
         return {
             "outcome": "passed",
-            "scope": "offline Terraform/provider-schema/chart validation; no authenticated plan",
+            "scope": "offline provider schemas, three targeted provider-mocked security plans and three chart renders; no authenticated plan",
         }
 
     @contextlib.contextmanager
@@ -196,7 +311,7 @@ class Azure:
                 self.env.pop("BLUECREST_AZURE_PARENT_LOCK", None)
                 owner_path.unlink(missing_ok=True)
 
-    def preflight(self):
+    def preflight(self, capacity: bool = True) -> dict:
         c = self.config(partial=True)
         self.auth_group(c, allow_absent=True)
         for name in (
@@ -211,19 +326,81 @@ class Azure:
             if not self.env.get(name):
                 raise AzureError("Explicit reviewed Terraform configuration missing: " + name)
         self.env.update(
+            ARM_SUBSCRIPTION_ID=c["AZURE_SUBSCRIPTION_ID"],
+            ARM_TENANT_ID=c["AZURE_TENANT_ID"],
             TF_VAR_environment=self.environment,
             TF_VAR_subscription_id=c["AZURE_SUBSCRIPTION_ID"],
             TF_VAR_tenant_id=c["AZURE_TENANT_ID"],
             TF_VAR_location=self.env["AZURE_LOCATION"],
             TF_VAR_kubernetes_version=self.env["AZURE_KUBERNETES_VERSION"],
         )
+        if capacity:
+            self.regional_capacity()
         return {
             "outcome": "passed",
             "scope": "authenticated scope/configuration checks, no provisioning",
         }
 
-    def plan(self):
-        self.preflight()
+    def regional_capacity(self) -> None:
+        """Reject unsupported regional versions, SKU restrictions and missing quota.
+
+        One D2s_v5 node needs two cores; reserve four for one upgrade surge node.
+        A quota balance is a preflight observation, never a capacity reservation.
+        """
+        scope = [
+            "--subscription",
+            self.env["AZURE_SUBSCRIPTION_ID"],
+            "--location",
+            self.env["AZURE_LOCATION"],
+            "-o",
+            "json",
+        ]
+        versions = self.json("az", "aks", "get-versions", *scope)
+        patches = {
+            patch
+            for version in versions.get("values", [])
+            for patch in version.get("patchVersions", {})
+            if not version.get("isPreview", False)
+        }
+        if self.env["AZURE_KUBERNETES_VERSION"] not in patches:
+            raise AzureError("Selected Kubernetes patch is not a supported stable regional version")
+        skus = json.loads(
+            self.run(
+                "az",
+                "vm",
+                "list-skus",
+                "--size",
+                "Standard_D2s_v5",
+                "--all",
+                "--resource-type",
+                "virtualMachines",
+                *scope,
+            )
+        )
+        available = [
+            sku
+            for sku in skus
+            if sku.get("name") == "Standard_D2s_v5" and not sku.get("restrictions")
+        ]
+        if not available:
+            raise AzureError(
+                "Selected node SKU is restricted or unavailable in the selected region"
+            )
+        usage = json.loads(self.run("az", "vm", "list-usage", *scope))
+        quotas = {entry.get("name", {}).get("value", "").lower(): entry for entry in usage}
+        for name in ("cores", "standarddsv5family"):
+            entry = quotas.get(name, {})
+            current, limit = entry.get("currentValue"), entry.get("limit")
+            if (
+                type(current) not in (int, float)
+                or type(limit) not in (int, float)
+                or limit - current < 4
+            ):
+                raise AzureError(
+                    "Regional and Dsv5-family quota must each retain four available cores"
+                )
+
+    def backend_init(self) -> None:
         self.run(
             "terraform",
             "-chdir=infra/terraform",
@@ -234,33 +411,130 @@ class Azure:
             "-backend-config=container_name=" + self.env["RS_CONTAINER_NAME"],
             "-backend-config=resource_group_name=" + self.env["RS_RESOURCE_GROUP"],
             "-backend-config=key=bluecrest/" + self.environment + "/infrastructure.tfstate",
+            "-backend-config=subscription_id=" + self.env["AZURE_SUBSCRIPTION_ID"],
+            "-backend-config=tenant_id=" + self.env["AZURE_TENANT_ID"],
             "-backend-config=use_azuread_auth=true",
             timeout=180,
         )
-        plan = self.directory / "reviewed.tfplan"
-        self.run(
-            "terraform",
-            "-chdir=infra/terraform",
-            "plan",
-            "-input=false",
-            "-out=" + str(plan),
-            timeout=300,
-        )
+
+    def plan_binding(self) -> str:
+        """Hash reviewed infrastructure bytes and exact trusted configuration.
+
+        For example a dev plan and an identical prod module still have different
+        bindings because environment and backend key differ. Editing one module
+        byte or selecting a new region also invalidates the old approval.
+        """
+        source = {}
+        for path in sorted((self.root / "infra/terraform").rglob("*")):
+            relative = path.relative_to(self.root / "infra/terraform")
+            if any(part in {".terraform", "backend-bootstrap"} for part in relative.parts):
+                continue
+            if path.is_file() and (
+                path.suffix in {".tf", ".json", ".tfvars"} or path.name == ".terraform.lock.hcl"
+            ):
+                source[str(relative)] = hashlib.sha256(path.read_bytes()).hexdigest()
+        config = {
+            key: value
+            for key, value in self.env.items()
+            if key.startswith("TF_VAR_")
+            or key
+            in {
+                "AZURE_ENV_NAME",
+                "AZURE_SUBSCRIPTION_ID",
+                "AZURE_TENANT_ID",
+                "RS_STORAGE_ACCOUNT",
+                "RS_CONTAINER_NAME",
+                "RS_RESOURCE_GROUP",
+            }
+        }
+        return hashlib.sha256(
+            json.dumps({"source": source, "config": config}, sort_keys=True).encode()
+        ).hexdigest()
+
+    def plan(self, destroy: bool = False) -> dict:
+        self.preflight(capacity=not destroy)
+        self.backend_init()
+        stem = "destroy" if destroy else "provision"
+        plan = self.directory / (stem + ".tfplan")
+        args = ["terraform", "-chdir=infra/terraform", "plan", "-input=false", "-out=" + str(plan)]
+        if destroy:
+            args.append("-destroy")
+        self.run(*args, timeout=300)
         plan.chmod(0o600)
+        digest = hashlib.sha256(plan.read_bytes()).hexdigest()
+        metadata = {
+            "environment": self.environment,
+            "operation": stem,
+            "plan_digest": digest,
+            "binding": self.plan_binding(),
+            "expires_at": time.time() + 3600,
+        }
+        record = self.directory / (stem + "-review.json")
+        record.write_text(json.dumps(metadata, sort_keys=True))
+        record.chmod(0o600)
         return {
             "outcome": "passed",
             "scope": "authenticated Terraform plan only",
-            "plan_digest": hashlib.sha256(plan.read_bytes()).hexdigest(),
+            "operation": stem,
+            "plan_digest": digest,
+            "review": "Set BLUECREST_AZURE_REVIEWED_PLAN to this digest after independent review; expires in one hour",
         }
+
+    def plan_down(self) -> dict:
+        return self.plan(destroy=True)
+
+    def apply_reviewed(self, operation: str) -> None:
+        """Apply exactly the saved binary, never implicitly generate a new plan."""
+        plan = self.directory / (operation + ".tfplan")
+        try:
+            metadata = json.loads((self.directory / (operation + "-review.json")).read_text())
+            digest = hashlib.sha256(plan.read_bytes()).hexdigest()
+            valid = (
+                metadata["environment"] == self.environment
+                and metadata["operation"] == operation
+                and metadata["plan_digest"] == digest
+                and self.env.get("BLUECREST_AZURE_REVIEWED_PLAN") == digest
+                and metadata["binding"] == self.plan_binding()
+                and 0 < metadata["expires_at"] - time.time() <= 3600
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            valid = False
+        if not valid:
+            raise AzureError("Exact unexpired reviewed plan/configuration/source approval required")
+        self.backend_init()
+        self.run(
+            "terraform", "-chdir=infra/terraform", "apply", "-input=false", str(plan), timeout=1800
+        )
+        # A successful application consumes the local approval; Terraform also
+        # rejects stale state serials, which local hashing cannot establish.
+        (self.directory / (operation + "-review.json")).unlink()
 
     def provision(self):
         if self.env.get("BLUECREST_ENABLE_AZURE") != "1":
             raise AzureError("Cloud provisioning disabled")
         self.preflight()
-        self.run("azd", "provision", "--environment", self.environment, timeout=1800)
+        # azd is the metadata/hook wrapper. Its built-in provision command is
+        # intentionally guarded: it would generate another plan behind approval.
+        self.env["BLUECREST_AZURE_HOOK_ONLY"] = "1"
+        self.run("azd", "hooks", "run", "preprovision", "--environment", self.environment)
+        self.apply_reviewed("provision")
+        outputs = self.json("terraform", "-chdir=infra/terraform", "output", "-json")
+        names = (
+            "AZURE_RESOURCE_GROUP",
+            "AZURE_AKS_NAME",
+            "AZURE_CLUSTER_RESOURCE_ID",
+            "AZURE_CONTAINER_REGISTRY_NAME",
+            "AZURE_CONTAINER_REGISTRY_ENDPOINT",
+        )
+        for name in names:
+            value = outputs.get(name, {}).get("value")
+            if not isinstance(value, str) or not value or "\n" in value:
+                raise AzureError("Malformed Terraform output: " + name)
+            self.env[name] = value
+            self.run("azd", "env", "set", name, value, "--environment", self.environment)
         return {
             "outcome": "passed",
-            "scope": "selected azd Terraform provision returned; deployment unverified",
+            "scope": "exact reviewed Terraform plan applied; azd metadata exported; deployment unverified",
         }
 
     def az(self, *args):
@@ -405,7 +679,10 @@ class Azure:
                 "json",
             )
         )
-        endpoint = config["clusters"][0]["cluster"]["server"]
+        connection = config["clusters"][0]["cluster"]
+        endpoint = connection["server"]
+        if connection.get("insecure-skip-tls-verify") or urlparse(endpoint).scheme != "https":
+            raise AzureError("AKS TLS verification must remain enabled")
         if urlparse(endpoint).hostname != cluster.get("privateFqdn") or not cluster.get(
             "apiServerAccessProfile", {}
         ).get("enablePrivateCluster"):
@@ -431,6 +708,10 @@ class Azure:
             "tenant_id": c["AZURE_TENANT_ID"],
             "subscription_id": c["AZURE_SUBSCRIPTION_ID"],
         }
+        from market_explorer.targets import Target
+
+        # Validate trusted configuration before any registry becomes consumable.
+        Target.model_validate(target)
         path = self.directory / "target-registry.json"
         path.write_text(
             json.dumps({"schema_version": "1", "targets": {self.environment: target}}, indent=2)
@@ -452,7 +733,7 @@ class Azure:
             timeout=200,
         )
 
-    def manifest(self, name, document):
+    def manifest(self, name: str, document: dict) -> None:
         """Private temporary manifests keep credentials out of argv and Terraform state."""
         path = self.directory / (name + ".json")
         path.write_text(json.dumps(document))
@@ -467,16 +748,26 @@ class Azure:
         finally:
             path.unlink(missing_ok=True)
 
-    def install_monitoring(self):
+    def install_monitoring(self) -> None:
         """Install the existing chart once per selected cluster, before its CR users."""
-        self.manifest(
-            "monitoring-namespace",
-            {
-                "apiVersion": "v1",
-                "kind": "Namespace",
-                "metadata": {"name": "monitoring"},
-            },
-        )
+        observed = self.kube("get", "namespace", "monitoring", "--ignore-not-found", "-o", "json")
+        labels = {
+            "bluecrest.environment": self.environment,
+            "bluecrest.owner": "azd-bluecrest-demo",
+        }
+        if observed:
+            existing = json.loads(observed).get("metadata", {}).get("labels", {})
+            if any(existing.get(key) != value for key, value in labels.items()):
+                raise AzureError("Refusing to adopt a foreign monitoring namespace")
+        else:
+            self.manifest(
+                "monitoring-namespace",
+                {
+                    "apiVersion": "v1",
+                    "kind": "Namespace",
+                    "metadata": {"name": "monitoring", "labels": labels},
+                },
+            )
         for namespace, name, keys in (
             ("bluecrest", "ops-gateway-auth", {"token": "ops-token"}),
             ("monitoring", "grafana-admin", {"admin-password": "grafana-password"}),
@@ -538,7 +829,7 @@ class Azure:
         for path in ("infra/monitoring/dashboards", "infra/monitoring/rules.yaml"):
             self.kube("apply", "-f", path, namespace="monitoring")
 
-    def verify_dataplane(self, image):
+    def verify_dataplane(self, image: str) -> None:
         """Finite clients use the deployed digest; neither receives API credentials.
 
         The bluecrest client has the existing app and access labels, so it exercises
@@ -607,8 +898,8 @@ class Azure:
                     },
                 },
             }
-            self.manifest(name, document)
             try:
+                self.manifest(name, document)
                 # Explicit namespace overrides the wrapper's default bluecrest.
                 self.kube(
                     "wait",
@@ -801,11 +1092,11 @@ class Azure:
             and self.env.get("BLUECREST_AZURE_PROD_REVIEW") != "destroy-reviewed-prod"
         ):
             raise AzureError("Prod destruction requires separate explicit review confirmation")
-        self.preflight()
-        self.run("azd", "down", "--environment", self.environment, timeout=1800)
+        self.preflight(capacity=False)
+        self.apply_reviewed("destroy")
         return {
             "outcome": "passed",
-            "scope": "selected Terraform-owned azd teardown returned; backend/shared resources retained",
+            "scope": "exact reviewed Terraform destroy plan applied; backend/shared resources retained",
         }
 
     def access(self):
@@ -839,6 +1130,7 @@ def main():
             "check",
             "preflight",
             "plan",
+            "plan-down",
             "provision",
             "deploy",
             "verify",
@@ -851,7 +1143,7 @@ def main():
     controller = Azure(environment=args.environment)
     try:
         with controller.locked():
-            result = getattr(controller, args.action)()
+            result = getattr(controller, args.action.replace("-", "_"))()
     except (ValueError, KeyError, TypeError, IndexError):
         result = {
             "outcome": "failed",

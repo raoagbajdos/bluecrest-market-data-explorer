@@ -1,4 +1,6 @@
-# One infrastructure owner; Helm remains owned by the application controller.
+# Terraform is the sole infrastructure owner; Helm belongs to the controller.
+# Use make azure-provision. Its explicit azd hook invocation preserves the exact
+# reviewed saved plan. Direct azd provision is intentionally refused by the hook.
 name: bluecrest-market-explorer
 requiredVersions:
   azd: '=1.41.0'
@@ -13,3 +15,6 @@ hooks:
     shell: sh
     run: bash scripts/azure-deploy.sh
     interactive: true
+  predown:
+    shell: sh
+    run: bash scripts/azure-guard-direct-down.sh
