@@ -630,6 +630,18 @@ class Demo:
         ):
             raise DemoError("Single-replica application is not updated and available")
         report["checks"]["rollout"] = "passed"
+        report["active_check"] = "service_routing"
+        self.save("verification.json", report)
+        self.command(
+            "uv",
+            "run",
+            "python",
+            "scripts/verify-service-routing.py",
+            "--profile",
+            profile,
+            timeout=180,
+        )
+        report["checks"]["service_routing"] = "passed"
         report["active_check"] = "browser"
         self.save("verification.json", report)
         # A live rendered chart test checks the application, not only its HTML shell.
