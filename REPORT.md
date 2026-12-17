@@ -1,5 +1,115 @@
 # Implementation and verification report
 
+## Architecture and engineering review — 2026-12-17
+
+### Actual pattern and changes
+
+The finished application uses deterministic page routing into bounded market-data
+and operations specialists. Default decisions are scripted and labelled; optional
+live modes use genuine model-driven tool loops. There is no deployed manager or
+conversation handoff. Shared child-budget support is an executable composition
+contract, not evidence of a deployed coordinator. Development coordinator, workers
+and independent reviewer are separate roles, documented in AI_USAGE.md.
+
+The review preserved shared pure analytics, market-service caching, strict MCP
+registries and the HTTP gateway identity boundary. It corrected these concrete
+issues rather than introducing a new framework:
+
+- Finite CSV values could overflow ratios/variance into inf/NaN and successful
+  evidence. Derived values now fail explicitly before evidence; chart transforms
+  reject overflow and the UI shows a visible warning. Warmup gaps stay missing.
+- A failed replacement investigation could render an earlier success. Both
+  screens clear their saved answer before new execution; regressions demonstrate
+  success followed by failure and verify the earlier answer disappears.
+- Chart/sidebar price labels assumed GBP for any valid currency. They now use
+  the validated CSV currency, with a USD fixture.
+- Thirteen tracked bytecode files made routine execution dirty. They were removed
+  and remain ignored. Ruff I rules, workspace editor settings and EditorConfig
+  establish consistent explicit formatting with no unsafe fixes on save.
+- YAML/workflow-aware checks were absent and Helm skipped missing schemas. CI now
+  requires yamllint/actionlint and all eight strict application-profile renders,
+  with chart values schema and a vendored ServiceMonitor schema.
+
+[Implementation audit](docs/ARCHITECTURE_AUDIT.md) gives claim/status/code/evidence
+mapping. [ADRs](docs/decisions/README.md) record alternatives, costs and revisit
+conditions; [standards](docs/ENGINEERING_STANDARDS.md) give exact commands and limits.
+The existing eight diagrams were retained and a CSV ingestion diagram was added
+and actually rendered. [Speaker notes](docs/INTERVIEW_DEFENCE.md) explain the choices.
+
+### Executed verification
+
+- Focused regressions: **28 passed in 11.80s**; independent reviewer separately
+  ran the initial 26 fix regressions (**26 passed in 12.80s**) and inspected that
+  assertions and permission boundaries were preserved.
+- Ruff lint/import order and format: passed, **94 files** already formatted.
+  mypy: passed, **29 modules**. Startup: **520 observations**, no model credentials.
+- yamllint1.38.0 and actionlint1.7.12: passed. Duplicate-key YAML and missing-workflow
+  prerequisite negative controls both failed with exit **1**. actionlint explicitly
+  disables optional ShellCheck/Pyflakes subprocesses; Bash script syntax passed.
+- Helm3.19.0 and kubeconform0.7.0: **8 profiles, 64 valid resources, zero schema
+  skips/errors** against Kubernetes1.35.0, including application ServiceMonitor.
+  Invalid replicas, missing CRD capability and malformed ServiceMonitor negative
+  controls were rejected. These are renders, not installations.
+- External monitoring chart96.5.0 rendered; its complete CRD catalogue is not
+  schema-validated. promtool accepted **5 alert rules**, rule tests passed and
+  **8 decoded dashboard expressions** parsed.
+- Nine SVGs parsed; the new CSV diagram rendered with Mermaid CLI12.2.0.
+
+Final full regression: **154 passed in 58.53s**, zero failures/skips, two retained
+upstream deprecation warnings. All **23 required offline cases** passed (9
+reference deterministic, 4 integration, 10 scripted); required-report gate passed
+against clean source **c74aad07c32a072383ff9c3d942de59e5968a51e**. Versioned examples under
+evals/reports carry that actual SHA; subsequent documentation commits make them
+historical, not evidence automatically reassigned to the current commit. Current
+local reports are regenerated separately after the final documentation commit.
+
+Final browser smoke passed charts, slider, legend/zoom, CSV download, provenance,
+real scripted MCP, filter scoping, six-page navigation and 390px layout, with no
+JavaScript page errors. The restarted app uses current source, explicit scripted
+modes and unavailable monitoring; no provider credentials are needed. Captures
+are in .local/ui-architecture-audit and docs/screenshots. The initial concurrent
+pytest/browser capture showed a temporary metrics-port conflict; a repeat after
+pytest exited passed again and confirmed the app bound port9100. Final captures
+use that restored state. Local UI remains running
+at http://localhost:8501.
+
+Exact final commands (workspace .local/bin contains the documented pinned tools):
+```sh
+uv sync --locked
+uv run pytest --junitxml=.local/audit/full-suite.xml
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run python -m market_explorer.startup
+uv run yamllint --strict .yamllint .github infra
+.local/bin/actionlint -shellcheck= -pyflakes=
+bash scripts/validate-platform.sh
+.local/bin/helm template bluecrest-monitoring .local/charts/kube-prometheus-stack -n monitoring -f infra/monitoring/values.yaml > .local/platform-validation/monitoring-stack.yaml
+.local/bin/promtool check rules infra/monitoring/alerts.json
+.local/bin/promtool test rules infra/monitoring/rules.test.yaml
+uv run python infra/monitoring/verify-static.py
+bash -n scripts/*.sh
+uv run python -m market_explorer.evaluation --category deterministic --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category integration --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category scripted_agent --output .local/evals/reports
+uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit "$(git rev-parse HEAD)"
+uv run python scripts/browser-smoke.py --url http://127.0.0.1:8501 --browser-executable "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --expect-unavailable --screenshots .local/ui-architecture-audit
+```
+The macOS editable-install hidden-flag repair remained workspace-only. All nine
+SVGs, local documentation links and git diff whitespace checks passed. The earlier
+architecture milestone reports below are historical, including their counts.
+
+### Remaining limits
+
+Current environment check: `kind` unavailable; `docker info` exited **125**, unable
+to connect to the Podman socket. No live installation, target discovery, sample
+arrival, effective RBAC, policy enforcement or incident recovery is claimed.
+No paid live-model call, LLM judge, controlled development benchmark, remote CI,
+push, public publishing or company-cluster access occurred. The external monitoring
+chart schema gap, permissive third-party typing and optional shell lint exclusions
+are explicit. Historic evidence below retains its original source identity/counts.
+
+
 ## Evaluation, SDK and architecture milestone — 2026-12-17
 
 ### Implemented and verified

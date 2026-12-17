@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "category": "deterministic",
-  "run_id": "3a91abc7-a8e8-49ec-9667-03b83a02059f",
-  "commit": "43df66238d017165f4537a6cd761581115a0c7ac",
+  "run_id": "bb70e5ce-4012-4e4a-b2cb-1f12d8438c09",
+  "commit": "c74aad07c32a072383ff9c3d942de59e5968a51e",
   "case_set_version": "1.0",
   "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
   "working_tree_dirty": false,
@@ -14,7 +14,7 @@
   "model": null,
   "mode": "offline contract execution",
   "execution_kind": "reference_contract",
-  "evaluated_at": "2026-12-17T12:30:57.693867+00:00",
+  "evaluated_at": "2026-12-17T12:39:56.222144+00:00",
   "required_case_ids": [
     "market-comparison",
     "unknown-instrument",
@@ -38,7 +38,7 @@
     {
       "case_id": "market-comparison",
       "outcome": "passed",
-      "duration_seconds": 1.9413104889681563,
+      "duration_seconds": 2.4136976890731603,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_analytics.py::test_hand_calculations",
@@ -50,7 +50,7 @@
     {
       "case_id": "unknown-instrument",
       "outcome": "passed",
-      "duration_seconds": 2.1333394170505926,
+      "duration_seconds": 2.128885395010002,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_analytics.py::test_insufficient_and_empty",
@@ -62,7 +62,7 @@
     {
       "case_id": "empty-window",
       "outcome": "passed",
-      "duration_seconds": 1.7807273720391095,
+      "duration_seconds": 2.2472980790771544,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_analytics.py::test_insufficient_and_empty",
@@ -74,7 +74,7 @@
     {
       "case_id": "short-sample",
       "outcome": "passed",
-      "duration_seconds": 2.0096448491094634,
+      "duration_seconds": 2.2105611170409247,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_analytics.py::test_insufficient_and_empty",
@@ -86,7 +86,7 @@
     {
       "case_id": "running-not-ready",
       "outcome": "passed",
-      "duration_seconds": 2.6423612580401823,
+      "duration_seconds": 3.4982662809779868,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_running_is_not_ready_and_age_is_explicit_seconds",
@@ -98,7 +98,7 @@
     {
       "case_id": "old-replicas-healthy",
       "outcome": "passed",
-      "duration_seconds": 1.5166389630176127,
+      "duration_seconds": 2.360133455018513,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_evaluation_scenarios.py::test_old_replicas_healthy",
@@ -110,7 +110,7 @@
     {
       "case_id": "stale-monitoring",
       "outcome": "passed",
-      "duration_seconds": 2.802325226017274,
+      "duration_seconds": 4.011982250958681,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_query_scope_units_and_freshness",
@@ -122,7 +122,7 @@
     {
       "case_id": "namespace-denied",
       "outcome": "passed",
-      "duration_seconds": 2.67173898301553,
+      "duration_seconds": 3.6951736389892176,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_scope_and_no_default_credentials",
@@ -134,7 +134,7 @@
     {
       "case_id": "promql-denied",
       "outcome": "passed",
-      "duration_seconds": 2.4228721390245482,
+      "duration_seconds": 3.8052204380510375,
       "termination_reason": "contract_assertions",
       "evidence": [
         "tests/test_ops.py::test_empty_and_bad_query",

@@ -46,3 +46,14 @@ Never overwrite their commit field to make historical evidence appear current.
 
 CI was implemented and its local components exercised, but no GitHub workflow
 execution or full local kind acceptance is claimed from these offline reports.
+
+
+## Architecture-review additions
+
+The [implementation audit](ARCHITECTURE_AUDIT.md) and [decision records](decisions/README.md)
+map the actual routing/service/gateway/cache/session pattern to evidence. Current
+review results are the leading section of REPORT.md. Overflow/currency assertions
+live in test_analytics.py; both-screen failed-replacement and extreme-CSV UI
+assertions live in test_app.py. scripts/validate-platform.sh exercises eight
+application profiles with strict built-in/custom schemas. .github/workflows/checks.yml
+requires YAML/actionlint/profile checks; ENGINEERING_STANDARDS.md records exclusions.

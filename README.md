@@ -3,7 +3,7 @@ An educational technical assignment using fictional daily prices. It does not re
 
 ## Branded dashboard and local observability
 
-The extension adds a locally sourced logo, observed company colours, five pages,
+The extension adds a locally sourced logo, observed company colours, six pages,
 process metrics, a restricted operations gateway and a separate incident agent.
 Synthetic market data, live local telemetry and scripted/live providers are labelled
 separately. An unavailable source never becomes fictional healthy telemetry.
@@ -100,6 +100,15 @@ evidence and rubrics are documented separately.
 On this macOS machine Python skipped an editable `.pth` marked hidden. The local
 repair after sync was `chflags -R nohidden .venv`, with no `PYTHONPATH` or global
 configuration change. See the [upstream issue](https://github.com/astral-sh/uv/issues/16977).
+
+## Architecture and engineering review
+
+[Implementation audit](docs/ARCHITECTURE_AUDIT.md) maps significant claims to their
+actual status and evidence. [Decision records](docs/decisions/README.md) explain
+the trade-offs; [engineering standards](docs/ENGINEERING_STANDARDS.md) document
+Python/editor, YAML, actionlint and all eight Helm-profile checks and their limits.
+The runtime uses deterministic mode routing into two bounded specialists, with no
+deployed manager or handoff. See [speaker notes](docs/INTERVIEW_DEFENCE.md).
 
 ## Basic application startup
 ```sh

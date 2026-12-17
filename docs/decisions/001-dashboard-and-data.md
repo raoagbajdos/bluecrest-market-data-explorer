@@ -23,7 +23,7 @@ session routing/state design. Missing samples are not filled; currencies are not
 converted. Cached evidence is not a new business calculation on every rerender.
 
 Evidence: src/market_explorer/{app,data,analytics,market_service}.py;
-tests/test_data.py, tests/test_analytics.py, tests/test_metrics.py, tests/test_app.py;
+tests/test_python_contracts.py, tests/test_analytics.py, tests/test_metrics.py, tests/test_app.py;
 scripts/browser-smoke.py. Actual runs: ../../REPORT.md. See the CSV flow diagram.
 
 Revisit when files exceed limits, feeds require entitlements/streaming, or deployment

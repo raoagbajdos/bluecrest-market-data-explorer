@@ -300,3 +300,18 @@ Link actual files and explain arrows in plain English; planned/optional componen
 must be labelled. Add evaluation strategy, agent inventory, function contracts,
 evidence index and grounded interview answers. Update usage/report/walkthrough and
 run all relevant gates, preserving original infrastructure verification limitations.
+
+
+## Architecture-review standards
+
+Retain a concise claim/status audit, ADRs with context, alternatives, trade-offs,
+evidence and revisit conditions, and the actual CSV ingestion diagram. Use Ruff
+formatting and E4/E7/E9/F/I lint rules, mypy, workspace-only editor settings and
+EditorConfig. Never track bytecode or automatically apply unsafe fixes. Add pinned
+yamllint/actionlint checks as required CI prerequisites. Exclude raw Helm templates
+from YAML parsing, render all eight application feature profiles, validate chart
+values with JSON schema and rendered Kubernetes1.35 resources strictly including
+the vendored ServiceMonitor schema. Document external monitoring chart validation
+gaps. Reject derived float overflow before evidence and chart rendering, retain
+missing-observation semantics, use dataset currency labels, and clear prior answers
+on new submit so provider failure cannot display an old success as a new answer.

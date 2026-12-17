@@ -119,3 +119,33 @@ plain uv commands. Global editor/Codex configuration was not changed. Actual fin
 results, negative controls, saved report provenance and remaining unverified work
 are in REPORT.md and docs/EVIDENCE_INDEX.md. No cluster connection, public publishing,
 GitHub dispatch, push or external notification occurred in this milestone.
+
+
+## Architecture and engineering review — 2026-12-17
+
+The exact user request is preserved in docs/ARCHITECTURE_REVIEW_REQUEST.md. The
+starting commit was 0e56d1b. The coordinator inspected instructions, source/tests,
+SDKs, chart/profiles, workflows, dependencies, README and prior evidence. Actual
+native workers had disjoint ownership: platform engineer owned chart schema,
+vendored ServiceMonitor schema and profile validator; architecture engineer owned
+audit/ADRs/diagrams/speaker notes; independent reviewer inspected source and
+reported findings without editing. The coordinator owned source corrections,
+regressions, Python/editor/workflow integration, packaging and final evidence.
+
+Key assignment instructions specified existing shared services, read-only scope,
+strict distinction between static validation and live acceptance, no paid calls
+and no unrelated context. These are task summaries, not fabricated transcripts.
+The reviewer reproduced non-finite derived analytics from finite prices and found
+that failed replacement submissions could still show prior successful answers.
+It independently checked both fixes with 26 focused tests; further review found a
+hardcoded GBP chart axis, fixed with dataset-derived currency and a USD regression.
+The coordinator added a real extreme-CSV UI regression as well. No grader or
+expected financial answer was relaxed. The reviewer also identified tracked bytecode
+and missing editor/import-sort conventions; these were corrected.
+
+Tool documentation consulted: Ruff import sorting, yamllint configuration and the
+official actionlint 1.7.12 release/checksums. Initial actionlint arm64 executable
+failed on this x86_64 Mac; the matching amd64 binary ran successfully. Formatting
+and lint diffs were inspected. No additional runtime agents/frameworks, secrets,
+paid model calls, remote CI, pushes or public publishing were introduced. Exact
+executed checks and current infrastructure blockers are in REPORT.md.

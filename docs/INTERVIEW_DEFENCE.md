@@ -34,7 +34,7 @@ Startup allows initial boot time, readiness controls Service eligibility, and li
 
 **How does diagnostic identity work?**
 
-A distinct ServiceAccount is bound to a namespace Role with limited reads. A separate short-lived kubeconfig is kept untracked. Actual allowed and forbidden operations must be checked with those credentials.
+The runtime gateway holds a distinct ServiceAccount bound to a namespace Role with limited reads; Streamlit has no API token. The legacy development diagnostic CLI instead requires a separate restricted, untracked kubeconfig. Actual allowed and forbidden operations must be checked with the relevant deployed identity.
 
 **How do I diagnose failed rollout?**
 
