@@ -1,25 +1,89 @@
 # Implementation and verification report
 
-## Governed lifecycle implementation — work in progress
+## Governed lifecycle implementation — 2026-12-17
 
-The current implementation request is `docs/AGENT_LIFECYCLE_REQUEST.md` from draft
-PR1. Work is isolated under `.local/worktrees/agent-lifecycle` on the existing
-feature branch; the original main worktree remains untouched. The reviewed design
-was merged with the newer verified implementation rather than replacing it. Four
-document conflicts were resolved preserving both versions. A transient local merge
-resolution mistake was corrected in a follow-up commit without rewriting history.
+Work is isolated on `feat/agent-lifecycle-and-enterprise-roadmap` under
+`.local/worktrees/agent-lifecycle`; the original main worktree/UI was preserved.
+The reviewed request from draft PR1 was merged with the newer executable baseline.
+A transient merge-resolution mistake was corrected in a follow-up commit without
+rewriting history. [Baseline metadata](docs/evidence/agent-lifecycle/baseline.json)
+retains the actual prerequisite blocker and36-test baseline, not future acceptance.
 
-Milestone1 executed `make doctor PROFILE=full`: **blocked**, exit2, unsupported
-Podman shim/no supported Docker Engine daemon. No cluster was created or adopted.
-The existing analytics, real MCP and SDK controlled-transport selection passed
-**36 tests in55.71s**, zero failures/skips, before production-path integration.
-[Baseline metadata](docs/evidence/agent-lifecycle/baseline.json) preserves scope;
-previous full-profile CI successes below remain historical.
+### Implemented
 
-Implementation and independent review are proceeding offline. No paid model call,
-cloud provisioning, Lens session or current worker/CNI acceptance is inferred.
-Subsequent milestone outcomes will replace this work-in-progress status only after
-actual checks. Existing missing/failing required results remain failures.
+- Structured data minimisation before runtime SDK dispatch, judge input, memory
+  persistence and trace export. Logs, event prose, labels and secrets are withheld;
+  transformed envelopes carry a new hash and separate source reference. Actual
+  controlled SDK requests verify planted values absent while useful readiness and
+  metric observations remain. Fixed boundary errors withhold rejected values.
+- Three packaged role releases bind prompts, actual MCP schemas, result schemas,
+  provider/model/endpoint settings, budgets, policies and implementation bytes.
+  Runtime rejects incompatible configuration before dependent work. An installed
+  wheel is exercised outside the checkout; Docker carries a separate source/build
+  record, and the controller requires a network-disabled non-root image check.
+- Reviewed, scoped, expiring operational memory with immutable retrieval snapshots,
+  separate proposal/reviewer/revoke/delete commands and readonly runtime retrieval.
+  Historical advice cannot populate current facts. Local reviewer names are a
+  demonstration workflow, without enterprise authentication or multiwriter storage.
+- Optional tool-free SDK judge, strict component grades, hard-gate veto, usage and
+  actual rubric/candidate/memory provenance through the existing evaluation system.
+  Schema1 remains readable history; current schema2 requires complete configuration
+  and clean exact-source identity. Mocked grading never becomes paid quality proof.
+- Finite offline strategy search, frozen controls/partitions, aggregate budgets,
+  regression rejection and a one-use holdout ledger. The CLI is explicitly simulated;
+  an injected real evaluator is supported but no performance gain was measured.
+  Human review records cannot change a running release, memory or deployment.
+- Opt-in investigation Job reusing the production operations loop and scoped gateway,
+  without Kubernetes API credentials or remediation tools. Reciprocal gateway ingress
+  and DNS/gateway-only egress are explicit. Hosted model egress remains disabled.
+  Full-profile acceptance invokes worker, reachable network controls, denied paths
+  and owned cancellation; static render alone does not establish these behaviours.
+- Quality and investigation views expose release/memory/evaluation/experiment
+  provenance. Lens remains optional operator desktop tooling. Architecture, process,
+  promotion diagrams, worked examples, project skills and recreation instructions
+  describe the actual contracts and remaining enterprise work.
+
+### Executed verification
+
+| Check | Actual result |
+| --- | --- |
+| `make doctor PROFILE=full` on this Mac | **Blocked**, exit2: unsupported Podman shim/no supported Docker Engine daemon. No local cluster created/adopted. |
+| Integrated complete Python suite | **370 passed**, zero failures/errors/skips,56.12s;3 upstream deprecation warnings. A subsequent added worker-negative parameter changes final collection; exact clean-source result is recorded below when executed. [Sanitised JUnit](docs/evidence/agent-lifecycle/full-suite.xml). |
+| First integration failure | **308 passed/56 failed**,53.60s. Two fixture assumptions and concurrent implementation-pin invalidation were corrected; failures were not called skips. [Retained failure metadata](docs/evidence/agent-lifecycle/integration-failures.json). |
+| Python static/startup | Ruff check passed;139 files formatted; mypy35 source modules passed; startup validated520 synthetic rows. |
+| Installed package |12 release tests include actual wheel build, independent locked environment install and three-role resource loading outside source/Git. No editable link substitutes for this check. |
+| Actual SDK/MCP boundaries | Controlled real AsyncOpenAI requests and real MCP subprocesses passed; no hosted model request or billing. |
+| Helm/platform | Strict schema checks passed64 base,28 full,4 Azure and14 worker resources;0 invalid/errors/skips. Invalid dependency/policy/deadline controls failed as required. |
+| Worker/image acceptance contract tests |32 focused controller/worker tests passed3.86s. Actual local image/Job/CNI execution remains blocked. |
+| Rendered browser | LocalChrome smoke at port8502 passed charts/controls/CSV, real scripted MCP, release display, all navigation and narrow layout;0 page errors. Actual captures under `.local/lifecycle-ui`. Public original logo/navy theme retained. |
+| Simulated optimiser | One explicitly dirty-source simulation at6ceaaea completed10 trial evaluations;32 estimated calls and0 actual model/tool calls. Repeating it failed holdout-reuse protection. No release approval or measured improvement is claimed. |
+| Paid/judge preflight | No opt-in, missing credentials and missing human approval each failed closed in actual unpaid CLI checks. No paid grading or human calibration agreement was measured. |
+| Source/dependency security | Gitleaks8.30.1 scanned103 commits with0 leaks; pip-audit2.10.1 reported0 known advisories in applicable locked dependencies. No automatic fixes. |
+
+The exact clean-source category gate and supported-runner integration are pending
+below; the earlier final-integration CI runs remain historical. Required failures,
+missing reports and unexpected skips remain failures. No paid model calls, cloud
+provisioning, Lens GUI inspection or approved model-gateway egress were executed.
+
+### Reviewer demonstration and production limits
+
+Open **http://localhost:8502** for this worktree's scripted UI, or follow README's
+clean checkout startup. Inspect a CSV chart → Quality releases/report status → the
+explicitly simulated comparison. With a supported Docker daemon use
+`make doctor PROFILE=full`, `make demo-up PROFILE=full`, `make demo-verify`, then
+`uv run python scripts/run-investigation-job.py --workload market-explorer` and
+`make demo-access`. Inspect observed deployment/metric evidence and the Job's
+release/empty-or-approved advisory memory separately. `make demo-down` removes
+only proven-owned resources. A missing dependency stays unavailable.
+
+See [release guide](docs/AGENT_RELEASES.md), [worker](docs/INVESTIGATION_JOB.md),
+[memory](docs/AGENT_MEMORY.md), [Lens](docs/LENS.md) and
+[production roadmap](docs/PRODUCTION_ROADMAP.md). Production work includes
+enterprise data classification/identity and authenticated review, transactional
+memory/retention/deletion, signed releases, a verified enforcing model gateway,
+real human-labelled judge calibration, representative protected evaluation data,
+AKS-specific identity/client integration and rollout/rollback assurance. Interview
+context does not establish a company infrastructure inventory.
 
 
 ## Final integration pass — 2026-12-17

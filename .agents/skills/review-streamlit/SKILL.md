@@ -17,3 +17,10 @@ is needed for UI verification. Preserve explicit-submit-only agent execution.
 Record the exact command, actual pass/failure and screenshot paths in REPORT.md.
 An HTML shell or health response alone does not prove charts rendered. A browser
 exploration does not replace the deterministic CI script.
+
+For governed lifecycle changes also run `uv run pytest tests/test_quality.py`.
+Inspect the packaged release identifiers, full digests, current/historical report
+status and optional experiment metadata in Quality & Evals. A simulated comparison
+must say simulated; missing live/judge evidence must say not run. After an
+investigation, check the release and advisory-memory snapshot separately from
+current observed facts. Merely displaying a manifest is not release acceptance.

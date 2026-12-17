@@ -130,6 +130,53 @@ Use [mcp.json](mcp.json) and [MCP setup](docs/MCP_SETUP.md) for working-director
 client-schema and token requirements. Development Playwright MCP is a separate,
 optional [configuration](mcp.playwright.json). Runtime allowlists remain narrow.
 
+## Governed lifecycle reviewer path
+
+Three packaged releases (`market-1.0.0`, `operations-1.0.0`, `judge-1.0.0`)
+bind prompts, discovered tools, schemas, provider settings, budgets and policies to
+content digests. Runtime verifies them before dependent work. Current reports bind
+the complete configuration and immutable memory snapshot; old schema-v1 evidence
+remains readable history. The image carries a separate source/build record and the
+acceptance controller checks resources again as its non-root runtime user.
+
+The data-release boundary withholds free-form logs, events and labels before model,
+judge, memory and trace destinations. Structured observations retain separate
+source/transformed evidence hashes. Curated memory can suggest checks; it cannot
+establish current health or change permissions. Local reviewer commands are a
+demonstration workflow, without enterprise authentication.
+
+```sh
+uv run python -m market_explorer.agent_release inspect --role operations
+uv run python -m market_explorer.agent_memory --help
+uv run python -m market_explorer.optimization --simulate
+```
+
+The last command is an explicitly **simulated** finite search, with a one-use
+holdout ledger. It measures no live-agent improvement and cannot promote a release.
+See [agent releases](docs/AGENT_RELEASES.md), [data release](docs/DATA_RELEASE.md), [memory](docs/AGENT_MEMORY.md),
+[judge](docs/JUDGE.md) and [optimisation](docs/OPTIMIZATION.md) for review contracts,
+worked examples, budgets and CLI options. Judge SDK tests use controlled transport;
+actual grading requires separate opt-in and credentials, and cannot rescue a failed
+hard gate. No paid call is needed for ordinary tests or the core demonstration.
+
+For the five-minute review: launch the scripted dashboard, inspect a CSV chart,
+then open **Quality & Evals** for release/configuration and report provenance.
+With a supported Docker daemon, run the full profile below, inspect Kubernetes and
+Performance, then explicitly invoke:
+
+```sh
+uv run python scripts/run-investigation-job.py --workload market-explorer
+```
+
+Inspect its sanitised report and advisory-memory provenance, then the simulated
+candidate comparison in Quality. Missing monitoring stays unavailable. The Job
+reuses the operations loop and scoped gateway, has no Kubernetes API token and
+cannot remediate. Only DNS/gateway egress is allowed; hosted model inference is
+disabled. [Worker instructions](docs/INVESTIGATION_JOB.md) describe its network and
+cancellation checks. [Lens](docs/LENS.md) is an optional operator workflow using the
+existing cluster/Prometheus. Human review must precede any new manifest/image;
+rollback selects the previously reviewed release and image, never optimizer output.
+
 ## Local Kubernetes profiles
 
 Install a working supported Docker daemon first, then:

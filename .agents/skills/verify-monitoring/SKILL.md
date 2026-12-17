@@ -19,3 +19,10 @@ requests using the gateway identity where a cluster is available. Check CPU core
 versus millicores, working-set bytes versus MiB, unset limits and low-sample latency.
 Report unavailable Docker, untested CNI enforcement and unexecuted live checks
 explicitly. Do not substitute fixture telemetry for a failed integration gate.
+
+The optional investigation Job has its own labels/ServiceAccount and cannot join
+the application Service selector. Its allowed gateway route and gateway ingress
+must be tested together; test denied destinations only after a bounded control
+probe proves those destinations reachable. Connection refusal is not proof of
+NetworkPolicy denial. See `docs/INVESTIGATION_JOB.md`. Approved memory or a past
+experiment must never supply a current Prometheus sample or healthy status.

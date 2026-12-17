@@ -315,3 +315,16 @@ false network denials, insufficient worker report binding, actual SDK endpoints,
 resolved-model metadata, holdout reuse and invalid-grade usage loss. Tests and
 results are recorded separately; planned or controlled capabilities are not live
 model or infrastructure evidence. No external company system or paid model was used.
+
+The integrated coordinator added packaged role release loading, runtime/build and
+schema-v2 evaluation binding, actual MCP discovery verification, shared SDK usage
+utilities and Quality/UI provenance. Specialist follow-up review found rejected
+Pydantic lesson values and judge preflight errors could escape through exception
+messages; fixed boundary errors and planted-value regressions were required. The
+first complete run failed56 cases (two stale fixtures and implementation-pin
+mismatches during concurrent edits); after explicit review/pin regeneration the
+integrated suite passed370 tests, zero skips. The real browser passed desktop/narrow
+navigation, charts, scripted MCP and release display. A finite simulated experiment
+ran once; its second invocation refused holdout reuse. Neither run is live-agent
+quality evidence. The original worktree/UI was preserved, and the lifecycle UI uses
+port8502. Subsequent exact-source, container and CI results belong in REPORT.md.

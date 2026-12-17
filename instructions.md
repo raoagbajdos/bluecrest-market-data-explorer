@@ -377,3 +377,44 @@ require agent completion separately from verified infrastructure observations.
 A timed-out answer with partial facts must fail the incident gate, even when
 independent Service connectivity succeeds. Keep original runtime deadlines and
 explicitly identify omitted metric/log collection rather than expanding budgets.
+
+## Governed agent lifecycle
+
+Apply the complete reviewed request in `docs/AGENT_LIFECYCLE_REQUEST.md`, adapting
+to the current executable baseline. Package role-specific release manifests,
+prompts, actual MCP discovery schemas, result schemas and data/memory policies
+under `src/market_explorer/resources`. Verify their hashes and implementation pins
+before starting providers or MCP. Environment overrides must remain within the
+reviewed model, endpoint, budget and capability contract. Generate a separate build
+record binding releases to the immutable source commit; verify resources in an
+installed wheel outside Git and inside the non-root image. Do not hash a commit
+into the manifest which that commit itself contains.
+
+Release structured allowlisted observations before any SDK dispatch, judge input,
+memory persistence or trace export. Withhold arbitrary logs, labels and free prose;
+recompute transformed evidence hashes with a separate source reference. Use a
+separate tool-free SDK judge adapter and strict grade contract, preserving hard
+correctness/permission gates. Keep schema-v1 reports readable as history; current
+schema-v2 acceptance binds the whole configuration, three role releases, memory,
+SDK, catalogue and clean source commit through the existing shared gate.
+
+Implement reviewed, scoped, expiring local operational lessons. Runtime retrieval
+is read-only advisory context, independent of current facts; reviewer names are a
+local demonstration rather than enterprise identity. Use a finite offline strategy
+search with frozen safety policies and a one-use holdout ledger. Keep simulated
+CLI results explicit, account for shared real budgets when an evaluator is injected,
+and emit a suggested release diff for human review. Never automatically deploy or
+rewrite running releases/memory.
+
+Add the opt-in investigation Job to the existing chart/operator workflow, reusing
+the operations loop and scoped gateway. Give it no Kubernetes API token or Role;
+allow only DNS and the gateway, with explicit reciprocal gateway ingress. Leave
+hosted model egress disabled until an enforcing approved proxy is tested. Prove
+actual CNI denial with reachable controls, report binding, cancellation and safe
+owned cleanup. Keep Lens optional, using the existing cluster and Prometheus.
+
+Extend Quality and investigation views with release/memory/evaluation provenance
+and honest simulated, missing, historical and current status. Include worked
+examples for hashing, projections, retrieval and candidate selection. Update the
+architecture, sequence, trust-boundary and promotion diagrams and the evidence
+report. Preserve failure evidence; ordinary CI must remain free of paid keys.

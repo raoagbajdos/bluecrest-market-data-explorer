@@ -1,0 +1,22 @@
+{
+  "first_full_run": {
+    "passed": 308,
+    "failed": 56,
+    "skipped": 0,
+    "seconds": 53.6,
+    "outcome": "failed",
+    "causes": [
+      "Endpoint fixture used an unapproved prompt before testing endpoint rejection",
+      "Shared-parent fixture requested concurrency above released ceiling; changed to serial shared-parent runs, preserving original hard limits",
+      "Concurrent memory implementation change invalidated release pins; required explicit reviewed regeneration"
+    ]
+  },
+  "rerun": {
+    "passed": 370,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 56.12,
+    "scope": "Integrated source during feature completion; subsequent focused changes and exact clean-commit evaluations recorded separately"
+  },
+  "raw_payloads_exported": false
+}
