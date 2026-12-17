@@ -378,6 +378,8 @@ class Operations:
             "query": query,
             "step_seconds": step,
             "observed_at": observed,
+            "current_source_observed_at": observed,
+            "freshness_reference": "Latest raw source scrape as of fetch; not a selected-range sample timestamp",
             "limitations": "Missing/nonfinite samples are unavailable, never zero. Requests/limits may be unconfigured. Mean latency needs actual observations.",
         }
 

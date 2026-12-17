@@ -323,3 +323,46 @@ def test_service_closes_api_on_failure():
     with pytest.raises(ValueError), Operations(api=api) as service:
         service.call("delete_pod")
     assert closed == [True]
+
+
+def slow_worker(connection, operation, arguments):
+    import time
+
+    time.sleep(30)
+
+
+def test_gateway_worker_wall_clock_cleanup(monkeypatch):
+    import multiprocessing
+    import time
+
+    from market_explorer import ops_gateway
+
+    monkeypatch.setattr(ops_gateway, "WORKER_SECONDS", 0.2)
+    before = {p.pid for p in multiprocessing.active_children()}
+    started = time.monotonic()
+    result = ops_gateway.isolated_call("get_workload_health", {}, target=slow_worker)
+    assert result["code"] == 503 and "deadline" in result["body"]["error"]
+    assert time.monotonic() - started < 2
+    assert {p.pid for p in multiprocessing.active_children()} == before
+
+
+def test_agent_timezone_offsets_cannot_expand_window():
+    from market_explorer.ops_agent import validate_proposal
+
+    context = {
+        "workload_id": "market-explorer",
+        "pods": [],
+        "start": "2026-01-01T00:00:00+00:00",
+        "end": "2026-01-01T00:15:00+00:00",
+    }
+    proposal = {
+        "tool": "get_metric_series",
+        "arguments": {
+            "metric_id": "memory",
+            "workload_id": "market-explorer",
+            "start": "2026-01-01T00:01:00+14:00",
+            "end": "2026-01-01T00:14:00+14:00",
+        },
+    }
+    with pytest.raises(ValueError, match="scope"):
+        validate_proposal(proposal, context, {"get_metric_series": {"type": "object"}})
