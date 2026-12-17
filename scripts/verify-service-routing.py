@@ -7,6 +7,7 @@ exec. Gateway tokens stay inside the existing Pod and never enter CLI arguments.
 import argparse
 import json
 import runpy
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -213,12 +214,27 @@ def verify(demo, profile, output=None):
     return report
 
 
+def bounded_runner(runner, clock=time.monotonic):
+    """A shared deadline covers ownership, waits and exec under outer180s."""
+    deadline = clock() + 165
+
+    def call(args, **kwargs):
+        remaining = deadline - clock()
+        if remaining <= 0:
+            raise TimeoutError("Service routing overall deadline exhausted")
+        kwargs["timeout"] = min(kwargs.get("timeout", 30), remaining)
+        return runner(args, **kwargs)
+
+    return call
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=["app", "full"], required=True)
     args = parser.parse_args()
     module = runpy.run_path(str(ROOT / "scripts/demo.py"))
     demo = module["Demo"]()
+    demo.run = bounded_runner(demo.run)
     try:
         report = verify(demo, args.profile)
     except Exception:

@@ -191,3 +191,18 @@ def test_failed_bounded_job_cannot_produce_routing_pass(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="proof failed"):
         M["verify"](demo, "app")
     assert not json.loads((tmp_path / ".local/evidence/service-routing.json").read_text())["passed"]
+
+
+def test_shared_deadline_covers_multiple_cli_calls():
+    ticks = iter([0, 100, 160, 166])
+    timeouts = []
+
+    def runner(args, **kwargs):
+        timeouts.append(kwargs["timeout"])
+
+    bounded = M["bounded_runner"](runner, clock=lambda: next(ticks))
+    bounded(["kubectl"], timeout=50)
+    bounded(["kubectl"], timeout=50)
+    with pytest.raises(TimeoutError):
+        bounded(["kubectl"], timeout=50)
+    assert timeouts == [50, 5]
