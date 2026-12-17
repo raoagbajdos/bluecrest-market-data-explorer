@@ -1,18 +1,22 @@
 flowchart TB
- subgraph Local[Local demo: kind-bluecrest-demo]
-  subgraph App[Application namespace: bluecrest]
-   S[Streamlit: no API token] -->|bearer token HTTP| G[Operations gateway]
-   M[Market MCP subprocess] --> C[Trusted baked CSV]
-   S --> M
-   OM[Operations MCP subprocess] -->|HTTP only| G
-   S --> OM
+ subgraph Local[Owned local kind demo]
+  subgraph App[Namespace bluecrest]
+   S[Streamlit - no API token] --> OM[Operations MCP subprocess]
+   J[Explicit finite investigation Job - no API token] --> JM[Same operations loop and MCP]
+   OM -->|Gateway credential| G[Scoped operations gateway]
+   JM -->|Secret reference credential| G
    SA[Restricted gateway ServiceAccount] --> G
+   S --> MM[Market MCP - deterministic calculations]
+   MM --> CSV[Trusted synthetic CSV loaded at startup]
   end
-  subgraph Monitoring[Monitoring namespace]
-   P[Prometheus] --> F[Grafana]
-  end
-  G -->|named scoped query| P
-  G -->|namespaced reads| K[Kubernetes API]
+  G -->|Namespaced approved reads| API[Kubernetes API]
+  G -->|Named query templates| P[Existing Prometheus]
+  F[Existing Grafana] --> P
+  N[Enforcing CNI required] -. actual traffic proof required .-> App
  end
- S -. optional TLS live calls .-> O[Remote model provider]
- N[NetworkPolicy enforcement unverified] -. limitation .-> Local
+ G --> RAW[Local current observations]
+ RAW --> D[Structured data release boundary]
+ D --> LOOP[Validated runtime evidence]
+ LOOP -. host live mode opt-in only .-> MODEL[Reviewed model endpoint]
+ X[Worker hosted-model route absent] -. blocked by policy .-> J
+ LENS[Optional Lens operator desktop] -. dedicated operator kubeconfig .-> API

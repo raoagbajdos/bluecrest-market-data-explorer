@@ -1,0 +1,14 @@
+flowchart TD
+ I[Reviewed incumbent and frozen policies] --> DEV[Development scenarios]
+ C[Finite allowlisted strategy candidates] --> DEV
+ DEV --> HARD{Hard gates and regression checks pass?}
+ HARD -->|No| REJECT[Reject candidate]
+ HARD -->|Yes| SELECT[Select challenger using useful outcomes and calls]
+ SELECT --> HOLD[Open consumed-once holdout after selection]
+ HOLD --> COMP[Comparison and lineage report]
+ J[Optional secondary judge - not executed by simulated CLI] -. cannot override hard failure .-> COMP
+ COMP --> HUMAN[Human release review required]
+ HUMAN -->|Decline| KEEP[Keep incumbent]
+ HUMAN -->|Explicit reviewed release change| NEXT[New compatible packaged release]
+ NEXT --> VERIFY[Regenerate release-bound acceptance evidence]
+ SIM[CLI demonstration - simulated outcomes] -. not measured model improvement .-> DEV

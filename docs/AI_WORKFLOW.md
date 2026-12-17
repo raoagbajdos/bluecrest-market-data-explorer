@@ -51,21 +51,35 @@ Use AGENT_INVENTORY, EVALUATION_STRATEGY, FUNCTION_CONTRACTS and EVIDENCE_INDEX 
 connect responsibilities, executable checks and limitations. Source documentation
 never upgrades an unexecuted benchmark, live model or judge to a passing gate.
 
-## Next implementation brief: governed lifecycle
+## Lifecycle implementation workflow
 
-[AGENT_LIFECYCLE_REQUEST.md](AGENT_LIFECYCLE_REQUEST.md) is the repository-grounded
-Codex prompt for versioned releases, reviewed memory, optional LLM judging, bounded
-offline optimisation and an independent in-cluster investigation entry point.
-These are proposed additions. The prompt preserves native development delegation,
-the existing runtime loops and the common evaluation gate.
+The [reviewed request](AGENT_LIFECYCLE_REQUEST.md) was read against the newer
+executable baseline instead of restoring its historical inspected revision.
+An isolated worktree preserves the original checkout. Development ownership was
+split across policy/memory, judge/optimisation and worker/infrastructure modules;
+the coordinator owns release packaging, runtime integration, schema migration,
+CLI/gates and UI. Shared interfaces were agreed before dependent edits.
 
-Agree shared release/report/memory interfaces before delegating disjoint runtime,
-evaluation and infrastructure paths. An independent reviewer checks the integrated
-changes. Commit meaningful verified increments as `feat: description`; retain
-failed checks and blockers in REPORT instead of rewriting earlier evidence.
-New instructions or a skill file do not constitute a deployed or improved agent.
+Independent cross-review found concrete disclosure-domain, transformed-identity,
+worker-report-binding, network-refusal and holdout/usage edge cases. Findings require
+code corrections and executable regressions; a review comment is not proof of a
+fixed or deployed system. Exact executed results remain in [REPORT](../REPORT.md).
 
-Prioritise a successful existing Kubernetes acceptance on a supported container
-runtime. Keep the market dashboard usable without models, memory, Lens or cloud
-credentials. Promotion of a candidate agent is a human-reviewed release operation,
-not a side effect of an optimisation experiment.
+The release loader and both runtime loops retain deterministic permission checks.
+The SDK receives only projected intent, structured observations and separately
+labelled advisory lesson codes. Source and transformed identities differ. A local
+memory reviewer can approve/revoke a lesson; the model cannot approve itself.
+The optional judge has no tools, memory writes or promotion authority. Optimisation
+suggests a release diff for human review rather than editing a running release.
+
+Worked example: a failed Deployment may have one old ready replica. Current API
+conditions and Service probes establish that state. A retrieved lesson can suggest
+checking observed generation; it cannot establish that recovery occurred. A later
+release comparison may recommend a lower-call strategy, but the human still reviews
+its holdout outcomes and compatible assets before changing the selected release.
+
+Ordinary CI and scripted demonstrations remain usable without paid credentials.
+The local unsupported Docker runtime is recorded as blocked. Pinned diagram
+rendering verifies syntax/layout, not live networking, model quality or production
+readiness. [Lens](LENS.md) is optional reviewer tooling; the enterprise roadmap
+remains proposed until its own accountable owners and execution evidence exist.

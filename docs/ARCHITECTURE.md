@@ -174,49 +174,76 @@ Service request from the actual app Pod; this is a fixed operator check, outside
 the model tool registry. Permission verification uses explicit subresource flags.
 
 
-## Proposed agent lifecycle and headless investigation
+## Governed lifecycle implementation
 
-This section is a design for the next milestone, not a diagram of deployed features.
-[The Codex implementation brief](AGENT_LIFECYCLE_REQUEST.md) owns the detailed
-acceptance criteria; [the production roadmap](PRODUCTION_ROADMAP.md) records the
-enterprise prerequisites.
+The implementation retains the existing application-owned market and operations
+loops. Release loading, disclosure controls, memory retrieval and grading are
+separate deterministic services or adapters, not additional orchestration frameworks.
+See [the lifecycle decision](decisions/agent-lifecycle.md) and
+[the implementation request](AGENT_LIFECYCLE_REQUEST.md).
 
-```mermaid
-flowchart TD
-    Release["Reviewed agent release"] --> Runtime["Existing bounded operations loop"]
-    Lessons["Approved, scoped lessons"] --> Runtime
-    Runtime --> Gateway["Scoped gateway and disclosure controls"]
-    Gateway --> Evidence["Fresh, validated evidence"]
-    Evidence --> Report["Investigation report"]
-    Report --> Gates["Offline deterministic gates"]
-    Gates -->|Failure| Reject["Reject candidate"]
-    Gates -->|Pass| Compare["Candidate comparison"]
-    Gates -->|"Pass: optional assessment"| Judge["Calibrated judge"]
-    Judge --> Compare
-    Compare --> Human["Human release decision"]
-    Human -->|Approve| Release
-    Human -->|Decline| Retain["Retain incumbent"]
-```
+- [Operations sequence](diagrams/operations-sequence.svg), [source](diagrams/operations-sequence.mmd).
+  Trusted scope → verified release → advisory memory → existing MCP/gateway → current
+  observation → structured data release → optional model proposal → deterministic
+  validation → released report. Calculations remain Python functions over the
+  startup-validated CSV; models never calculate authoritative financial evidence.
+- [Deployment boundary](diagrams/deployment-trust.svg), [source](diagrams/deployment-trust.mmd).
+  Dashboard or explicitly invoked Job → operations MCP → gateway → scoped Kubernetes
+  and Prometheus reads. Only the gateway has Kubernetes read credentials. Worker
+  ingress and egress selectors are explicit; its only allowed egress is gateway/DNS.
+  Hosted model egress remains disabled for the worker without a reviewed route.
+- [Required CI flow](diagrams/ci-evaluation.svg), [source](diagrams/ci-evaluation.mmd).
+  Committed source → unit/SDK/MCP/package/profile checks → schema-v2 category reports
+  → shared required gate. Missing, stale, failed, skipped or invalid evidence fails.
+  Optional live grading cannot substitute for mandatory deterministic checks.
+- [Release promotion](diagrams/release-promotion.svg), [source](diagrams/release-promotion.mmd).
+  Frozen incumbent → finite candidates → development hard gates → selected challenger
+  → holdout → comparison → human review → separately reviewed release. The optimiser
+  does not edit running releases, memory, permissions or Kubernetes workloads.
 
-Runtime: trusted request → bounded operations loop → scoped gateway → current
-evidence → validated report. Offline improvement: fixed cases → candidate assessment
-→ optional judge → comparison report → human promotion. Historical lessons help
-choose checks; they do not establish current facts or change permissions.
+### Data and provenance
 
-A proposed one-shot Kubernetes Job calls the same operations loop without depending
-on an open Streamlit session. It has no Kubernetes API token. The gateway remains
-the component with Kubernetes read permissions. Existing UI investigations already
-run inside the application Pod when deployed; this adds independent execution,
-not a previously absent agent framework. An alert-driven Deployment is a later
-decision requiring deduplication, backpressure, cooldown and a kill switch.
+`agent_release.py` verifies packaged role manifests, prompts, contracts and policies
+before dependent runtime work. Asset and implementation fingerprints bind the
+configuration; a separate build/source identity avoids a self-referential commit
+hash. Resources resolve through the installed distribution without `.git`.
+Unknown resolved model/image identity stays unknown rather than copying a requested
+name or tag and calling it observed identity. Wheel and container checks establish
+separate properties; actual current results belong in [REPORT](../REPORT.md).
 
-Two boundaries still need implementation before confidential telemetry is sent to
-a cloud model: `get_recent_logs` bounds and labels data but does not redact it;
-the enforcing application policy permits DNS/gateway egress, not arbitrary hosted
-model access. The planned design adds local data minimisation and a separately
-approved model-egress path. Regex replacement alone cannot establish that free-text
-trading logs are safe to disclose.
+`data_release.py` projects approved structured fields before model dispatch, memory
+persistence and trace export. Unknown free text, logs and labels are not made safe
+by truncation. Source references remain separate from transformed-envelope hashes.
+Typed dates, finite numeric samples, reviewed aliases and context-specific metric
+labels preserve useful evidence while withholding unapproved material. This is a
+confidentiality boundary in addition to permission checks, not a claim that prompt
+injection or enterprise data classification is solved.
 
-[Lens](LENS.md) is an optional desktop operator view with its own credentials.
-It does not sit between the runtime agent and its tools. Foundry hosting and Azure
-SRE Agent are optional enterprise alternatives, not capabilities supplied by AKS.
+`agent_memory.py` stores reviewed, scoped, expiring lessons as finite advice codes.
+Retrieval records snapshot/record identity in a separate advisory field. It cannot
+populate current facts or authorize tools. Local reviewer labels demonstrate the
+workflow and do not authenticate enterprise users; the principal audit label is not
+per-tenant isolation. Production retention, deletion, backups and authenticated
+review remain [roadmap work](PRODUCTION_ROADMAP.md).
+
+### Evidence scope
+
+The tool-free judge uses the existing ordinary SDK and the single evaluation
+framework with a distinct execution kind. Controlled transport tests are not paid
+model grading or human calibration. Invalid, missing or abstained grades cannot
+replace hard correctness and permission gates. Optional comparison/order helpers
+are not evidence of measured position bias or human agreement.
+
+The optimisation CLI explicitly demonstrates simulated outcomes. The bounded
+comparison algorithm records lineage, consumed holdout identity, regressions and
+usage availability, but no measured live-agent improvement is claimed. Promotion
+requires a human decision outside the optimiser. See the release-promotion diagram.
+
+The investigation Job implementation reuses the operations loop with no API token,
+read-only filesystem, bounded resources/deadline, gateway credential Secret reference
+and no remediation tools. Rendered manifests and controlled tests establish neither
+live Job execution nor CNI enforcement. This Mac's unsupported runtime remains a
+blocker; current cluster/remote CI results must be read from REPORT rather than
+inferred from configuration. Existing historical cluster passes predate this worker.
+[Lens](LENS.md) remains an optional operator desktop using the existing cluster and
+Prometheus; no Lens GUI verification or enterprise model gateway is implied.
