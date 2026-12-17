@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from market_explorer.evaluation import run_case, write_report
+from market_explorer.evaluation_cases import load_cases
+from market_explorer.evaluation_gate import check
+from market_explorer.evaluation_models import EvaluationReport
+
+
+def test_missing_report_fails(tmp_path):
+    with pytest.raises(ValueError, match="Missing"):
+        check(tmp_path, ["deterministic"])
+
+
+def test_duplicate_and_missing_cases_fail(tmp_path):
+    original = Path("evals/cases/v1.json").read_text()
+    body = json.loads(original)
+    body["cases"].append(body["cases"][0])
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(body))
+    with pytest.raises(ValueError):
+        load_cases(path)
+    body["cases"] = []
+    path.write_text(json.dumps(body))
+    with pytest.raises(ValueError):
+        load_cases(path)
+
+
+def test_deliberate_failure_preserves_process_exit_and_report(tmp_path):
+    version, digest, cases = load_cases()
+    case = cases[0].model_copy(update={"pytest_node": "tests/nonexistent_contract.py"})
+    result = run_case(case)
+    assert result.outcome != "passed" and result.process_exit_code != 0
+    report = EvaluationReport(
+        category=case.category,
+        run_id="test-failure",
+        commit="test",
+        case_set_version=version,
+        case_set_hash=digest,
+        sdk="test",
+        mode="offline",
+        evaluated_at="2026-12-17T00:00:00Z",
+        required_case_ids=[case.case_id],
+        results=[result],
+    )
+    write_report(report, tmp_path)
+    assert not report.successful
+    with pytest.raises(ValueError):
+        check(tmp_path, ["deterministic"])

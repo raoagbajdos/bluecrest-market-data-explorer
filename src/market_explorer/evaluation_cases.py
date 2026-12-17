@@ -1,0 +1,27 @@
+"""Versioned case loader; the required manifest is independent of selected nodes."""
+
+import hashlib
+import json
+from pathlib import Path
+
+from market_explorer.evaluation_models import EvaluationCase
+
+ROOT = Path(__file__).resolve().parents[2]
+CASE_FILE = ROOT / "evals/cases/v1.json"
+MANIFEST = ROOT / "evals/required-v1.json"
+
+
+def load_cases(path=CASE_FILE, manifest=MANIFEST):
+    raw = Path(path).read_bytes()
+    body = json.loads(raw)
+    cases = [EvaluationCase.model_validate(case) for case in body["cases"]]
+    ids = [case.case_id for case in cases]
+    required = json.loads(Path(manifest).read_text())["required_case_ids"]
+    if (
+        not ids
+        or len(ids) != len(set(ids))
+        or len(required) != len(set(required))
+        or set(ids) != set(required)
+    ):
+        raise ValueError("Empty, duplicate or missing required evaluation cases")
+    return body["version"], hashlib.sha256(raw).hexdigest(), cases

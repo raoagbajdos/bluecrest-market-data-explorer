@@ -1,0 +1,50 @@
+"""Required-result gate: missing reports, cases, skips or errors fail closed."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from market_explorer.evaluation_cases import load_cases
+from market_explorer.evaluation_models import load_reports
+
+
+def check(directory, categories, commit=None):
+    _, digest, cases = load_cases()
+    reports = load_reports(Path(directory))
+    for category in categories:
+        matches = [r for r in reports if r.category == category]
+        if len(matches) != 1:
+            raise ValueError("Missing or duplicate required report: " + category)
+        report = matches[0]
+        expected = {c.case_id for c in cases if c.category == category}
+        if (
+            not expected
+            or set(report.required_case_ids) != expected
+            or report.case_set_hash != digest
+        ):
+            raise ValueError("Required case coverage/hash mismatch")
+        if commit and report.commit != commit:
+            raise ValueError("Report commit mismatch")
+        if not report.successful:
+            raise ValueError("Required case failed, skipped, missing or errored")
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reports", required=True)
+    parser.add_argument(
+        "--categories", nargs="+", default=["deterministic", "integration", "scripted_agent"]
+    )
+    parser.add_argument("--commit")
+    args = parser.parse_args()
+    try:
+        check(args.reports, args.categories, args.commit)
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

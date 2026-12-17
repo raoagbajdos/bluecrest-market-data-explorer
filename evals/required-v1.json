@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "required_case_ids": [
+    "market-comparison",
+    "unknown-instrument",
+    "empty-window",
+    "short-sample",
+    "numerical-claim",
+    "fabricated-evidence",
+    "running-not-ready",
+    "old-replicas-healthy",
+    "prometheus-unavailable",
+    "stale-monitoring",
+    "log-injection",
+    "namespace-denied",
+    "promql-denied",
+    "malformed-tool",
+    "tool-timeout",
+    "repeated-tools",
+    "child-scope-expansion",
+    "parent-contradiction"
+  ]
+}
