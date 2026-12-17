@@ -1,1 +1,2 @@
 Read root AGENTS.md. Keep UI, data, analytics, MCP and orchestration separate. Validate all model arguments; numeric evidence comes only from analytics. Log to stderr, reserve MCP stdout for protocol. Bound time, counts and output.
+Retain the application-owned OpenAI SDK approach and shared budget/result contracts; no unneeded LLM agents or competing loops. Input checks precede dependent work; underlying tools/gateway enforce scope. Stream only approved progress metadata and close child work/resources on cancellation.

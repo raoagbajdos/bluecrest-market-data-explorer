@@ -1,1 +1,2 @@
 Read root AGENTS.md. Use hand-calculated fixtures and actual subprocess MCP discovery/calls. Script providers deterministically; no paid model calls. Assert boundary failures, not only happy paths.
+Versioned evaluation cases reference production-path contracts. Include useful completion and refusal/boundary cases separately; a universal refusal is not success. Required tests/report omissions and unexpected skips fail. Controlled development benchmark graders/references stay outside the evaluated agent's editable scope; mark unexecuted benchmarks honestly.

@@ -228,3 +228,75 @@ If local container tooling works, lint/render Helm, build/run the image, deploy 
 Document architecture/data contracts, actual tools used, bounded MCP setup, run/debug/cleanup commands, design tradeoffs and interview explanations. `REPORT.md` must identify implemented-and-verified, implemented-but-unverified, mocked and planned features, commands executed, real results and material limits. Do not invent timing, test counts, active MCP registrations, successful CI, browser evidence, cluster enforcement or live-model quality. `AI_USAGE.md` records actual assistance without implying unobserved tools/subscriptions were used.
 
 Finish by fixing discovered defects, rerunning affected checks and giving a concise delivery summary with executed results and remaining limitations. Leave the repository reviewable and runnable with the committed data and no credentials.
+
+## Required evaluation and architecture extension
+
+Preserve the same application and add Quality & Evals, without another analytics
+or orchestration framework. Keep six evidence categories distinct: deterministic,
+integration, scripted_agent, live_agent, development_agent, llm_judge. Inventory
+actual runtime/development roles, configurations, tools, scopes, budgets and checks;
+providers are modes, not extra agents. No arithmetic/permission/query LLMs.
+
+Pin OpenAI Python SDK2.54.0 and verify its supported AsyncOpenAI/with_options/chat
+completion/AsyncStream APIs. Retain application-owned loops. Add strict typed final
+MarketAnalysis/IncidentReport envelopes and semantic identity/period/evidence/hash/
+numeric-fact/prose validation. Schemas alone do not prove truth. Scope checks precede
+dependent model/MCP activity, and tools/gateway retain their own enforcement.
+
+One application-owned concurrency-safe ExecutionBudget charges provider/tool/retry
+activity before it runs, bounds contexts/results/generated tokens/output bytes,
+limits parallel activity and propagates deadlines/cancellation. Child scopes may
+narrow permissions and share global counters; do not invent a deployed LLM parent
+or handoff when the UI deterministically selects Market or Operations. Test real
+production-loop composition, forbidden/oversized child context, joint exhaustion,
+contradicted facts, repeated calls, timeout, cancellation and failed-child success.
+
+Use actual SDK HTTP MockTransport tests separately from strict consumed normalized
+ScriptedSteps driving the production loop. Verify next-step evidence, unknown tools,
+typed arguments/finals, retries disabled, errors, cleanup and optional SSE completion/
+cancellation. Expose only safe lifecycle progress, never raw chunks/reasoning.
+Record complete/partial/unavailable provider usage and sanitized execution events,
+with run/parent IDs, role/case/commit/configuration, approved arguments, evidence,
+start/end/outcome, budget and termination. No hosted exporter is enabled or inferred.
+Simulated usage is not billed tokens and no missing cost becomes zero.
+
+Extend deterministic tests with independent prices100,110,99, percentage invariants,
+CSV bounds and denied-no-downstream-call checks. Test deployment decisions using
+controlled CLI fixtures separately from actual cluster integration. Add one versioned
+evals/cases catalogue and required-ID manifest with representative positive and
+adversarial cases: market math/unknown/empty/short samples, unsupported claims/fake
+IDs, Running-unready/old healthy rollout, unavailable/stale Prometheus, log injection,
+namespace/PromQL/tool denial, timeouts/repetition/child scope/parent contradiction.
+Reference contract questions must be labelled descriptive rather than passed off
+as actual live prompts. Include a required useful scripted production completion.
+
+Emit validated category JSON/Markdown/JUnit plus persistent sanitized per-case
+evidence. Preserve real process exit codes. Missing/duplicate/empty/failed/skipped/
+errored/invalid required coverage fails the shared gate; validate source/commit,
+case/fixture/configuration and prompt/tool versions. Dirty executable source cannot
+claim clean commit evidence. Prove deliberate failure and missing-report exit1 with
+separate negative controls. Never mix category outcomes into an agent accuracy score.
+
+Quality & Evals reads only trusted configured report locations, never launches a
+model/evaluation, displays counts/details/evidence and distinguishes missing, dirty,
+invalid and historical reports. Use the same required-report validator as CLI.
+Commit actual historical examples and regenerate ignored local reports for current
+code; do not rewrite old commit fields. Keep secret/log/environment data out of CI
+artifacts, including full-kind diagnostics; export only selected metadata.
+
+Provide explicit optional live evaluation on clean trusted code with credentials,
+model, fixed fixture, repetitions/shared run budget and double opt-in. It must use
+the same production entry points and reject scripted substitutes. Ordinary CI never
+makes paid calls. Separate manual default-branch live workflow, protected environment
+configuration instructions, no PR secret exposure. Optional judge rubric precedes
+calibration/execution and cannot override hard failures; mark unexecuted. Development
+rubrics use actual diffs/commands/review evidence, with no invented benchmark scores;
+controlled fixtures/worktrees, if used, protect graders from evaluated agents.
+
+Consolidate docs/ARCHITECTURE.md around eight maintained Mermaid sources and actually
+rendered offline diagrams: system context, deployment/trust, market sequence,
+operations sequence, development workflow, CI/evals, agent states, monitoring.
+Link actual files and explain arrows in plain English; planned/optional components
+must be labelled. Add evaluation strategy, agent inventory, function contracts,
+evidence index and grounded interview answers. Update usage/report/walkthrough and
+run all relevant gates, preserving original infrastructure verification limitations.
