@@ -78,12 +78,14 @@ how to exercise each integration, not a claim that every optional check has run.
 | GitHub Actions | Repeatable required checks and ephemeral Linux kind integration | `.github/workflows`; pinned action SHAs/tool installs | CI | actionlint and actual workflow runs; skipped/failed prerequisites and missing reports fail the aggregate gate. |
 | Ruff/mypy | One formatter/linter and selected type checker | `pyproject.toml`, lock, `.editorconfig`, `.vscode` | Development | Non-mutating commands below; third-party typing is permissive, no unsafe fixes on save. |
 | pytest/Playwright | Behaviour, protocol, SDK transport and rendered-browser tests | `tests`, `scripts/browser-smoke.py`; project/lock | Development/CI | Separate evidence categories; mocks/scripted choices do not measure live model reliability. |
+| Gitleaks/pip-audit | Read-only secret-history and known-dependency-advisory scans | `scripts/security-check.sh`, pinned archive hash in CI | Development/CI | `bash scripts/security-check.sh`; advisory lookup needs network, findings fail the gate, no automatic fixes. |
 | yamllint/actionlint/kubeconform/promtool | Different checks for YAML, workflows, rendered resources and monitoring expressions | `.yamllint`, workflow/tool pins, schema directory | Development/CI | Validation commands below; raw Go templates excluded from generic YAML, external CRD catalogue gaps remain documented. |
 
 See [engineering standards](docs/ENGINEERING_STANDARDS.md) for the exact scope of
 these checks. Security boundaries are implemented in services, gateway, RBAC and
-network policy; no standalone security scanner is implied by those controls. Actual
-secret/dependency/container scan results, or blockers, are recorded in REPORT.
+network policy. Gitleaks scans Git history with redaction; pip-audit scans applicable
+locked dependencies. Those scans do not establish container-OS security or a
+penetration test; actual results and container scan limitations are in REPORT.
 
 ## Architecture, agents and MCP
 
@@ -214,7 +216,8 @@ separate, explicitly approved future step. Export the trusted selected environme
 configuration, including `AZURE_ENV_NAME`, subscription, region, Kubernetes version
 and Bicep outputs. Deployment requires `BLUECREST_ENABLE_AZURE=1`; deletion also
 requires `BLUECREST_AZURE_DELETE_ENV` to match the intended environment exactly.
-`azure-verify` checks rollout/image identity, not browser or Service traffic.
+`azure-verify` checks rollout/image identity and rendered application behaviour through
+a bounded API-server port-forward. It does not establish ClusterIP dataplane traffic.
 Use [Azure configuration and scope instructions](docs/AZURE.md) before cloud actions.
 Azure environment state `.azure/`, local credentials and kubeconfigs are ignored.
 No sandbox is inferred from merely having az installed. AKS free management does

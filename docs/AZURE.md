@@ -1,6 +1,7 @@
 # Optional Azure preparation: static validation only
 
-This path is outside `make demo-*` and ordinary CI. **No AKS deployment was run.**
+Cloud operations are outside `make demo-*` and ordinary CI; CI runs only
+`make azure-validate` without Azure credentials. **No AKS deployment was run.**
 AKS Free tier means free cluster management, not free VMs, disks, IPs, load
 balancers, registry storage or ACR remote image builds. Review regional pricing,
 quota and subscription policy before opting in. The named local kind environment
