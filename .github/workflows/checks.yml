@@ -51,6 +51,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with: {version: '0.13.13'}
+      - run: uv sync --locked
       - name: Pinned Helm and promtool
         run: |
           curl -fsSL https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz | tar xz
@@ -63,7 +68,7 @@ jobs:
           bash scripts/validate-platform.sh
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm template bluecrest-monitoring prometheus-community/kube-prometheus-stack --version "$(cat infra/monitoring/chart-version)" -n monitoring -f infra/monitoring/values.yaml > /tmp/monitoring.yaml
-          python3 infra/monitoring/verify-static.py
+          uv run python infra/monitoring/verify-static.py --rendered-stack /tmp/monitoring.yaml
           promtool check rules infra/monitoring/alerts.json
           promtool test rules infra/monitoring/rules.test.yaml
           bash -n scripts/*.sh
