@@ -3,6 +3,8 @@
 import argparse
 import importlib.metadata
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,12 +18,34 @@ from market_explorer.evaluation_cases import ROOT, load_cases
 from market_explorer.evaluation_models import CaseResult, EvaluationReport
 
 
+def bounded_process(command, **kwargs):
+    """Terminate pytest and its ordinary MCP descendants on a case deadline."""
+    timeout = kwargs.pop("timeout")
+    kwargs.pop("capture_output")
+    kwargs.pop("check")
+    if os.name != "posix":
+        raise RuntimeError("Evaluation execution requires POSIX process-group cleanup")
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, **kwargs
+    ) as child:
+        try:
+            stdout, stderr = child.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.communicate()
+            raise
+        return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
+
+
 def run_case(case):
     started = time.monotonic()
     with tempfile.TemporaryDirectory() as temporary:
         junit = Path(temporary) / "result.xml"
         try:
-            process = subprocess.run(
+            process = bounded_process(
                 [
                     sys.executable,
                     "-m",
@@ -104,11 +128,15 @@ def main():
     )
     parser.add_argument("--output", default=".local/evals/reports")
     parser.add_argument("--allow-live", action="store_true")
+    parser.add_argument("--model")
+    parser.add_argument("--provider", default="openai", choices=["openai"])
+    parser.add_argument("--repetitions", type=int, default=2)
+    parser.add_argument("--max-requests", type=int, default=6)
     args = parser.parse_args()
     if args.category == "live_agent":
-        parser.error(
-            "Live evaluation requires the separate trusted live workflow; no offline contract can be relabelled live"
-        )
+        from market_explorer.live_evaluation import run_live_cli
+
+        return run_live_cli(args)
     version, digest, cases = load_cases()
     selected = [case for case in cases if case.category == args.category]
     report = EvaluationReport(

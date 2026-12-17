@@ -18,6 +18,7 @@
     "tool-timeout",
     "repeated-tools",
     "child-scope-expansion",
-    "parent-contradiction"
+    "parent-contradiction",
+    "live-known-market-comparison"
   ]
 }

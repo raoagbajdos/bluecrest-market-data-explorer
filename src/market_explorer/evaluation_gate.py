@@ -16,6 +16,9 @@ def check(directory, categories, commit=None):
         if len(matches) != 1:
             raise ValueError("Missing or duplicate required report: " + category)
         report = matches[0]
+        expected_kind = "live_entrypoint" if category == "live_agent" else "reference_contract"
+        if report.execution_kind != expected_kind:
+            raise ValueError("Report execution kind does not match category")
         expected = {c.case_id for c in cases if c.category == category}
         if (
             not expected

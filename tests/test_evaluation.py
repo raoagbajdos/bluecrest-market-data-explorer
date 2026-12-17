@@ -30,9 +30,11 @@ def test_duplicate_and_missing_cases_fail(tmp_path):
 
 def test_deliberate_failure_preserves_process_exit_and_report(tmp_path):
     version, digest, cases = load_cases()
-    case = cases[0].model_copy(update={"pytest_node": "tests/nonexistent_contract.py"})
+    failing = tmp_path / "test_required_failure.py"
+    failing.write_text("def test_required():\n    assert False, 'deliberate required failure'\n")
+    case = cases[0].model_copy(update={"pytest_node": str(failing)})
     result = run_case(case)
-    assert result.outcome != "passed" and result.process_exit_code != 0
+    assert result.outcome == "failed" and result.process_exit_code == 1
     report = EvaluationReport(
         category=case.category,
         run_id="test-failure",

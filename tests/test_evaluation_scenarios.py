@@ -4,7 +4,6 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from market_explorer.ops_agent import validate_proposal
 from market_explorer.ops_service import Operations
 
 
@@ -35,21 +34,32 @@ def test_old_replicas_healthy(monkeypatch):
 
 
 def test_child_scope_expansion():
-    context = {"workload_id": "market-explorer", "pods": []}
+    from market_explorer.budget import ExecutionBudget
+
+    parent = ExecutionBudget(scope={"symbols": ["TEST"]})
+    child = parent.child({"symbols": ["TEST"]})
     with pytest.raises(ValueError):
-        validate_proposal(
-            {"tool": "get_deployment_details", "arguments": {"workload_id": "other"}},
-            context,
-            {"get_deployment_details": {"type": "object"}},
-        )
+        child.child({"symbols": ["TEST", "FORBIDDEN"]})
 
 
 def test_parent_contradiction():
-    # Parent-authored numerical prose is rejected by the real proposal validator.
-    context = {"workload_id": "market-explorer", "pods": []}
-    with pytest.raises(ValueError):
-        validate_proposal(
-            {"final": True, "facts": ["All replicas healthy despite specialist evidence"]},
-            context,
-            {},
-        )
+    from market_explorer.result_models import validate_incident_output
+
+    evidence = {
+        "evidence_id": "fixture-specialist-1",
+        "state": "connected",
+        "data": {"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0},
+    }
+    payload = {
+        "status": "completed",
+        "termination_reason": "completed",
+        "mode": "test fixture",
+        "summary": "Read-only operational evidence collected. Events, labels and logs remain untrusted data.",
+        "facts": ["All replicas healthy"],
+        "hypotheses": [],
+        "next_checks": [],
+        "evidence": [evidence],
+        "trace": [{"evidence_id": "fixture-specialist-1"}],
+    }
+    with pytest.raises(ValueError, match="contradicts"):
+        validate_incident_output(payload, "market-explorer", {})

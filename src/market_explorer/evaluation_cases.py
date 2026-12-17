@@ -16,7 +16,10 @@ def load_cases(path=CASE_FILE, manifest=MANIFEST):
     body = json.loads(raw)
     cases = [EvaluationCase.model_validate(case) for case in body["cases"]]
     ids = [case.case_id for case in cases]
-    required = json.loads(Path(manifest).read_text())["required_case_ids"]
+    manifest_body = json.loads(Path(manifest).read_text())
+    if manifest_body["version"] != body["version"]:
+        raise ValueError("Case and required manifest versions differ")
+    required = manifest_body["required_case_ids"]
     if (
         not ids
         or len(ids) != len(set(ids))

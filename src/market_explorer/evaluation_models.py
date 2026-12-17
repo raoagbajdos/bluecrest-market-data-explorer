@@ -1,5 +1,6 @@
 """Strict, repository-owned evaluation evidence. Missing coverage is not success."""
 
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -11,7 +12,7 @@ Category = Literal[
 
 
 class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_min_length=1)
 
 
 class EvaluationCase(StrictModel):
@@ -27,7 +28,8 @@ class EvaluationCase(StrictModel):
     required_evidence: list[str]
     limits: dict
     assertions: list[str]
-    pytest_node: str
+    pytest_node: str | None = None
+    execution_kind: Literal["reference_contract", "live_entrypoint"] = "reference_contract"
     rubric: str | None = None
 
 
@@ -44,8 +46,8 @@ class CaseResult(StrictModel):
 class EvaluationReport(StrictModel):
     schema_version: str = "1"
     category: Category
-    run_id: str
-    commit: str
+    run_id: str = Field(min_length=1)
+    commit: str = Field(min_length=1)
     case_set_version: str
     case_set_hash: str
     prompt_version: str = "proposal-v1"
@@ -54,8 +56,10 @@ class EvaluationReport(StrictModel):
     provider: str | None = None
     model: str | None = None
     mode: str
+    execution_kind: Literal["reference_contract", "live_entrypoint"] = "reference_contract"
     evaluated_at: str
     required_case_ids: list[str]
+    counts: dict[str, int] = Field(default_factory=dict)
     results: list[CaseResult]
     usage: dict = Field(
         default_factory=lambda: {"status": "unavailable", "reported_tokens": None, "cost": None}
@@ -63,15 +67,26 @@ class EvaluationReport(StrictModel):
 
     @model_validator(mode="after")
     def unique(self):
+        stamp = datetime.fromisoformat(self.evaluated_at)
+        if stamp.tzinfo is None:
+            raise ValueError("Evaluation timestamp must be timezone-aware")
+        if self.execution_kind == "reference_contract" and any(
+            r.outcome == "passed" and r.process_exit_code != 0 for r in self.results
+        ):
+            raise ValueError("Passed subprocess evidence requires actual exit zero")
         ids = [r.case_id for r in self.results]
         if len(ids) != len(set(ids)) or len(self.required_case_ids) != len(
             set(self.required_case_ids)
         ):
             raise ValueError("Duplicate case identifiers")
+        calculated = self.calculated_counts
+        if self.counts and self.counts != calculated:
+            raise ValueError("Report counts contradict actual results")
+        self.counts = calculated
         return self
 
     @property
-    def counts(self):
+    def calculated_counts(self):
         return {
             "required": len(self.required_case_ids),
             "executed": sum(r.outcome != "skipped" for r in self.results),
