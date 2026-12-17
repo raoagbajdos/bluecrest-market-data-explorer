@@ -180,20 +180,50 @@ def write_report(report, directory):
     stem = directory / report.category
     stem.with_suffix(".json").write_text(report.model_dump_json(indent=2) + "\n")
     counts = report.counts
+    returned_ids = {result.case_id for result in report.results}
+    missing = sorted(set(report.required_case_ids) - returned_ids)
     stem.with_suffix(".md").write_text(
-        f"# {report.category}\n\nCommit: `{report.commit}`\n\n"
+        f"# {report.category}\n\nRun: `{report.run_id}` · Commit: `{report.commit}`\n\n"
+        + f"Evaluated: {report.evaluated_at} · Mode: {report.mode}\n\n"
+        + f"Case set: {report.case_set_version} / `{report.case_set_hash}`\n\n"
+        + f"Prompt: {report.prompt_version} · Tools: {report.tool_contract_version} · SDK: {report.sdk}\n\n"
+        + f"Provider: {report.provider or 'not used'} · Model: {report.model or 'not used'} · Dirty source: {report.working_tree_dirty}\n\n"
         + ", ".join(f"{v} {k}" for k, v in counts.items())
-        + "\n\n"
-        + "\n".join(f"- {r.case_id}: {r.outcome} — {r.explanation}" for r in report.results)
+        + f"\n\nMissing required cases: {', '.join(missing) or 'none'}\n\n"
+        + "\n".join(
+            f"- {r.case_id}: {r.outcome} ({r.duration_seconds:.3f}s, exit={r.process_exit_code}, {r.termination_reason}) — {r.explanation}\n"
+            + "  Evidence: "
+            + ", ".join(f"`{ref}`" for ref in r.evidence)
+            for r in report.results
+        )
+        + "\n\nReported usage (unavailable is not zero cost):\n\n```json\n"
+        + json.dumps(report.usage, indent=2)
+        + "\n```"
         + "\n"
     )
-    suite = ET.Element("testsuite", name=report.category, tests=str(counts["required"]))
+    suite = ET.Element(
+        "testsuite", name=report.category, tests=str(len(report.results) + len(missing))
+    )
+    properties = ET.SubElement(suite, "properties")
+    ET.SubElement(properties, "property", name="evaluation_category", value=report.category)
+    ET.SubElement(properties, "property", name="commit", value=report.commit)
+    failures = errors = 0
     for result in report.results:
         node = ET.SubElement(
             suite, "testcase", name=result.case_id, time=str(result.duration_seconds)
         )
-        if result.outcome != "passed":
+        if result.outcome == "errored":
+            errors += 1
+            ET.SubElement(node, "error", message=result.termination_reason)
+        elif result.outcome != "passed" or result.case_id not in report.required_case_ids:
+            failures += 1
             ET.SubElement(node, "failure", message=result.termination_reason)
+    for case_id in missing:
+        node = ET.SubElement(suite, "testcase", name=case_id, time="0")
+        ET.SubElement(node, "error", message="Required case was not executed")
+        errors += 1
+    suite.set("failures", str(failures))
+    suite.set("errors", str(errors))
     ET.ElementTree(suite).write(stem.with_suffix(".xml"), encoding="unicode")
 
 

@@ -6,12 +6,44 @@ import pytest
 from market_explorer.evaluation import run_case, write_report
 from market_explorer.evaluation_cases import load_cases
 from market_explorer.evaluation_gate import check
-from market_explorer.evaluation_models import EvaluationReport
+from market_explorer.evaluation_models import CaseResult, EvaluationReport
 
 
 def test_missing_report_fails(tmp_path):
     with pytest.raises(ValueError, match="Missing"):
         check(tmp_path, ["deterministic"])
+
+
+def test_missing_case_cannot_be_green_in_junit_or_human_report(tmp_path):
+    from xml.etree import ElementTree as ET
+
+    report = EvaluationReport(
+        category="deterministic",
+        run_id="missing-case-fixture",
+        commit="test",
+        case_set_version="1.0",
+        case_set_hash="fixture",
+        sdk="fixture",
+        mode="offline fixture",
+        evaluated_at="2026-12-17T00:00:00Z",
+        required_case_ids=["case-one", "case-two"],
+        results=[
+            CaseResult(
+                case_id="case-one",
+                outcome="passed",
+                duration_seconds=0.1,
+                termination_reason="completed",
+                evidence=[],
+                explanation="Fixture",
+                process_exit_code=0,
+            )
+        ],
+    )
+    write_report(report, tmp_path)
+    suite = ET.parse(tmp_path / "deterministic.xml").getroot()
+    assert suite.attrib["errors"] == "1"
+    assert suite.find(".//testcase[@name='case-two']/error") is not None
+    assert "Missing required cases: case-two" in (tmp_path / "deterministic.md").read_text()
 
 
 def test_duplicate_and_missing_cases_fail(tmp_path):
