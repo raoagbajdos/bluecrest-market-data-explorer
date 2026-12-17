@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import json
 
 import pytest
 
@@ -34,7 +36,13 @@ def test_boundaries(name, args):
 @pytest.mark.asyncio
 async def test_evidence_and_completion():
     async def call(*_):
-        return {"dataset_id": "abc", "evidence_id": "tool-1", "value": 10}
+        payload = {"dataset_id": "abc", "value": 10}
+        return {
+            **payload,
+            "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
+                :20
+            ],
+        }
 
     result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc")
     assert result["status"] == "completed"
@@ -69,7 +77,13 @@ async def test_repeated_calls():
             return {"tool": "compare_symbols", "arguments": context}
 
     async def call(*_):
-        return {"dataset_id": "abc", "evidence_id": "tool-1"}
+        payload = {"dataset_id": "abc"}
+        return {
+            **payload,
+            "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
+                :20
+            ],
+        }
 
     result = await run_loop("Compare", CONTEXT, call, Repeated(), "abc", max_tools=1)
     assert result["status"] == "tool_budget"
@@ -110,7 +124,13 @@ async def test_tool_errors_and_injected_data_do_not_expand_tools():
 @pytest.mark.asyncio
 async def test_model_budget_and_missing_evidence():
     async def call(*_):
-        return {"dataset_id": "abc", "evidence_id": "tool-1"}
+        payload = {"dataset_id": "abc"}
+        return {
+            **payload,
+            "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
+                :20
+            ],
+        }
 
     result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc", max_models=1)
     assert result["status"] == "model_budget"
