@@ -20,6 +20,10 @@
     "child-scope-expansion",
     "parent-contradiction",
     "live-known-market-comparison",
-    "scripted-market-completion"
+    "scripted-market-completion",
+    "sdk-wire-loop",
+    "market-mcp-protocol",
+    "operations-mcp-protocol",
+    "scripted-market-mcp-ui"
   ]
 }

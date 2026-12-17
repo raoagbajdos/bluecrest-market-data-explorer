@@ -46,11 +46,19 @@ def test_parent_contradiction():
     from market_explorer.result_models import validate_incident_output
 
     evidence = {
-        "evidence_id": "fixture-specialist-1",
         "state": "connected",
         "data": {"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0},
     }
+    import hashlib
+    import json
+
+    evidence["evidence_id"] = hashlib.sha256(
+        json.dumps(evidence, sort_keys=True).encode()
+    ).hexdigest()[:20]
+    context = {"start": "2025-01-01T00:00:00+00:00", "end": "2025-01-01T00:15:00+00:00"}
     payload = {
+        "workload_id": "market-explorer",
+        "observation_period": context,
         "status": "completed",
         "termination_reason": "completed",
         "mode": "test fixture",
@@ -59,10 +67,10 @@ def test_parent_contradiction():
         "hypotheses": [],
         "next_checks": [],
         "evidence": [evidence],
-        "trace": [{"evidence_id": "fixture-specialist-1"}],
+        "trace": [{"evidence_id": evidence["evidence_id"]}],
     }
     with pytest.raises(ValueError, match="contradicts"):
-        validate_incident_output(payload, "market-explorer", {})
+        validate_incident_output(payload, "market-explorer", context)
 
 
 def test_prometheus_unavailable_no_zero(monkeypatch):

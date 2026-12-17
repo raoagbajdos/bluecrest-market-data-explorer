@@ -62,6 +62,34 @@ jobs:
         with: {version: '0.13.13'}
       - run: uv sync --locked
       - run: uv run pytest tests/test_mcp.py tests/test_ops.py tests/test_provider_sdk.py --junitxml=.local/sdk-mcp.xml
+      - name: Validate and sanitize SDK/MCP JUnit
+        if: always()
+        run: |
+          uv run python - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          raw = ET.parse('.local/sdk-mcp.xml').getroot()
+          cases = raw.findall('.//testcase')
+          assert cases, 'Required SDK/MCP suite collected no tests'
+          safe = ET.Element('testsuite', name='sdk-mcp', tests=str(len(cases)))
+          failures = 0
+          for original in cases:
+              case = ET.SubElement(safe, 'testcase', name=original.attrib.get('name', 'unknown'), time=original.attrib.get('time', '0'))
+              for status in ('failure', 'error', 'skipped'):
+                  if original.find(status) is not None:
+                      ET.SubElement(case, status, message='Required contract did not pass; raw payload omitted')
+                      failures += 1
+          Path('.local/sanitized').mkdir(parents=True, exist_ok=True)
+          ET.ElementTree(safe).write('.local/sanitized/sdk-mcp.xml', encoding='unicode')
+          assert failures == 0, 'Required SDK/MCP failure, error or unexpected skip'
+          PYXML
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sdk-mcp-sanitized
+          path: .local/sanitized/sdk-mcp.xml
+          include-hidden-files: true
+          if-no-files-found: error
   evaluation-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
