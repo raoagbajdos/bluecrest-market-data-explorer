@@ -259,3 +259,21 @@ def test_rehashing_mismatched_judge_settings_is_not_valid_provenance(setting, va
     report.configuration_id = content_digest(report.configuration)
     with pytest.raises(ValueError):
         gate((report, *fixture[1:]))
+
+
+def test_gate_cli_does_not_echo_rejected_report_values(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    planted = "PRIVATE_POSITION_GATE_TOKEN"
+    (tmp_path / "invalid.json").write_text(json.dumps({"schema_version": planted}))
+    completed = subprocess.run(
+        [sys.executable, "-m", "market_explorer.evaluation_gate", "--reports", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert completed.returncode == 1
+    assert "Evaluation gate failed" in completed.stderr
+    assert planted not in completed.stdout + completed.stderr

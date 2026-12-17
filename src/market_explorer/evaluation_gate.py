@@ -95,8 +95,13 @@ def main():
     args = parser.parse_args()
     try:
         check(args.reports, args.categories, args.commit)
-    except (ValueError, OSError) as exc:
-        print(str(exc), file=sys.stderr)
+    except (ValueError, OSError):
+        # Validation errors can include rejected report values. Report failure
+        # without copying untrusted artefact content into CI/operator logs.
+        print(
+            "Evaluation gate failed: missing, invalid, stale or nonpassing evidence",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
