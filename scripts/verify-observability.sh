@@ -101,17 +101,23 @@ else:
     raise SystemExit('Known gateway actions were not collected by Prometheus')
 progress('gateway_counter', True, gateway_counter_after=after)
 progress('targets')
-targets=requests.get('http://127.0.0.1:19090/api/v1/targets',timeout=5).json()['data']['activeTargets']
-selected=[t for t in targets if t['labels'].get('namespace')=='bluecrest']
-assert {t['labels'].get('service') for t in selected}>={'market-explorer','ops-gateway'},selected
-assert all(t['health']=='up' for t in selected),selected
+import runpy
+readiness=runpy.run_path('scripts/wait-monitoring-rules.py')
+def fetch_targets(timeout):
+    response=requests.get('http://127.0.0.1:19090/api/v1/targets',timeout=timeout)
+    response.raise_for_status()
+    return response.json()
+def observe_targets(state):
+    p=Path('.local/evidence/monitoring-checks.json'); d=json.loads(p.read_text())
+    d['target_discovery']=state
+    p.write_text(json.dumps(d,indent=2,allow_nan=False)+'\n')
+selected=readiness['wait_targets'](fetch_targets,observe_targets)
 progress('targets', True, healthy_target_count=len(selected))
 progress('rules')
 # Prometheus Operator reconciliation and the first rule evaluation are asynchronous.
 # Poll the exact required set, retaining only finite diagnostics; no missing gate
 # or unhealthy/unevaluated rule can become a pass through waiting.
-import runpy
-wait_rules=runpy.run_path('scripts/wait-monitoring-rules.py')['wait_rules']
+wait_rules=readiness['wait_rules']
 def fetch_rules(timeout):
     response=requests.get('http://127.0.0.1:19090/api/v1/rules',timeout=timeout)
     response.raise_for_status()

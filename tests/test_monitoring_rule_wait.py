@@ -139,3 +139,82 @@ def test_late_healthy_response_does_not_rescue_expired_wait():
             now=lambda: NOW,
         )
     assert records[-1]["reason"] == "deadline_exceeded"
+
+
+def target_body():
+    return {
+        "status": "success",
+        "data": {
+            "activeTargets": [
+                {
+                    "labels": {"namespace": "bluecrest", "service": service},
+                    "health": "up",
+                    "lastError": "",
+                }
+                for service in ("market-explorer", "ops-gateway")
+            ]
+        },
+    }
+
+
+def test_targets_missing_then_down_then_healthy_are_independently_required():
+    missing = target_body()
+    missing["data"]["activeTargets"].pop(0)
+    down = target_body()
+    down["data"]["activeTargets"][0]["health"] = "down"
+    sequence = iter([missing, down, target_body()])
+    states = []
+    rows = M["wait_targets"](
+        lambda timeout: next(sequence), states.append, clock=clock(), sleep=lambda _: None
+    )
+    assert len(rows) == 2
+    assert [s["reason"] for s in states] == ["target_set_incomplete", "target_unhealthy", "healthy"]
+    assert states[0]["missing_service_count"] == 1
+    assert states[1]["unhealthy_target_count"] == 1
+
+
+@pytest.mark.parametrize("failure", ["missing", "down", "unknown", "error", "extra_down"])
+def test_persistent_target_faults_fail_with_safe_diagnostics(failure):
+    payload = target_body()
+    target = payload["data"]["activeTargets"][0]
+    if failure == "missing":
+        payload["data"]["activeTargets"].pop(0)
+    if failure in {"down", "unknown"}:
+        target["health"] = failure
+    if failure == "error":
+        target["lastError"] = "confidential source destination"
+    if failure == "extra_down":
+        payload["data"]["activeTargets"].append(
+            {
+                "labels": {"namespace": "bluecrest", "service": "extra"},
+                "health": "down",
+                "lastError": "",
+            }
+        )
+    states = []
+    with pytest.raises(TimeoutError):
+        M["wait_targets"](
+            lambda timeout: payload, states.append, timeout=5, clock=clock(), sleep=lambda _: None
+        )
+    assert states and not any(s["reason"] == "healthy" for s in states)
+    assert "confidential source destination" not in str(states)
+
+
+@pytest.mark.parametrize(
+    "payload", [{}, None, {"status": "success", "data": {"activeTargets": [{}]}}]
+)
+def test_invalid_target_payload_cannot_be_an_empty_success(payload):
+    states = []
+    with pytest.raises(ValueError):
+        M["wait_targets"](lambda timeout: payload, states.append, clock=clock())
+    assert states[-1]["reason"] == "invalid_payload"
+
+
+def test_late_healthy_targets_do_not_rescue_expired_deadline():
+    ticks = iter([0, 0, 61])
+    states = []
+    with pytest.raises(TimeoutError):
+        M["wait_targets"](
+            lambda timeout: target_body(), states.append, timeout=60, clock=lambda: next(ticks)
+        )
+    assert states[-1]["reason"] == "deadline_exceeded"

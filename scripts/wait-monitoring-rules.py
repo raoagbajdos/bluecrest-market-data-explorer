@@ -107,3 +107,79 @@ def wait_rules(
         if state["reason"] == "invalid_payload":
             raise ValueError("Invalid rule discovery response")
         sleep(min(interval, remaining))
+
+
+def inspect_targets(payload: object) -> tuple[list[dict], dict]:
+    """Require both application services and every selected target to be healthy.
+
+    A gateway counter increment proves that gateway's scrape only. The independent
+    application endpoint may still be starting; its absence/down state cannot be
+    substituted with that counter or an empty-list all() result.
+    """
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return [], {"reason": "invalid_payload", "target_count": 0}
+    data = payload.get("data")
+    targets = data.get("activeTargets") if isinstance(data, dict) else None
+    if not isinstance(targets, list) or any(not isinstance(t, dict) for t in targets):
+        return [], {"reason": "invalid_payload", "target_count": 0}
+    if any(not isinstance(t.get("labels"), dict) for t in targets):
+        return [], {"reason": "invalid_payload", "target_count": 0}
+    selected = [t for t in targets if t["labels"].get("namespace") == "bluecrest"]
+    expected = {"market-explorer", "ops-gateway"}
+    services = {
+        t["labels"].get("service") for t in selected if isinstance(t["labels"].get("service"), str)
+    }
+    state = {
+        "target_count": len(selected),
+        "expected_service_count": len(expected),
+        "missing_service_count": len(expected - services),
+        "extra_service_count": len(services - expected),
+    }
+    if any(
+        not isinstance(t.get("health"), str)
+        or (t.get("lastError") is not None and not isinstance(t["lastError"], str))
+        for t in selected
+    ):
+        return selected, {**state, "reason": "invalid_payload"}
+    state.update(
+        unhealthy_target_count=sum(t.get("health") != "up" for t in selected),
+        unknown_health_count=sum(t.get("health") == "unknown" for t in selected),
+        reported_error_count=sum(bool(t.get("lastError")) for t in selected),
+    )
+    if state["missing_service_count"]:
+        return selected, {**state, "reason": "target_set_incomplete"}
+    if state["unhealthy_target_count"] or state["reported_error_count"]:
+        return selected, {**state, "reason": "target_unhealthy"}
+    return selected, {**state, "reason": "healthy"}
+
+
+def wait_targets(
+    fetch: Callable,
+    observe: Callable,
+    *,
+    timeout: float = 60,
+    interval: float = 2,
+    clock: Callable = time.monotonic,
+    sleep: Callable = time.sleep,
+) -> list[dict]:
+    deadline = clock() + timeout
+    attempt = 0
+    while True:
+        remaining = deadline - clock()
+        if remaining <= 0:
+            raise TimeoutError("Required target discovery/health deadline exceeded")
+        attempt += 1
+        try:
+            rows, state = inspect_targets(fetch(min(5, remaining)))
+        except Exception:
+            rows, state = [], {"reason": "request_unavailable", "target_count": 0}
+        remaining = deadline - clock()
+        if remaining <= 0:
+            observe({**state, "reason": "deadline_exceeded", "attempt": attempt})
+            raise TimeoutError("Required target discovery/health deadline exceeded")
+        observe({**state, "attempt": attempt})
+        if state["reason"] == "healthy":
+            return rows
+        if state["reason"] == "invalid_payload":
+            raise ValueError("Invalid target discovery response")
+        sleep(min(interval, remaining))
