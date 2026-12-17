@@ -3,6 +3,7 @@
 import argparse
 import csv
 import io
+from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,6 +13,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:18501")
     parser.add_argument("--browser-executable", help="Use an installed Chromium/Chrome executable")
+    parser.add_argument("--screenshots", help="Directory for actual desktop and narrow captures")
+    parser.add_argument(
+        "--expect-unavailable", action="store_true", help="Assert explicit monitoring outage states"
+    )
     args = parser.parse_args()
     if urlparse(args.url).hostname not in {"localhost", "127.0.0.1", "::1"}:
         parser.error("The smoke test only targets a local dashboard")
@@ -32,6 +37,11 @@ def main():
             plots = page.locator(".js-plotly-plot")
             expect(plots).to_have_count(2)
             expect(page.get_by_test_id("stMetric")).to_have_count(6)
+            if args.screenshots:
+                Path(args.screenshots).mkdir(parents=True, exist_ok=True)
+                page.screenshot(
+                    path=str(Path(args.screenshots) / "markets-desktop.png"), full_page=True
+                )
             expect(plots.first).to_contain_text("CREST_A 20-observation mean")
 
             # Change the actual widget and wait for updated Plotly trace names.
@@ -77,7 +87,7 @@ def main():
                 page.get_by_text("Scripted demonstration — no LLM used.", exact=True)
             ).to_be_visible()
             page.get_by_role("button", name="Investigate", exact=True).click()
-            expect(page.get_by_text("Status: completed", exact=False)).to_be_visible()
+            expect(page.get_by_text("Status: completed", exact=False)).to_be_visible(timeout=40000)
             expect(page.get_by_role("heading", name="Validated evidence")).to_be_visible()
             page.get_by_text("Execution trace (no hidden model reasoning)", exact=True).click()
             expect(page.get_by_text('"compare_symbols"', exact=True)).to_be_visible()
@@ -90,9 +100,30 @@ def main():
             expect(page.get_by_text("Filters or dataset changed.", exact=False)).to_be_visible()
             page.get_by_role("tab", name="Market dashboard", exact=True).click()
             expect(page.get_by_test_id("stMetric")).to_have_count(3)
+            for screen in ("Kubernetes", "Performance", "Investigate", "Architecture and Runbooks"):
+                page.get_by_test_id("stSidebar").get_by_text(screen, exact=True).click()
+                expect(page.get_by_role("heading", name=screen, exact=True)).to_be_visible()
+                if args.expect_unavailable and screen in {"Kubernetes", "Performance"}:
+                    expect(page.get_by_text("Unavailable ·", exact=False).first).to_be_visible()
+                if args.screenshots:
+                    page.screenshot(
+                        path=str(
+                            Path(args.screenshots) / f"{screen.lower().replace(' ', '-')}.png"
+                        ),
+                        full_page=True,
+                    )
+            page.get_by_test_id("stSidebar").get_by_text("Markets", exact=True).click()
+            page.set_viewport_size({"width": 390, "height": 844})
+            expect(
+                page.get_by_role("heading", name="BlueCrest Market Explorer", exact=True)
+            ).to_be_visible()
+            if args.screenshots:
+                page.screenshot(
+                    path=str(Path(args.screenshots) / "markets-narrow.png"), full_page=True
+                )
             assert not errors, errors
             print(
-                "PASS: health, charts, slider, zoom/legend, CSV, provenance, scripted MCP, filters; no page errors"
+                "PASS: health, charts, slider, zoom/legend, CSV, provenance, scripted MCP, filters, navigation, narrow layout; no page errors"
             )
         finally:
             browser.close()

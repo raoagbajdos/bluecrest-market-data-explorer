@@ -95,3 +95,42 @@ def test_provider_failure_preserves_dashboard(monkeypatch):
     assert not app.exception
     assert len(app.metric) == 6
     assert any("Investigation failed: Provider unavailable" in item.value for item in app.error)
+
+
+def test_operational_navigation_is_available_without_monitoring(monkeypatch):
+    monkeypatch.delenv("OPS_GATEWAY_URL", raising=False)
+    monkeypatch.delenv("OPS_GATEWAY_TOKEN", raising=False)
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    for page in [
+        "Kubernetes",
+        "Performance",
+        "Investigate",
+        "Architecture and Runbooks",
+        "Markets",
+    ]:
+        app.sidebar.radio[0].set_value(page).run(timeout=30)
+        assert not app.exception
+    assert len(app.metric) == 6
+
+
+def test_incident_submit_only_and_scope(monkeypatch):
+    calls = []
+
+    async def investigate(question, workload_id):
+        calls.append(workload_id)
+        return {
+            "summary": "Observed workload evidence",
+            "mode": "Scripted demonstration",
+            "facts": [],
+            "termination_reason": "completed",
+        }
+
+    monkeypatch.setattr("market_explorer.ops_agent.investigate", investigate)
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    app.sidebar.radio[0].set_value("Investigate").run(timeout=30)
+    assert calls == []
+    app.button[0].click().run(timeout=30)
+    assert calls == ["market-explorer"]
+    app.selectbox[0].set_value("incident-demo").run(timeout=30)
+    assert calls == ["market-explorer"]
+    assert any("Workload changed" in item.value for item in app.info)

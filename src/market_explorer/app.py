@@ -6,17 +6,33 @@ import os
 
 import streamlit as st
 
-from market_explorer.analytics import METRICS, calculate, describe
+from market_explorer.analytics import METRICS, describe
 from market_explorer.charts import price_chart
 from market_explorer.data import load_dataset
+from market_explorer.design import header
+from market_explorer.market_service import calculate
+from market_explorer.metrics import ensure_server
+from market_explorer.ops_views import global_context, render
 
 st.set_page_config(page_title="BlueCrest Market Explorer", page_icon="📈", layout="wide")
-st.title("BlueCrest Market Explorer")
-st.caption("SYNTHETIC DATA · Educational technical assignment · No affiliation with BlueCrest")
+header(st)
+try:
+    ensure_server(port=int(os.environ.get("MARKET_METRICS_PORT", "9100")))
+except (OSError, ValueError, RuntimeError) as exc:
+    st.warning(f"Metrics endpoint unavailable: {exc}")
+with st.sidebar:
+    page = st.radio(
+        "Navigation",
+        ["Markets", "Kubernetes", "Performance", "Investigate", "Architecture and Runbooks"],
+    )
+global_context()
+if page != "Markets":
+    render(page)
+    st.stop()
 try:
     # Reload and hash actual bytes on each rerun: never serve an unnoticed old file.
     snapshot = load_dataset()
-except (OSError, ValueError) as exc:
+except (OSError, ValueError, RuntimeError) as exc:
     st.error(f"Required dataset is invalid: {exc}")
     st.stop()
 info = describe(snapshot)
