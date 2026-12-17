@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 
+from market_explorer.agent_release import CURRENT_RELEASE_VERSION
 from market_explorer.budget import ExecutionBudget, Limits
 from market_explorer.ops_agent import investigate
 from market_explorer.provider import ScriptedSteps
@@ -13,7 +14,7 @@ from market_explorer.provider import ScriptedSteps
 WORKLOADS = ("market-explorer", "incident-demo")
 
 
-async def run(workload: str, release_id: str = "operations-1.0.0") -> dict:
+async def run(workload: str, release_id: str = f"operations-{CURRENT_RELEASE_VERSION}") -> dict:
     """The worker chooses a small plan, while production code enforces every call.
 
     Example: deployment evidence is stored first, events second, then finalisation
@@ -51,7 +52,7 @@ async def run(workload: str, release_id: str = "operations-1.0.0") -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
-    parser.add_argument("--release", default="operations-1.0.0")
+    parser.add_argument("--release", default=f"operations-{CURRENT_RELEASE_VERSION}")
     destination = parser.add_mutually_exclusive_group(required=True)
     destination.add_argument("--output", type=Path)
     destination.add_argument("--stdout", action="store_true")

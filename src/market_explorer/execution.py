@@ -96,15 +96,21 @@ def finish(execution, answer, budget, provider):
 
     supplied = getattr(provider, "usage", {})
     execution["usage"] = {
-        "state": supplied.get("state")
-        if supplied.get("state") in {"complete", "partial", "unavailable"}
-        else "unavailable",
-        "input_tokens": supplied.get("input_tokens")
-        if type(supplied.get("input_tokens")) is int and supplied["input_tokens"] >= 0
-        else None,
-        "output_tokens": supplied.get("output_tokens")
-        if type(supplied.get("output_tokens")) is int and supplied["output_tokens"] >= 0
-        else None,
+        "state": (
+            supplied.get("state")
+            if supplied.get("state") in {"complete", "partial", "unavailable"}
+            else "unavailable"
+        ),
+        "input_tokens": (
+            supplied.get("input_tokens")
+            if type(supplied.get("input_tokens")) is int and supplied["input_tokens"] >= 0
+            else None
+        ),
+        "output_tokens": (
+            supplied.get("output_tokens")
+            if type(supplied.get("output_tokens")) is int and supplied["output_tokens"] >= 0
+            else None
+        ),
         "cost": None,
     }
     identity = {

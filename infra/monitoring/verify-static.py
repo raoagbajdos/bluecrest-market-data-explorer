@@ -29,28 +29,28 @@ def check_stack(path, repository):
     )
     for key in ("prometheus", "grafana", "alertmanager"):
         namespace, name, _, target_port = access[key]
-        assert namespace == "monitoring" and name in services, (
-            f"Access service absent from rendered chart: {name}"
-        )
-        assert target_port in [p["port"] for p in services[name]["spec"]["ports"]], (
-            f"Access port differs from rendered Service: {name}"
-        )
+        assert (
+            namespace == "monitoring" and name in services
+        ), f"Access service absent from rendered chart: {name}"
+        assert target_port in [
+            p["port"] for p in services[name]["spec"]["ports"]
+        ], f"Access port differs from rendered Service: {name}"
     prometheus = access["prometheus"][1]
     assert any(
         x.get("kind") == "Prometheus" and x["metadata"]["name"] == prometheus for x in objects
     ), "Prometheus CR/Service names differ"
     values = yaml.safe_load((repository / "infra/helm/market-explorer/values.yaml").read_text())
     url = urlparse(values["gateway"]["prometheusUrl"])
-    assert url.hostname == prometheus + ".monitoring" and url.port == access["prometheus"][3], (
-        "Gateway URL differs from actual monitoring Service"
-    )
+    assert (
+        url.hostname == prometheus + ".monitoring" and url.port == access["prometheus"][3]
+    ), "Gateway URL differs from actual monitoring Service"
     script = (repository / "scripts/verify-observability.sh").read_text()
-    assert re.search(r"get prometheus ([\w-]+)", script).group(1) == prometheus, (
-        "Verifier Prometheus CR name differs"
-    )
-    assert re.search(r"get secret ([\w-]+)", script).group(1) == "prometheus-" + prometheus, (
-        "Operator generated-secret name differs"
-    )
+    assert (
+        re.search(r"get prometheus ([\w-]+)", script).group(1) == prometheus
+    ), "Verifier Prometheus CR name differs"
+    assert (
+        re.search(r"get secret ([\w-]+)", script).group(1) == "prometheus-" + prometheus
+    ), "Operator generated-secret name differs"
     for name in re.findall(
         r"service/(bluecrest-monitoring-[\w-]+)",
         script + "\n" + (repository / "scripts/incident-demo.sh").read_text(),
@@ -76,9 +76,9 @@ def main():
             for panel in dashboard["panels"]:
                 for target in panel["targets"]:
                     expression = target["expr"]
-                    assert '\\"' not in expression, (
-                        f"Literal escaped quotes in {path}: {expression}"
-                    )
+                    assert (
+                        '\\"' not in expression
+                    ), f"Literal escaped quotes in {path}: {expression}"
                     expression = expression.replace("$namespace", "bluecrest").replace(
                         "$workload", "market-explorer"
                     )
@@ -88,9 +88,9 @@ def main():
                         text=True,
                         check=True,
                     )
-                    assert result.stdout.strip() and "parse error" not in result.stdout.lower(), (
-                        result
-                    )
+                    assert (
+                        result.stdout.strip() and "parse error" not in result.stdout.lower()
+                    ), result
                     count += 1
     print(f"{count} actual decoded dashboard target expressions passed promtool parsing")
     if args.rendered_stack:

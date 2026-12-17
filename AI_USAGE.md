@@ -401,3 +401,38 @@ history/redaction and all other detections remain enabled. The original source-s
 cancelled. Actual re-scan covered116 commits with0 unignored findings; locked dependency
 auditing reported0 known advisories. No credential was rotated or invented, and no
 broad allowlist or history rewrite was used.
+
+
+## Main consolidation and formatter review — 2026-12-17
+
+The owner authorised merging all verified remote work to main and deleting merged
+branches, with Black, YAML linting, explanatory comments and an assessment of
+kagent/Komodor. ChatGPT inspected both remote branches and PR1, then materialised
+and verified the latest174ba42 source instead of editing the earlier staging copy.
+The remote inventory does not include uncommitted or unpushed laptop files.
+
+Three scoped workers researched current official platform documentation, configured
+Black/editor/lock integration, and reviewed the release-byte contract while adding
+crucial Python comments. The coordinator owned CI/YAML comments, documentation
+consolidation, whole-source formatting, actual checks and the authorised merge flow.
+A separate reviewer checked AST-preserving formatting, release archives, helper
+negative paths and toolchain compatibility. These are development roles, not
+additional runtime agents or authenticated enterprise reviewers.
+
+Key prompt summaries:
+
+- Preserve newer VS Code commits; inspect actual heads and test the combined source
+  before merging. Delete only a branch whose current tip is included in main.
+- Use Black as the single formatter, keep Ruff linting and minimise lock changes.
+- Treat implementation-byte hashes as a real contract. Keep1.0.0 immutable, review
+  new1.0.1 manifests and reject overwrite or incompatible shared schema changes.
+- Explain why code/YAML boundaries exist: evidence projection, advisory memory,
+  credentials, readiness, finite jobs and denied network paths.
+- Assess kagent and Komodor from current primary sources, distinguish Komodo, and
+  document compatibility, permissions, data flows and costs before adding a platform.
+
+Local verification is recorded in REPORT. Initial missing-Helm and proxy-dependent
+SDK-test failures were corrected without skips or weakened assertions. The full
+workflow now covers relevant PR/main changes; final Actions and merge outcomes
+belong to their exact commit/run records on PR1. No model request, cloud resource,
+external SRE platform installation or assignment submission was performed.

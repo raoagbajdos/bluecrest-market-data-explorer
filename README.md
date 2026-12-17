@@ -11,6 +11,16 @@ credentials. Scripted decisions are labelled **no LLM used**. Actual evidence an
 remaining blockers are recorded in [REPORT.md](REPORT.md); source presence and
 static validation do not establish a successful deployment.
 
+## Working on main
+
+`main` is the ongoing development branch after this consolidation. Before editing
+on another machine, inspect `git status`, fetch/prune the remote, switch to `main`
+and use a fast-forward-only pull. Preserve any uncommitted or unpushed VS Code work;
+remote branch cleanup does not transfer files that only exist on your laptop.
+Never reset or force-push to hide a divergence. Use coherent `feat: ...` commits
+and run the relevant checks before pushing. The final integration PR is temporary;
+future work follows this main-only preference until the owner changes it.
+
 ## Start from a clean checkout
 
 Use Python 3.12 and uv; dependency versions resolve from the committed lockfile.
@@ -42,7 +52,7 @@ See the [data contract](docs/DATA_CONTRACT.md).
 | Reproducible financial values | `analytics.py`, `market_service.py` | Independent hand fixture/invariants; UI and MCP share services. |
 | Container | `Dockerfile` | Locked non-root build and writable `/tmp`; actual build/run status belongs in REPORT. |
 | Kubernetes without paid cloud | Existing Helm chart and owned kind controller | All profiles render/schema-check; actual install requires a working Docker daemon. |
-| GitHub Actions | `.github/workflows` | Required static/offline/app-kind gates; full and paid-model workflows separate. Local checks are not remote CI results. |
+| GitHub Actions | `.github/workflows` | Required static/offline/app-kind gates; full SRE integration runs on relevant PR/main changes and manually. Paid-model workflow stays separate. |
 | Document AI use and key prompts | `AI_USAGE.md`, preserved requests, `instructions.md` | Actual roles, review findings and limitations; no invented benchmark scores. |
 | Optional cloud | `azure.yaml`, `infra/azure`, Azure controller | Same application chart; static checks do not establish AKS deployment. |
 
@@ -76,7 +86,7 @@ how to exercise each integration, not a claim that every optional check has run.
 | Azure Developer CLI (`azd`) | Environment/infra lifecycle and explicit deployment hooks | `azure.yaml` requiredVersions and `scripts/azure.py` | Optional Azure | `make azure-doctor`, `make azure-validate`; no native Helm feature flag is silently enabled. |
 | Bicep: Azure infrastructure language | One declarative owner for dedicated AKS/ACR resources and image-pull assignment | `infra/azure`; compiler version checked by Azure validation | Optional Azure | Compile/static validation; no Terraform implementation or successful provisioning is implied. |
 | GitHub Actions | Repeatable required checks and ephemeral Linux kind integration | `.github/workflows`; pinned action SHAs/tool installs | CI | actionlint and actual workflow runs; skipped/failed prerequisites and missing reports fail the aggregate gate. |
-| Ruff/mypy | One formatter/linter and selected type checker | `pyproject.toml`, lock, `.editorconfig`, `.vscode` | Development | Non-mutating commands below; third-party typing is permissive, no unsafe fixes on save. |
+| Black/Ruff/mypy | Black formats Python; Ruff lints/import-checks; mypy checks selected types | `pyproject.toml`, lock, `.editorconfig`, `.vscode` | Development | Non-mutating commands below; third-party typing is permissive, no unsafe fixes on save. |
 | pytest/Playwright | Behaviour, protocol, SDK transport and rendered-browser tests | `tests`, `scripts/browser-smoke.py`; project/lock | Development/CI | Separate evidence categories; mocks/scripted choices do not measure live model reliability. |
 | Gitleaks/pip-audit | Read-only secret-history and known-dependency-advisory scans | `scripts/security-check.sh`, pinned archive hash in CI | Development/CI | `bash scripts/security-check.sh`; advisory lookup needs network, findings fail the gate, no automatic fixes. |
 | yamllint/actionlint/kubeconform/promtool | Different checks for YAML, workflows, rendered resources and monitoring expressions | `.yamllint`, workflow/tool pins, schema directory | Development/CI | Validation commands below; raw Go templates excluded from generic YAML, external CRD catalogue gaps remain documented. |
@@ -132,7 +142,7 @@ optional [configuration](mcp.playwright.json). Runtime allowlists remain narrow.
 
 ## Governed lifecycle reviewer path
 
-Three packaged releases (`market-1.0.0`, `operations-1.0.0`, `judge-1.0.0`)
+Three current packaged releases (`market-1.0.1`, `operations-1.0.1`, `judge-1.0.1`)
 bind prompts, discovered tools, schemas, provider settings, budgets and policies to
 content digests. Runtime verifies them before dependent work. Current reports bind
 the complete configuration and immutable memory snapshot; old schema-v1 evidence
@@ -295,7 +305,7 @@ Offline checks:
 
 ```sh
 uv run ruff check .
-uv run ruff format --check .
+uv run --locked black --check .
 uv run mypy src
 uv run pytest
 uv run python -m market_explorer.startup
@@ -333,40 +343,34 @@ BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation \
 Ordinary CI makes no paid model calls. Live outcomes, provider usage, normalized
 scripted decisions, real SDK wire tests, real MCP calls, development assessments
 and optional LLM judging are separate categories. Missing usage/cost is unavailable,
-not zero. No judge or broad development-agent benchmark is implied by offline tests.
+not zero. No live judge calibration or broad development-agent benchmark is implied by offline tests.
 
-## Planned agent lifecycle and SRE extension
+## Optional platform integrations and remaining work
 
-The next implementation brief is [AGENT_LIFECYCLE_REQUEST.md](docs/AGENT_LIFECYCLE_REQUEST.md).
-This is a **proposed extension**, not a claim that the features below have shipped.
-It builds on the existing application-owned agent loops, MCP gateway and common
-evaluation gate. It does not introduce a competing agent framework.
+The governed releases, scoped memory, judge adapter, simulated strategy search and
+finite investigation Job are implemented in the reviewer path above. Their tests
+and actual execution evidence are linked from [REPORT](REPORT.md). The original
+[lifecycle build brief](docs/AGENT_LIFECYCLE_REQUEST.md) is an acceptance reference,
+not an instruction to rebuild those features or claim live-model improvement.
 
-| Capability | Current boundary | Proposed addition |
+| Optional capability | Current status | Next evidence required |
 | --- | --- | --- |
-| Agent releases | Source/configuration evidence exists; some prompt/tool versions are fixed strings. | Immutable release manifests covering prompts, tools, policies and model settings, bound to build provenance. |
-| Agent memory | Request-local evidence; no governed persistent knowledge store. | Reviewed, scoped and expiring operational lessons; fresh telemetry remains authoritative. |
-| LLM-as-judge | Category reserved; no judge runner or executed judge cases. | Optional calibrated assessment that cannot override deterministic failures. |
-| Hill climbing | No optimiser or automatic promotion. | Bounded offline strategy experiments with a separate holdout and human promotion. |
-| In-cluster investigator | UI investigations execute in the application process when deployed. | Optional one-shot Kubernetes Job reusing the operations loop and gateway. |
-| Lens | No Lens GUI acceptance evidence. | Optional [desktop reviewer workflow](docs/LENS.md), reusing the cluster and Prometheus. |
-| AKS Automatic | Current Azure sandbox is conventional Base/Free AKS; cloud acceptance is unexecuted. | Optional managed profile through the same azd/Bicep entry point and Helm chart; see [quality and cloud specification](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
+| AKS Automatic | Specified, not implemented or provisioned. | Compatible Bicep/identity/network profile and explicitly approved cloud acceptance; [design](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
+| Lens | Operator setup documented; no GUI acceptance claimed. | Actual desktop connection and relevant views under the intended credentials; [guide](docs/LENS.md). |
+| kagent | Researched external platform; not installed. | Resolve pinned-release prerequisites, implement a scoped remote MCP adapter and prove permission/traffic boundaries; [assessment](docs/SRE_AGENT_PLATFORM_OPTIONS.md). |
+| Komodor | Researched enterprise option; no account or integration. | Confirm managed mode, identity, data handling, costs and a bounded pilot; [assessment](docs/SRE_AGENT_PLATFORM_OPTIONS.md). |
+| Foundry / Azure SRE Agent | Production options, not part of the demonstrated runtime. | Approved enterprise identity, model routing, governance and end-to-end acceptance; [roadmap](docs/PRODUCTION_ROADMAP.md). |
 
-Preserve the now-verified Linux CI application and full-profile Kubernetes
-acceptance. The Mac's unsupported container runtime remains a separate local
-limitation. The extension must address two boundaries: bounded logs are not redacted logs,
-and the enforcing application NetworkPolicy does not currently allow hosted-model
-egress. Neither more agent instructions nor a judge resolves those issues.
+Structured disclosure withholds free-form operational text before optional model
+calls. Hosted-model egress remains disabled in the enforcing local network
+profile. A future integration must preserve both the data boundary and effective
+permissions; a configured tool or agent instruction does not establish either.
 
-The [production roadmap](docs/PRODUCTION_ROADMAP.md) maps the reported hybrid,
-on-premises and single-live-cluster context to prerequisites and acceptance evidence.
-Microsoft Foundry and Azure SRE Agent are separately evaluated options; an AKS
-deployment is not automatically an integration with either service.
-
-[AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) maps existing unit,
-regression, integration and smoke coverage to the next acceptance criteria. It
-limits additional visible features to an evidence summary/export, image-security
-evidence, and one chart built on existing deterministic analytics.
+[AKS_AUTOMATIC_AND_QUALITY.md](docs/AKS_AUTOMATIC_AND_QUALITY.md) also records the
+bounded feature backlog: consolidated evidence export, exact-image security/SBOM
+and an additional chart. These remain distinct from the already implemented
+lifecycle capabilities. The reported BlueCrest hybrid/on-premises infrastructure
+is interview context, not a verified inventory of their production systems.
 
 ## Troubleshooting, evidence and limits
 

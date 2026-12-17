@@ -1,6 +1,6 @@
 # Codex implementation request: governed agent lifecycle and Kubernetes operations
 
-**Status:** proposed work, not implementation evidence. Refreshed on 17 December 2026 against `4df764a1da5fc18f40e737d491f925b94604c153` of `raoagbajdos/bluecrest-market-data-explorer`, superseding the earlier baseline at `0da7a47`. Read the current worktree before acting: later commits and concurrent user changes take precedence over assumptions in this document. Do not reset or overwrite them. The companion [AKS Automatic and quality specification](AKS_AUTOMATIC_AND_QUALITY.md) defines the optional cloud profile, current test coverage and limited feature backlog.
+**Status:** historical build brief and acceptance reference. The governed lifecycle was implemented on the consolidation source branch at `174ba42ac1ad26e2b2fe230899e12554b8e18f5f`; read the current README, release guide and REPORT for executed behaviour. Preserve later and concurrent changes. The original requirements below explain design intent and must not be mistaken for a fresh backlog. AKS Automatic, enterprise platform integration, Lens GUI acceptance and live-model calibration remain separate optional work. The current formatter is Black; the companion [quality specification](AKS_AUTOMATIC_AND_QUALITY.md) describes remaining infrastructure work.
 
 Copy the instructions below into Codex in the repository's VS Code workspace.
 
@@ -236,7 +236,7 @@ Run focused tests while building, then the appropriate repository gates. These e
 # Formatting, types, executable contracts and application startup.
 uv sync --locked
 uv run ruff check .
-uv run ruff format --check .
+uv run --locked black --check .
 uv run mypy src
 uv run pytest
 uv run python -m market_explorer.startup

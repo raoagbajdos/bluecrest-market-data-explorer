@@ -291,6 +291,8 @@ async def investigate(
         else ScriptedProvider(release.manifest.strategy)
     )
     release.validate_provider(provider)
+    # Lessons can suggest what to inspect, but stay separate from current evidence.
+    # A stored incident cannot establish the health of today's running workload.
     memory = (
         memory_store.retrieve(MemoryScope("kind-bluecrest-demo", workload_id), limit=3)
         if memory_store is not None
@@ -341,6 +343,9 @@ async def investigate(
                 ):
                     await session.initialize()
                     discovered = (await session.list_tools()).tools
+                    # Compare the real server's tool schemas with the reviewed
+                    # release before accepting proposals. A familiar tool name
+                    # alone does not prove its arguments still mean the same thing.
                     verify_tool_contract(release, discovered)
                     schemas = {t.name: t.inputSchema for t in discovered}
                     for index in range(7):
@@ -360,6 +365,9 @@ async def investigate(
                             break
                         if index == 6:
                             break
+                        # The model proposes a call; deterministic code checks its
+                        # name, arguments and scope. The gateway then independently
+                        # enforces Kubernetes ownership and read permissions.
                         name, args = validate_proposal(proposal, context, schemas)
                         if not evidence and name != "get_deployment_details":
                             raise ValueError("Workload ownership must be observed first")
@@ -372,6 +380,9 @@ async def investigate(
                             if result.isError:
                                 raise ValueError("MCP rejected diagnostic request")
                             data = result.structuredContent or json.loads(result.content[0].text)
+                            # Verify the source envelope before creating its safe
+                            # disclosure view. Only that approved view enters the
+                            # next model context, execution trace and final report.
                             verify_incident_evidence(data)
                             data = release_evidence(data, role="operations", scope=context)
                             if (
@@ -397,9 +408,11 @@ async def investigate(
                             name,
                             args,
                             started_at,
-                            "unavailable"
-                            if data["state"] in {"unavailable", "withheld"}
-                            else "success",
+                            (
+                                "unavailable"
+                                if data["state"] in {"unavailable", "withheld"}
+                                else "success"
+                            ),
                             data["evidence_id"],
                         )
                         record_tool(

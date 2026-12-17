@@ -27,12 +27,14 @@ def summarize(source: Path, destination: Path, job_status: str):
                         states.append(
                             {
                                 "name": row["name"],
-                                "state": row.get("state")
-                                if row.get("state") in {"inactive", "pending", "firing"}
-                                else "unavailable",
-                                "evaluation_health": "ok"
-                                if row.get("health") == "ok"
-                                else "unavailable",
+                                "state": (
+                                    row.get("state")
+                                    if row.get("state") in {"inactive", "pending", "firing"}
+                                    else "unavailable"
+                                ),
+                                "evaluation_health": (
+                                    "ok" if row.get("health") == "ok" else "unavailable"
+                                ),
                             }
                         )
         except (ValueError, OSError):

@@ -178,12 +178,14 @@ def verify_existing_resource(
 
 
 def validate_worker_report(result: dict, workload: str, state: dict) -> None:
-    from market_explorer.agent_release import load_release
+    from market_explorer.agent_release import CURRENT_RELEASE_VERSION, load_release
     from market_explorer.result_models import validate_incident_output
 
     if result.get("status") != "completed" or result.get("termination_reason") != "completed":
         raise ValueError("Worker did not complete")
-    expected = load_release(role="operations", release_id="operations-1.0.0").identity()
+    expected = load_release(
+        role="operations", release_id=f"operations-{CURRENT_RELEASE_VERSION}"
+    ).identity()
     if result.get("release") != expected or result.get("execution", {}).get("release") != expected:
         raise ValueError("Worker release identity mismatch")
     if result["execution"].get("commit") != state.get("commit"):

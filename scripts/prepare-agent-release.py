@@ -7,6 +7,7 @@ or a mechanism to alter a running process. Immutable images are the rollback uni
 
 import argparse
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -29,8 +30,16 @@ def prepare(role: str, version: str, strategy: str, resource_root: Path) -> dict
 
     schema = {"market": MarketAnalysis, "operations": IncidentReport, "judge": Grade}[role]
     path = f"schemas/{role}-v2.json"
-    (resource_root / path).parent.mkdir(parents=True, exist_ok=True)
-    (resource_root / path).write_text(json.dumps(schema.model_json_schema(), indent=2) + "\n")
+    schema_path = resource_root / path
+    definition = schema.model_json_schema()
+    if schema_path.exists():
+        # Existing manifests reference this shared asset. A changed schema needs
+        # its own reviewed asset version instead of rewriting their dependency.
+        if json.loads(schema_path.read_text()) != definition:
+            raise ValueError("A changed result schema needs a new reviewed schema asset")
+    else:
+        schema_path.parent.mkdir(parents=True, exist_ok=True)
+        schema_path.write_text(json.dumps(definition, indent=2) + "\n")
 
     def asset(path: str, encoding: str = "json") -> dict:
         raw = (resource_root / path).read_bytes()
@@ -63,24 +72,49 @@ def prepare(role: str, version: str, strategy: str, resource_root: Path) -> dict
     return manifest.model_dump()
 
 
+def version_argument(value: str) -> str:
+    """Validate before using a version in a filename or preparing any resources."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
+        raise argparse.ArgumentTypeError("Use a numeric major.minor.patch version")
+    return value
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", type=version_argument, required=True)
     parser.add_argument("--write-reviewed-resources", action="store_true")
     args = parser.parse_args()
     resource_root = (
         RESOURCES if args.write_reviewed_resources else ROOT / ".local/release-proposals/resources"
     )
-    if not args.write_reviewed_resources:
-        # A proposal contains its own schema/assets. Preparing it must not alter
-        # the installed/incumbent release, even if the schema has changed.
-        shutil.copytree(RESOURCES, resource_root, dirs_exist_ok=True)
-    for role in ("market", "operations", "judge"):
-        body = prepare(role, "1.0.0", "baseline", resource_root)
+    roles = ("market", "operations", "judge")
+    names = [f"{role}-{args.version}.json" for role in roles]
+    try:
+        # Reusing an identifier would give different bytes the same reviewed
+        # version. Refuse both existing package releases and earlier proposals.
+        if any(
+            (root / "releases" / name).exists()
+            for root in (RESOURCES, resource_root)
+            for name in names
+        ):
+            raise ValueError("Choose a new release version")
+        if not args.write_reviewed_resources:
+            # A proposal contains its own schema/assets. Preparing it must not alter
+            # the installed/incumbent release, even if the schema has changed.
+            shutil.copytree(RESOURCES, resource_root, dirs_exist_ok=True)
+        # Validate every role before publishing any manifest. A rejected schema
+        # must not leave a partly prepared set advertised as a complete release.
+        bodies = {role: prepare(role, args.version, "baseline", resource_root) for role in roles}
         destination = resource_root / "releases"
         destination.mkdir(parents=True, exist_ok=True)
-        path = destination / f"{role}-1.0.0.json"
-        path.write_text(json.dumps(body, indent=2) + "\n")
-        print(f"Prepared {role}: {content_digest(body)}")
+        for role, body in bodies.items():
+            path = destination / f"{role}-{args.version}.json"
+            with path.open("x") as handle:
+                handle.write(json.dumps(body, indent=2) + "\n")
+            print(f"Prepared {role}: {content_digest(body)}")
+    except (OSError, ValueError):
+        print("Release preparation failed: use a new version and compatible reviewed assets")
+        return 1
     return 0
 
 

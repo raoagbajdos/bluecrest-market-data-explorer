@@ -239,9 +239,11 @@ async def _investigate(
     params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "market_explorer.market_mcp"],
-        env={"MARKET_DATA_PATH": snapshot.source_path}
-        if getattr(snapshot, "source_path", None)
-        else None,
+        env=(
+            {"MARKET_DATA_PATH": snapshot.source_path}
+            if getattr(snapshot, "source_path", None)
+            else None
+        ),
     )
     async with (
         stdio_client(params) as (read, write),

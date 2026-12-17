@@ -127,12 +127,12 @@ async def run_live(args):
     available = any(row.get("input_tokens") is not None for row in usage_rows)
     usage = {
         "state": "complete" if complete else "partial" if available else "unavailable",
-        "input_tokens": sum(row.get("input_tokens") or 0 for row in usage_rows)
-        if available
-        else None,
-        "output_tokens": sum(row.get("output_tokens") or 0 for row in usage_rows)
-        if available
-        else None,
+        "input_tokens": (
+            sum(row.get("input_tokens") or 0 for row in usage_rows) if available else None
+        ),
+        "output_tokens": (
+            sum(row.get("output_tokens") or 0 for row in usage_rows) if available else None
+        ),
         "cost": None,
         "repetitions": len(repetitions),
         "budget": budget.snapshot(),
@@ -140,9 +140,7 @@ async def run_live(args):
     outcome = (
         "errored"
         if any(row["outcome"] == "errored" for row in repetitions)
-        else "passed"
-        if all(row["outcome"] == "passed" for row in repetitions)
-        else "failed"
+        else "passed" if all(row["outcome"] == "passed" for row in repetitions) else "failed"
     )
     run_id = str(uuid.uuid4())
     detail_name = f"live-repetitions-{run_id}.jsonl"
@@ -184,9 +182,11 @@ async def run_live(args):
                 case_id=case.case_id,
                 outcome=outcome,
                 duration_seconds=time.monotonic() - started,
-                termination_reason="all_repetitions_passed"
-                if outcome == "passed"
-                else "required_repetition_failed",
+                termination_reason=(
+                    "all_repetitions_passed"
+                    if outcome == "passed"
+                    else "required_repetition_failed"
+                ),
                 evidence=[detail_name],
                 explanation=f"{len(repetitions)} live repetitions on hand-prices-v1; all repetitions required. No broad reliability claim.",
                 process_exit_code=None,

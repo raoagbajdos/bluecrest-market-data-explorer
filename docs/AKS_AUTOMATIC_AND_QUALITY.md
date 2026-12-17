@@ -2,21 +2,21 @@
 
 **Status: Codex implementation addendum. AKS Automatic is optional proposed work,
 not an implemented or provisioned profile.** Reviewed on 17 December 2026 against
-`main` at `4df764a1da5fc18f40e737d491f925b94604c153`. Read the current worktree and
+`main` at `4df764a`, refreshed against consolidation source `174ba42` on the same date. Read the current worktree and
 [REPORT.md](../REPORT.md) before editing; preserve later and concurrent changes.
 This extends [AGENT_LIFECYCLE_REQUEST.md](AGENT_LIFECYCLE_REQUEST.md) and the
 [production roadmap](PRODUCTION_ROADMAP.md), without replacing their contracts.
 
 ## 1. Start from the actual verified baseline
 
-The project has progressed beyond the earlier deployment blocker. The inspected
-report records **252 passing collected pytest tests**, evaluated at `bf4616c`, plus
-23 catalogue cases. These are overlapping forms of evidence, not 275 distinct
-tests and not 252 isolated unit tests. The current required
-[Checks run](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50078643867)
-passed all 11 required jobs. An earlier
-[full-kind run](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076159932)
-also passed. Preserve each artifact's actual source SHA and environment.
+The project has progressed beyond the earlier deployment blocker and initial
+252-test baseline. Before consolidation, the inspected lifecycle implementation
+recorded **405 collected pytest tests** and 29 overlapping catalogue cases at
+`1bea410`. Required [Checks at final source174ba42](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50098662516)
+also passed all 11 jobs, while the [full profile at1bea410](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50095179621)
+passed monitoring, RBAC/network, worker/cancellation and incident recovery. Current
+consolidation checks and release1.0.1 are recorded in REPORT and their exact-commit
+Actions runs. The catalogue and full suite overlap; do not add their counts.
 
 The Mac's unsupported Podman shim remains a **local** blocker; it does not negate
 successful execution on the supported hosted runner. Conversely, those local-kind
@@ -94,8 +94,8 @@ NGINX: new AKS 1.36 Automatic clusters use Gateway API application routing.
   Autoscaling availability is not a reason to add an HPA without application work.
 - [ ] Preserve restricted service accounts, token-mount decisions, non-root
   execution, seccomp, dropped capabilities, probes and writable-path limits.
-  The current change set targets gateway seccomp and safe browser artifacts;
-  verify their implementation and executed results in the current diff/REPORT.
+  Gateway seccomp and selected browser artifacts are implemented; preserve their
+  regression checks and verify any further change against its actual commit.
 - [ ] Keep hosted-model egress separately designed and opt-in. Neither Automatic
   nor workload identity decides which incident fields may leave the network.
 
@@ -118,12 +118,12 @@ NGINX: new AKS 1.36 Automatic clusters use Gateway API application routing.
 | Layer | Existing evidence at the inspected baseline | Required addition |
 | --- | --- | --- |
 | Unit and contract tests | Pure analytics, validation, budgets, parsers and controller contracts within pytest | Profile parsing, resource compatibility, identity selection and failure-before-dispatch cases |
-| Regression suite | 252 tests reported at the recorded commit | Run the suite after executable changes; add a reproducer for each fixed defect |
+| Regression suite | 405 tests at the pre-consolidation lifecycle revision; current results in REPORT | Run the suite after executable changes; add a reproducer for each fixed defect |
 | SDK/MCP integration | Real SDK with controlled HTTP transport; actual MCP subprocess lifecycle | New adapter/manifest/memory/judge contracts as lifecycle features are implemented |
 | UI smoke | Standalone and deployed application/browser checks | Preserve charts, CSV, navigation and truthful unavailable states; verify approved artifact fields |
 | Kubernetes acceptance | Required app-kind checks and earlier full-profile success | New profile renders; approved cloud smoke and denials remain separate future evidence |
 | Static/security gates | Formatting, types, YAML/actions, schemas, secret history scan and locked dependency audit | Exact-image OS/package scan, SBOM and downloaded-tool integrity |
-| Agent evaluations | 23 deterministic/integration/scripted catalogue cases | Actual judge/release/memory/optimiser cases; ordinary CI remains credential-free |
+| Agent evaluations | 29 overlapping offline catalogue cases including lifecycle contracts | Preserve executed adapter/release/memory/optimiser cases; live-model calibration stays separate and opt-in |
 
 Do not create a second independent evaluation catalogue or relabel mocked Azure
 responses as cloud acceptance. Use the existing required-result gate. Missing

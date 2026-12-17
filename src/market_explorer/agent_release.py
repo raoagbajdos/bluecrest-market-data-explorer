@@ -21,6 +21,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from market_explorer.budget import Limits
 
 Role = Literal["market", "operations", "judge"]
+# Release selection is reviewed application configuration. A patch release binds
+# the reformatted/commented source; the original 1.0.0 manifests remain immutable.
+CURRENT_RELEASE_VERSION = "1.0.1"
 SHA = r"^[0-9a-f]{64}$"
 MEMORY_POLICY = {
     "version": "reviewed-memory-v1",
@@ -206,7 +209,9 @@ def load_release(
     from market_explorer.data_release import POLICY_DIGEST
     from market_explorer.result_models import IncidentReport, MarketAnalysis
 
-    selected = release_id or os.environ.get(f"{role.upper()}_AGENT_RELEASE", f"{role}-1.0.0")
+    selected = release_id or os.environ.get(
+        f"{role.upper()}_AGENT_RELEASE", f"{role}-{CURRENT_RELEASE_VERSION}"
+    )
     if not re.fullmatch(rf"{role}-\d+\.\d+\.\d+", selected):
         raise ValueError("Invalid role-specific release identifier")
     try:
@@ -228,6 +233,9 @@ def load_release(
     Limits(**m.budget)
     if any(value > vars(Limits())[key] for key, value in m.budget.items()):
         raise ValueError("Release cannot relax hard budget ceilings")
+    # These hashes bind executable bytes, so even formatting changes need a new
+    # reviewed manifest. Selecting an archived version cannot bypass that check:
+    # rollback requires its matching image/code, not just an older JSON filename.
     if m.implementation_digests != implementation_digests(role):
         raise ValueError("Release implementation fingerprint mismatch")
     prompt = _asset(m.prompt, resource_root)
@@ -307,9 +315,11 @@ def implementation_digests(role: Role) -> dict[str, str]:
     names += (
         ["agent.py", "market_mcp.py"]
         if role == "market"
-        else ["judge.py"]
-        if role == "judge"
-        else ["ops_agent.py", "ops_mcp.py", "ops_service.py", "ops_client.py"]
+        else (
+            ["judge.py"]
+            if role == "judge"
+            else ["ops_agent.py", "ops_mcp.py", "ops_service.py", "ops_client.py"]
+        )
     )
     return {
         name: content_digest(files("market_explorer").joinpath(name).read_bytes())
@@ -438,9 +448,7 @@ def provider_configuration(provider: Any) -> dict[str, Any]:
     kind = (
         "scripted_steps"
         if plan is not None
-        else "sdk"
-        if hasattr(provider, "model")
-        else "scripted_policy"
+        else "sdk" if hasattr(provider, "model") else "scripted_policy"
     )
     return {
         "provider_kind": kind,

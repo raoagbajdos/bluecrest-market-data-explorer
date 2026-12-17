@@ -42,11 +42,11 @@ async def instrument_operation(request: Request, call_next):
         status = (
             "success"
             if response.status_code < 300
-            else "unauthorized"
-            if response.status_code == 401
-            else "rejected"
-            if response.status_code < 500
-            else "unavailable"
+            else (
+                "unauthorized"
+                if response.status_code == 401
+                else "rejected" if response.status_code < 500 else "unavailable"
+            )
         )
         return response
     finally:

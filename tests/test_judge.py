@@ -106,17 +106,19 @@ async def test_real_sdk_errors_remain_errors_and_client_closes(kind):
         content = (
             "x" * 9000
             if kind == "oversized"
-            else "not-json"
-            if kind == "malformed"
-            else json.dumps(
-                {
-                    "relevance": 4,
-                    "evidence": 4,
-                    "uncertainty": 4,
-                    "evidence_ids": ["invented"],
-                    "abstain": False,
-                    "reason_code": "supported",
-                }
+            else (
+                "not-json"
+                if kind == "malformed"
+                else json.dumps(
+                    {
+                        "relevance": 4,
+                        "evidence": 4,
+                        "uncertainty": 4,
+                        "evidence_ids": ["invented"],
+                        "abstain": False,
+                        "reason_code": "supported",
+                    }
+                )
             )
         )
         return httpx.Response(

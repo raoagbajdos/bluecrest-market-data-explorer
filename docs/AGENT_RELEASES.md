@@ -1,7 +1,9 @@
 # Reviewed agent releases
 
-`src/market_explorer/resources/releases` contains three role-specific 1.0.0
-manifests. They are packaged with prompts, discovered MCP input schemas, result
+`src/market_explorer/resources/releases` selects three role-specific **1.0.1**
+manifests by default and retains the original **1.0.0** manifests unchanged for
+audit and rollback to their matching earlier image. They are packaged with prompts,
+discovered MCP input schemas, result
 schemas, rubric and policies. The loader checks all assets, actual implementation
 bytes, supported role/capabilities, hard budget ceilings and compatible policies
 before provider/MCP startup. A strategy preference cannot grant a tool. Runtime
@@ -20,6 +22,14 @@ input key order gives the same identity. Prompt assets hash their exact UTF-8
 bytes, so adding a newline changes the prompt hash and then the manifest hash.
 Implementation pins prevent edited executable code from advertising the old
 reviewed identity. A digest proves content equality, not reviewer authentication.
+
+The 1.0.1 patch binds the Black-formatted implementation and the added explanatory
+comments. Formatting and comments leave the intended business behaviour unchanged,
+but they still change the source bytes being verified. The version therefore moves
+forward instead of rewriting a reviewed 1.0.0 manifest. Explicitly requesting
+1.0.0 against the newer code is rejected by the same fingerprint check. A rollback
+uses the old manifest **and** its matching code/image; a filename alone is not a
+compatible runtime.
 
 The manifest cannot contain the hash of the commit containing that manifest: this
 would be circular. Docker builds instead generate `/app/agent-build-record.json`
@@ -41,16 +51,24 @@ kind loading. A local Docker failure cannot count as image acceptance.
 Preparing a local proposal is separate from running or promoting it:
 
 ```sh
-uv run python scripts/prepare-agent-release.py
+# Prepare the next version in an isolated proposal directory.
+uv run python scripts/prepare-agent-release.py --version 1.0.2
 ```
 
 This writes an unpromoted copy under `.local/release-proposals/resources` and does
-not alter the incumbent package. During implementation, the explicit developer
-flag `--write-reviewed-resources` regenerates the three initial demonstration
-manifests after source/schema review. It is never called by runtime or optimisation.
-For later releases, review a new semantic version, its selected strategy and assets;
-retain the previous committed manifest/image as the rollback unit. The preparation
-helper currently targets the initial 1.0.0 examples; it is not a release registry.
+not alter the incumbent package. A version must be explicit and must not already
+exist in either the reviewed package or the proposal directory. The helper refuses
+to overwrite reviewed releases and refuses conflicting shared schema bytes; a
+schema change needs a separately reviewed asset version. All role manifests are
+validated before any of their JSON files are written.
+
+After reviewing source/schema changes, an operator can explicitly use
+`--write-reviewed-resources` with a **new** version to prepare package manifests.
+This is a development command, never called by runtime, CI or optimisation. Review
+the new version and assets, update the trusted default, and validate the complete
+package/image before deployment. Preserve the previous manifest/image as the
+rollback unit. The helper is not a release registry or an automated promotion
+service.
 
 The optimiser emits `suggested_release_diff`, incumbent rollback strategy, frozen
 inputs, regressions, repetitions and budget metadata. It cannot write manifests,

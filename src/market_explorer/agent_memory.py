@@ -186,9 +186,11 @@ class MemoryStore:
             raise ValueError("Unknown memory identity")
         self._write(
             [
-                _validated_lesson({**r.model_dump(), "status": "revoked"})
-                if r.identity == identity
-                else r
+                (
+                    _validated_lesson({**r.model_dump(), "status": "revoked"})
+                    if r.identity == identity
+                    else r
+                )
                 for r in rows
             ]
         )

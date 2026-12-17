@@ -314,17 +314,21 @@ class Optimizer:
             "holdout": {"incumbent": holdout_base, "challenger": holdout_challenger},
             "budget": shared.snapshot(),
             "usage": {
-                "state": "complete"
-                if all(v is not None for v in reported_usage)
-                else "partial"
-                if any(v is not None for v in reported_usage)
-                else "unavailable",
-                "reported_tokens": sum(v for v in reported_usage if v is not None)
-                if all(v is not None for v in reported_usage)
-                else None,
-                "known_reported_tokens": sum(v for v in reported_usage if v is not None)
-                if any(v is not None for v in reported_usage)
-                else None,
+                "state": (
+                    "complete"
+                    if all(v is not None for v in reported_usage)
+                    else "partial" if any(v is not None for v in reported_usage) else "unavailable"
+                ),
+                "reported_tokens": (
+                    sum(v for v in reported_usage if v is not None)
+                    if all(v is not None for v in reported_usage)
+                    else None
+                ),
+                "known_reported_tokens": (
+                    sum(v for v in reported_usage if v is not None)
+                    if any(v is not None for v in reported_usage)
+                    else None
+                ),
                 "cost": None,
             },
             "promotion": "human_review_required",

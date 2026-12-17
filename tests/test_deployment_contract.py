@@ -60,9 +60,9 @@ class Commands:
                             {
                                 "metadata": {
                                     "labels": {
-                                        "bluecrest.demo/owner": "foreign"
-                                        if self.foreign_node_label
-                                        else owner
+                                        "bluecrest.demo/owner": (
+                                            "foreign" if self.foreign_node_label else owner
+                                        )
                                     }
                                 }
                             }

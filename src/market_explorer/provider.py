@@ -41,9 +41,11 @@ def record_usage(sink: UsageSink, usage: Any, *, completed: bool = True) -> None
     if valid:
         sink._reported += 1
         sink.usage = {
-            "state": "complete"
-            if not sink._incomplete_usage and sink._reported == sink._calls
-            else "partial",
+            "state": (
+                "complete"
+                if not sink._incomplete_usage and sink._reported == sink._calls
+                else "partial"
+            ),
             "input_tokens": (sink.usage["input_tokens"] or 0) + usage.prompt_tokens,
             "output_tokens": (sink.usage["output_tokens"] or 0) + usage.completion_tokens,
             "cost": None,

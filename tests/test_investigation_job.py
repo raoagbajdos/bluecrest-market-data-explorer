@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -10,15 +11,16 @@ import yaml
 
 from market_explorer.investigation_job import run
 
-HELM = Path(__file__).resolve().parents[3] / "bin/helm"
-
 
 def render(*values):
-    helm = os.environ.get("HELM_BINARY", str(Path(__file__).resolve().parents[3] / "bin/helm"))
-    # The coordinator supplies the pinned workspace binary in PATH in CI.
-    import shutil
-
-    helm = shutil.which("helm") or helm
+    workspace_helm = Path(__file__).resolve().parents[1] / ".local/bin/helm"
+    # An explicit test binary wins; otherwise prefer the pinned local install.
+    # A missing prerequisite fails with guidance, rather than skipping the contract.
+    helm = os.environ.get("HELM_BINARY") or (
+        str(workspace_helm) if workspace_helm.is_file() else shutil.which("helm")
+    )
+    if not helm:
+        raise RuntimeError("Install pinned tools with bash scripts/install-demo-tools.sh")
     result = subprocess.run(
         [helm, "template", "market-explorer", "infra/helm/market-explorer", *values],
         capture_output=True,

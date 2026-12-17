@@ -201,7 +201,7 @@ raw-query Grafana/Kubernetes MCPs unnecessarily. Keep global configs unchanged.
 
 Extend CI with locked Python checks, asset/theme/browser/metrics/gateway/MCP/agent
 tests, Helm and standard-manifest validation, promtool tests/dashboard parsing and
-a manual full-observability kind job. Use reviewed action SHA pins and useful failure
+a full-observability kind job for relevant PR/main changes and manual review. Use reviewed action SHA pins and useful failure
 artifacts. Run real desktop/narrow browser checks with screenshots. Attempt actual
 deployment only to the named demo, record daemon/resources/tool failures, and leave
 scraping/RBAC/incident recovery unverified if blocked. No fake success gates.
@@ -214,7 +214,7 @@ Write meaningful tests rather than mirroring implementation. Run at least:
 uv sync --locked
 uv run pytest
 uv run ruff check .
-uv run ruff format --check .
+uv run black --check .
 uv run mypy src
 uv run python -m market_explorer.startup
 ```

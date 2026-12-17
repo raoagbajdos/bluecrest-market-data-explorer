@@ -17,11 +17,13 @@ kind: Deployment
 metadata:
   name: market-explorer
 spec:
+  # A single replica preserves the tested Streamlit session/WebSocket behaviour.
   replicas: {{ .Values.replicas }}
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 120
   strategy:
     type: RollingUpdate
+    # Keep the ready old Pod serving while the new revision passes readiness.
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector:
     matchLabels: {app: market-explorer}
@@ -31,6 +33,7 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       serviceAccountName: market-explorer
+      # UI/MCP requests go through the scoped gateway; the UI cannot call Kubernetes.
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -57,6 +60,8 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           volumeMounts: [{name: tmp, mountPath: /tmp}]
+          # Startup allows initial CSV loading. Readiness controls Service routing;
+          # liveness restarts a stalled process and does not validate model output.
           startupProbe:
             httpGet: {path: /_stcore/health, port: http}
             periodSeconds: 2
@@ -68,6 +73,7 @@ spec:
             httpGet: {path: /_stcore/health, port: http}
             periodSeconds: 10
             failureThreshold: 3
+      # The image filesystem stays read-only; only bounded temporary data is writable.
       volumes: [{name: tmp, emptyDir: {sizeLimit: 128Mi}}]
 ---
 apiVersion: v1

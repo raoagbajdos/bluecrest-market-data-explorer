@@ -338,12 +338,16 @@ def _run_judge_cli(args) -> int:
                 results.append(
                     CaseResult(
                         case_id=case.case_id,
-                        outcome="errored"
-                        if error
-                        else "passed"
-                        if len(grades) == args.repetitions
-                        and all(g["outcome"] == "passed" for g in grades)
-                        else "failed",
+                        outcome=(
+                            "errored"
+                            if error
+                            else (
+                                "passed"
+                                if len(grades) == args.repetitions
+                                and all(g["outcome"] == "passed" for g in grades)
+                                else "failed"
+                            )
+                        ),
                         duration_seconds=time.monotonic() - started,
                         termination_reason=error or "judge_grading",
                         evidence=["rubric:" + rubric()[1], *candidate["evidence_ids"]],
@@ -469,9 +473,9 @@ async def calibrate(
         "rows": rows,
         "mock_label_matches": matches if mode == "mocked" else None,
         "usage": dict(getattr(adapter, "usage", {"state": "unavailable", "cost": None})),
-        "human_agreement": {"matches": matches, "total": len(rows)}
-        if mode == "live_judge"
-        else None,
+        "human_agreement": (
+            {"matches": matches, "total": len(rows)} if mode == "live_judge" else None
+        ),
         "reviewer_references": sorted(
             {hashlib.sha256((c.reviewer or "").encode()).hexdigest() for c in cases}
         ),

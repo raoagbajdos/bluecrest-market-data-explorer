@@ -8,6 +8,8 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: ops-gateway
+# Namespace-local reads only. There are no Secret, exec, create or patch grants.
+# Python also resolves owner references and validates allowed workload identities.
 rules:
   - apiGroups: [apps]
     resources: [deployments, replicasets]
@@ -35,6 +37,7 @@ spec:
     metadata:
       labels: {app: ops-gateway}
     spec:
+      # Only this component owns a Kubernetes identity; app and worker tokens stay off.
       serviceAccountName: ops-gateway
       securityContext:
         runAsNonRoot: true
@@ -42,6 +45,7 @@ spec:
         runAsGroup: 10001
         fsGroup: 10001
         seccompProfile:
+          # Apply the runtime's syscall restrictions in addition to non-root execution.
           type: RuntimeDefault
       containers:
         - name: gateway

@@ -1,8 +1,8 @@
 # Enterprise production roadmap
 
-**Status: proposed work; all TODOs below are open.** Reviewed against source
-`0da7a47e9c243eafe197785aff86e615e719f608` and official product documentation on
-17 December 2026. This document neither describes verified BlueCrest architecture
+**Status: proposed enterprise work; all enterprise TODOs below are open.** Initially
+scoped against `0da7a47`, with the implemented local bridge reviewed at `174ba42`
+during the 17 December 2026 consolidation. This document neither describes verified BlueCrest architecture
 nor claims a deployed enterprise agent. The current implementation and evidence
 remain in [ARCHITECTURE.md](ARCHITECTURE.md), [REPORT.md](../REPORT.md),
 [EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md) and [AZURE.md](AZURE.md).
@@ -16,6 +16,11 @@ See [the evaluation strategy](EVALUATION_STRATEGY.md), [data policy](DATA_RELEAS
 [memory](AGENT_MEMORY.md), [judge](JUDGE.md), [optimisation](OPTIMIZATION.md) and
 [worker](INVESTIGATION_JOB.md). Installed-wheel and controlled SDK/MCP checks are
 recorded in REPORT; image/CNI/worker execution needs separate actual acceptance.
+
+The [kagent / Komodor assessment](SRE_AGENT_PLATFORM_OPTIONS.md) records optional
+external platform choices, current compatibility/security requirements and a
+bounded pilot. Neither platform is installed in the demonstration. Komodo at
+`komo.do` is a different Docker/server-management product.
 
 These demonstration mechanisms do **not** close the enterprise TODOs below.
 The finite local reviewer names are not authenticated company identities; a local

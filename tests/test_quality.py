@@ -156,6 +156,10 @@ render_runtime_provenance({
     app = AppTest.from_string(script).run(timeout=30)
     assert not app.exception
     captions = " ".join(item.value for item in app.caption)
-    assert "operations-1.0.0" in captions and "Lessons retrieved: 1" in captions
+    from market_explorer.agent_release import CURRENT_RELEASE_VERSION
+
+    assert (
+        f"operations-{CURRENT_RELEASE_VERSION}" in captions and "Lessons retrieved: 1" in captions
+    )
     assert "Historical lessons are advisory" in captions
     assert "ready replicas" not in captions

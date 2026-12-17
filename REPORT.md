@@ -1,5 +1,71 @@
 # Implementation and verification report
 
+## Main consolidation, Black and reviewer comments — 2026-12-17
+
+The owner explicitly requested merging the verified remote branches into `main`,
+deleting merged branches, and working from main thereafter. The remote inventory
+contained `main` at `4df764a` and one feature branch at `174ba42`. That feature branch
+includes the owner's newer VS Code lifecycle implementation and the earlier
+documentation/hardening work; the older staging snapshot was not used as its base.
+All 396 source blobs and the canonical tree/commit were verified before editing.
+Uncommitted or unpushed files on the owner's laptop are outside this remote inventory.
+
+### Consolidation changes
+
+- Black 26.12.0 is now the single Python formatter in project configuration,
+  VS Code, Make and CI. Ruff remains the linter/import checker, with mypy for source
+  types. The lock adds Black, platformdirs and pytokens without upgrading or
+  removing any existing package version. CI's exact uv0.13.13 successfully checks
+  and installs that lock in an isolated environment.
+- All 85 tracked Python files pass Black. Comments explain data-release projection,
+  evidence identities, scope checks, advisory memory, MCP contracts and release
+  fingerprints. Helm/workflow comments explain API-token separation, permissions,
+  readiness, bounded worker execution, network scope and evidence selection.
+- The three current releases are `market-1.0.1`, `operations-1.0.1` and
+  `judge-1.0.1`. New manifests bind the final commented/formatted implementation;
+  all three 1.0.0 manifests remain byte-identical to the source baseline. Six new
+  regressions cover archive mismatch, overwrite denial, isolated compatible
+  proposals, invalid versions and incompatible schema rejection. Rollback still
+  requires matching historical code/image; an old identifier is not a bypass.
+- The Python and integration-catalogue jobs explicitly install pinned render-test
+  tools. Tests prefer an explicit `HELM_BINARY`, then the workspace installation,
+  instead of a hardcoded parent-directory path or an accidental runner version.
+- Full local observability acceptance now runs for relevant PR/main changes and
+  remains manually available. It verifies the actual worker, monitoring, RBAC,
+  network denials, incident/recovery and cleanup. Ordinary jobs use scripted
+  decisions and controlled provider transports, without paid model calls.
+- README's stale planned-lifecycle table is replaced with implemented capabilities
+  and genuinely optional platform work. Main-only workflow guidance, the original
+  build brief, release guide, standards and production roadmap now agree.
+  [kagent/Komodor options](docs/SRE_AGENT_PLATFORM_OPTIONS.md) records current
+  requirements, conflicting kagent version guidance and the separate Komodo product.
+  No external SRE platform, cloud resource or vendor account was installed.
+
+### Executed local verification
+
+`PATH="$PWD/.local/bin:$PATH" uv run --locked pytest -q` completed with **411 passed**,
+0 failures/errors/skips and 3 upstream deprecation warnings in 50.78s. This includes
+the actual installed-wheel, SDK controlled-transport, MCP subprocess and Helm-render
+contracts. `black --check`, Ruff and mypy passed; mypy checked 35 source modules.
+Strict yamllint passed for the configured workflow/infrastructure scope. The
+checksum-verified local installer supplied kind0.31.0, kubectl1.35.0 and Helm3.19.0;
+installing those CLIs is not a local cluster deployment.
+
+An earlier focused run had four missing-Helm prerequisite failures and one SDK test
+that accidentally initialized the host's SOCKS proxy. Providing the pinned Helm
+binary and an explicit fail-on-use controlled transport fixed those causes; the
+full 411-test run passed afterwards. No failing assertion was removed or converted
+into a skip. An independent review found 19 formatting-only Python ASTs unchanged,
+checked the intentional release/default/test changes and verified old manifest bytes.
+
+These local results describe the consolidation candidate before publication.
+Exact-source required and full-profile Actions must pass before the authorized
+merge. Their final run identities, merge outcome and branch cleanup are recorded
+on [PR1](https://github.com/raoagbajdos/bluecrest-market-data-explorer/pull/1), rather
+than relabelling older evidence. Historical reports below retain their original
+revisions. Azure provisioning, real judge calibration and Lens GUI acceptance
+remain separate, unexecuted capabilities.
+
 ## Governed lifecycle implementation — 2026-12-17
 
 Work is isolated on `feat/agent-lifecycle-and-enterprise-roadmap` under

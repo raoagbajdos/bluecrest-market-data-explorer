@@ -12,6 +12,7 @@ apiVersion: batch/v1
 kind: Job
 metadata: {name: ops-investigator, labels: {app: ops-investigator, demo-purpose: investigation}}
 spec:
+  # Investigations are finite: retry policy must not multiply tool/model side effects.
   backoffLimit: 0
   activeDeadlineSeconds: {{ .Values.investigation.activeDeadlineSeconds }}
   ttlSecondsAfterFinished: {{ .Values.investigation.ttlSecondsAfterFinished }}
@@ -19,6 +20,7 @@ spec:
     metadata: {labels: {app: ops-investigator}}
     spec:
       serviceAccountName: ops-investigator
+      # The Job receives a gateway credential, never a Kubernetes API bearer token.
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
@@ -30,6 +32,7 @@ spec:
           args: [--workload, {{ .Values.investigation.workload | quote }}, --release, {{ .Values.investigation.release | quote }}, --stdout]
           env:
             - {name: HOME, value: /tmp}
+            # The reproducible demo makes no paid model call or outbound model request.
             - {name: OPS_AGENT_MODE, value: scripted}
             - {name: OPS_GATEWAY_URL, value: "http://ops-gateway:8080"}
             - name: OPS_GATEWAY_TOKEN

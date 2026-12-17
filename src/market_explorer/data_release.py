@@ -208,6 +208,9 @@ def release_evidence(
     _checked(envelope)
     if role not in {"market", "operations", "judge"}:
         raise PolicyError("policy_role_invalid")
+    # Build a separate disclosure view. The original evidence reference and the
+    # new projection's hash identify different bytes; minimisation must not make
+    # a transformed observation look identical to its source.
     safe = _project(envelope)
     raw_data = envelope.get("data")
     if isinstance(raw_data, dict) and not (
@@ -281,6 +284,9 @@ def release_model_input(
     question: str, context: dict, evidence: list, *, role: str = "operations"
 ) -> dict:
     _checked({"question": question, "context": context, "evidence": evidence})
+    # A free-text question may itself contain sensitive data. The SDK receives a
+    # fixed intent and approved structured context, rather than the original prose.
+    # Gateway authorization still enforces scope independently of this projection.
     intent = "compare_instruments" if role == "market" else "inspect_workload"
     safe_context = _project(
         {
@@ -330,11 +336,13 @@ def release_payload(destination: str, payload: dict, *, role: str = "operations"
     if isinstance(payload.get("candidate"), dict):
         candidate = payload["candidate"]
         safe["candidate"] = {
-            "status": candidate.get("status")
-            if isinstance(candidate.get("status"), str)
-            and candidate.get("status")
-            in {"completed", "rejected", "timeout", "source_unavailable"}
-            else "unavailable",
+            "status": (
+                candidate.get("status")
+                if isinstance(candidate.get("status"), str)
+                and candidate.get("status")
+                in {"completed", "rejected", "timeout", "source_unavailable"}
+                else "unavailable"
+            ),
             "evidence_ids": [v for v in candidate.get("evidence_ids", []) if _identifier(v)],
         }
     for key in ("observations", "evidence"):

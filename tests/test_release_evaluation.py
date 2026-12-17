@@ -96,9 +96,9 @@ def current_fixture(category="deterministic"):
         results=results,
         rubric_digest=releases["judge"]["rubric_digest"] if category == "llm_judge" else None,
         judge_model="gpt-4.1-mini" if category == "llm_judge" else None,
-        candidate_release_digest=releases["operations"]["release_digest"]
-        if category == "llm_judge"
-        else None,
+        candidate_release_digest=(
+            releases["operations"]["release_digest"] if category == "llm_judge" else None
+        ),
     )
     return report, version, digest, {c.case_id for c in selected}
 
