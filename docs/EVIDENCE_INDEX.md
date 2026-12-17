@@ -25,3 +25,24 @@ under evals/ and use one versioned schema. See [Evaluation strategy](EVALUATION_
 for categories and limitations and [Development assessments](DEVELOPMENT_ASSESSMENTS.md)
 for role rubrics and historical patch artifacts. Optional live/judge capabilities
 remain not run without their actual reports; no grade substitutes for hard checks.
+
+
+## Saved execution artefacts
+
+The versioned examples in [evals/reports](../evals/reports) are actual runs, each
+carrying its evaluated commit, configuration and case-set hash. They intentionally
+remain historical after later documentation commits. Local current reports at the
+trusted EVAL_REPORT_DIR can be regenerated and checked against the current SHA.
+Never overwrite their commit field to make historical evidence appear current.
+
+| Claim | Concrete saved reference |
+| --- | --- |
+| Known financial fixture and deterministic boundaries | deterministic.json / deterministic.xml / evidence/market-comparison.xml |
+| Actual SDK wire and MCP execution | integration.json with sdk-wire-loop, market-mcp-protocol and operations-mcp-protocol cases |
+| Useful and bounded scripted behaviour | scripted_agent.json, positive completion and real AppTest/MCP cases alongside malicious/timeout/budget cases |
+| Missing/failing evidence fails closed | test_evaluation.py actual failing pytest process; REPORT CLI negative controls (fixtures kept separate from passing examples) |
+| Full suite versus representative catalogue | REPORT and checks/full-suite.xml; the 23-case catalogue does not replace regression pytest |
+| Live/judge/development benchmarks | Not executed; no passing report or broad performance percentage is inferred |
+
+CI was implemented and its local components exercised, but no GitHub workflow
+execution or full local kind acceptance is claimed from these offline reports.

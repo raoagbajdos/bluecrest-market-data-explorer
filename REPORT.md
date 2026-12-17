@@ -1,5 +1,143 @@
 # Implementation and verification report
 
+## Evaluation, SDK and architecture milestone — 2026-12-17
+
+### Implemented and verified
+
+The existing market dashboard/branding, Kubernetes profile, monitoring/gateway and
+separate market/operations capabilities are preserved. The supported OpenAI Python
+SDK is pinned to **2.54.0**; existing application-owned orchestration remains the
+single approach. No Agents SDK Runner, handoff, arithmetic/query/authorization LLM
+agent or new runtime coordinator was introduced.
+
+- `budget.py` implements shared concurrency-safe model/tool/retry/deadline/context/
+  result/output/token limits. Charges precede activity, child scopes only narrow,
+  cancellation cleans active work, and production-loop tests cover joint child
+  exhaustion, forbidden scope, repeated calls, timeout and cancellation.
+- `result_models.py` validates required identity/period/status/evidence headers,
+  actual evidence hashes/references, scope, deterministic facts and unsupported
+  prose/claims. A schema alone is not arithmetic truth; independent hand fixtures
+  and percentage invariants remain mandatory. Failed child evidence cannot become
+  completed incident output.
+- `provider.py` uses actual AsyncOpenAI APIs with retries deliberately disabled,
+  even for supplied clients. Controlled HTTP tests exercise SDK parsing, next-step
+  evidence, usage, errors and cleanup. Optional SDK streaming consumes actual SSE
+  completion/usage and closes on cancellation; progress exposes only approved
+  lifecycle metadata. Default dashboard execution remains nonstreaming.
+- Normalized strict scripted steps drive the production loops and must be consumed;
+  unexpected extra calls fail. Real MCP/Uvicorn subprocess tests remain. Trusted
+  Snapshot source provenance ensures parent/market MCP use identical fixture bytes,
+  without accepting a model-selected path. CSV reads now also cap bytes read.
+- Sanitized execution records carry run/parent IDs, role/case/commit/configuration,
+  approved tool arguments, evidence, actual call start/end/outcome, shared budget
+  snapshots and termination. Build-provided commit identity works without Git.
+  No hosted trace exporter or hidden reasoning is exported. Reported usage is
+  complete/partial/unavailable; controlled SDK fixtures are not billed usage and
+  missing cost remains null.
+- One catalogue/required-ID manifest has **24 cases**: 9 deterministic, 4 integration,
+  10 scripted and one separately selected live entry point. Reference questions are
+  explicitly descriptive contract metadata, not live prompts. Positive completion
+  cases prevent universal refusal from satisfying the scripted gate.
+- Category reports emit JSON, Markdown, JUnit and persistent sanitized per-case
+  evidence. Empty/duplicate/missing/failed/skipped/errored/invalid evidence fails;
+  real process exits are preserved. Source identity before/after execution and
+  case/prompt/tool/configuration versions prevent dirty or mismatched commit claims.
+  Quality & Evals uses the same report validator as CLI and never runs a model or
+  evaluation. Missing, historical, dirty or invalid evidence is explicit.
+- CI retains static/tests/browser/manifests/rules and adds SDK/MCP, category jobs and
+  an always-run prerequisite/report gate. Full kind and live-model workflows remain
+  separately manual. Full integration uploads selected metadata rather than raw
+  config, kubeconfigs, unrestricted diagnostics or environments. Seeded token/log
+  strings in the artifact-hygiene fixture were absent from exported metadata.
+- Agent inventory, function/script contracts, development rubrics, evidence index,
+  strategy, walkthrough/interview notes and consolidated architecture are versioned.
+  All eight Mermaid sources were actually rendered with pinned CLI 12.2.0 and
+  installed Chrome; all eight rendered SVGs also passed XML parsing.
+
+### Actual final verification
+
+| Executed check | Result |
+| --- | --- |
+| `uv run pytest --junitxml=.local/evals/full-suite.xml` | **146 passed in 39.87 seconds**, zero skips/failures; two upstream deprecation warnings retained. |
+| Deterministic reference report | **9 required, 9 executed, 9 passed**, zero failed/skipped/errored. |
+| SDK/MCP integration reference report | **4 required, 4 executed, 4 passed**, zero failed/skipped/errored. |
+| Scripted-agent reference report | **10 required, 10 executed, 10 passed**, zero failed/skipped/errored. |
+| Required-report CLI gate with exact evaluated commit | Passed for all three offline categories. |
+| Deliberately failed case control | Actual failing pytest subprocess exit **1** preserved; separately mutated synthetic gate-control report rejected with exit **1**. |
+| Deliberately missing integration report control | CLI returned exit **1**, explicitly identifying the missing required report. |
+| Ruff lint / format | Passed; final check reported 86 files formatted/already formatted. |
+| mypy | Passed, no issues in 29 source modules. |
+| Startup validation | Passed with 520 committed synthetic observations. |
+| Browser | Markets interactions, real scripted MCP, six-page navigation including Quality, explicit unavailable/not-run states and 390px layout passed without JavaScript page errors. |
+| Diagrams, shell, links and diff | Eight actual Mermaid renders/SVG parses; shell syntax and repository link/diff checks passed. |
+
+Actual versioned category reports in `evals/reports/` identify evaluated source
+commit **43df66238d017165f4537a6cd761581115a0c7ac** and a clean executable tree.
+Their counts/configuration/case-set hashes are serialized and validated. Saved
+examples intentionally become historical after subsequent evidence/documentation
+commits; their commit fields are never rewritten to claim current coverage. Local
+reports can be regenerated at `.local/evals/reports` for the current HEAD. The
+representative 23-case catalogue does not replace all 146 regression invocations.
+Sanitized regression JUnit is saved at `evals/reports/checks/full-suite.xml`.
+
+The provenance gate also rejected an intermediate run with uncommitted nested
+agent instructions; those changes were committed and all three categories rerun
+from the clean source identified above. Missing-case JUnit emits an error instead
+of an empty green suite. The Quality page and CLI share required-report validation.
+
+Final browser command:
+```sh
+uv run python scripts/browser-smoke.py --url http://127.0.0.1:8501 --browser-executable "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --expect-unavailable --screenshots .local/ui-quality-final
+```
+Actual captures are in `.local/ui-quality-final`; a versioned
+[Quality & Evals capture](docs/screenshots/quality-evals.png) shows actual reports
+at the evaluated commit, alongside the original logo and observed public navy.
+
+The SDK tests use controlled HTTP/SSE and clearly normalized scripted decisions,
+not actual model/billing responses. Optional live evaluation's guards, repetitions,
+shared budget and same production/MCP path were tested through a controlled seam;
+a scripted substitute fails its live outcome. **No live model evaluation, paid
+request or LLM judge was executed**, and no live token/cost/quality score is claimed.
+The live workflow requires explicit opt-in/default branch, a maintainer-configured
+protected environment, credentials, clean source, a selected model and a defined
+request/repetition budget. Its one fixed market case is not broad reliability proof.
+
+### Development assessments and review
+
+Task-specific existing diffs/commands and independent review are documented in
+`docs/DEVELOPMENT_ASSESSMENTS.md`, with starting commits and concrete limitations.
+Controlled application/platform/reviewer benchmark rubrics are defined but the
+controlled benchmark was **not executed**; no invented performance percentage,
+transcript, false-positive rate or seeded-defect recall is reported. Actual review
+identified missing scope-before-call checks, contradictory final prose, partial
+usage handling, output-size accounting, version/exit-code/report gaps, absence of a
+positive scripted gate case and a wrongly named Prometheus-failure fixture. These
+were corrected with executable regressions. Review is fallible evidence, not proof
+of consistent ability on unrelated tasks.
+
+An environment failure initially blocked workers: macOS UF_HIDDEN flags on the
+editable `.pth` made Python skip the installed package. Diagnostic PYTHONPATH
+runs were not final sign-off. Clearing hidden flags only inside the workspace
+`.venv` after sync restored plain `uv run`; final full pytest/category runs used
+ordinary installed-package imports. No global Python/editor/Codex configuration
+was edited. Two retained warnings concern Starlette TestClient/httpx and Streamlit's
+NumPy timedelta conversion; they were not suppressed to make a gate green.
+
+### Unverified and unchanged limitations
+
+No GitHub workflow was pushed, dispatched or executed remotely. No company or
+production cluster was contacted. Docker/kind live collection, effective RBAC,
+CNI enforcement and incident recovery retain the prior milestone's explicit
+unverified status. This milestone tests controlled deployment decisions/exit codes,
+not a successful live rollout. Fast offline CI does not imply full-kind acceptance.
+Optional judge calibration/execution, controlled development benchmarks and broad
+live-model quality remain unexecuted. Raw diagnostics/configuration can remain
+local for debugging but are excluded from uploaded artifacts. Current user-facing
+UI remains running on loopback port 8501.
+
+Earlier sections below preserve historical milestones; their old counts and UI/
+server/branding observations are not the current evaluation result.
+
 ## Branded observability milestone — 2026-12-17
 
 ### Implemented and verified locally

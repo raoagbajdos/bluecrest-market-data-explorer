@@ -53,7 +53,55 @@ the authenticated boundary; `ops_mcp.py`/`ops_agent.py` own incident tools/decis
 UI/monitoring/incident skills. [mcp.playwright.json](mcp.playwright.json) is optional
 isolated development-browser tooling, separate from runtime agent capabilities.
 
-## Run
+## Evaluation and quality evidence
+
+**Quality & Evals** reads actual reports from trusted `EVAL_REPORT_DIR` configuration
+(default `.local/evals/reports`). It never starts evaluations or model requests.
+Missing, invalid, dirty-source and historical evidence stays visible. Categories
+remain separate; no combined agent-accuracy percentage is fabricated.
+
+```sh
+uv run pytest
+uv run python -m market_explorer.evaluation --category deterministic --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category integration --output .local/evals/reports
+uv run python -m market_explorer.evaluation --category scripted_agent --output .local/evals/reports
+uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit "$(git rev-parse HEAD)"
+```
+
+There are 23 required offline reference contracts and one separately selected live
+entry point. Each run writes JSON, Markdown, JUnit and sanitized per-case evidence.
+Commit reviewed executable changes first: dirty source fails the clean commit gate.
+Reference questions describe contracts; they are not secretly sent to a model.
+
+OpenAI Python SDK **2.54.0** is pinned; the existing application-owned loops remain.
+No Agents SDK Runner or handoff framework was introduced. Actual SDK wire/SSE tests,
+real MCP subprocesses and normalized scripted-loop tests establish different properties.
+See [Evaluation strategy](docs/EVALUATION_STRATEGY.md), [Agent inventory](docs/AGENT_INVENTORY.md),
+[Function contracts](docs/FUNCTION_CONTRACTS.md), [Evidence index](docs/EVIDENCE_INDEX.md)
+and [Architecture](docs/ARCHITECTURE.md).
+
+Live evaluation is not run by ordinary CI or this page. The optional manual workflow
+uses trusted default-branch code and the protected `live-evaluations` environment.
+After separately approving credentials/model/budget, its CLI equivalent is:
+
+```sh
+BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation \
+  --category live_agent --allow-live --model APPROVED_MODEL \
+  --repetitions 2 --max-requests 6 --output .local/live-reports
+```
+
+`OPENAI_API_KEY` must already be configured securely. The runner requires clean
+source, official endpoint and explicit opt-ins, and uses the fixed `hand-prices-v1`
+CSV through the same application/MCP path. Missing usage is unavailable; cost stays
+null. Live quality, billed tokens and judge scores are not inferred from tests.
+Controlled development benchmarks are unexecuted; actual task-specific patch/review
+evidence and rubrics are documented separately.
+
+On this macOS machine Python skipped an editable `.pth` marked hidden. The local
+repair after sync was `chflags -R nohidden .venv`, with no `PYTHONPATH` or global
+configuration change. See the [upstream issue](https://github.com/astral-sh/uv/issues/16977).
+
+## Basic application startup
 ```sh
 uv sync --locked
 uv run python scripts/generate_data.py
@@ -125,5 +173,17 @@ No enterprise integration mock is needed for the core. HPA, production monitorin
 [narrow Markets](docs/screenshots/markets-narrow.png),
 [narrow chart](docs/screenshots/markets-narrow-chart.png),
 [Kubernetes unavailable](docs/screenshots/kubernetes.png), and
-[Performance unavailable](docs/screenshots/performance.png) were captured from the
+[Performance unavailable](docs/screenshots/performance.png), and
+[Quality & Evals](docs/screenshots/quality-evals.png) were captured from the
 running local app. They demonstrate UI behaviour, not a connected cluster.
+
+
+## Actual saved evaluation examples
+
+[Deterministic report](evals/reports/deterministic.md),
+[SDK/MCP integration report](evals/reports/integration.md),
+[Scripted-agent report](evals/reports/scripted_agent.md), and
+[structured JSON](evals/reports/scripted_agent.json) are actual historical runs
+at their recorded commit. The current local report directory is regenerated
+separately; neither the files nor the Quality page relabel old evidence as current.
+[Evidence index](docs/EVIDENCE_INDEX.md) maps claims to code, tests and diagrams.

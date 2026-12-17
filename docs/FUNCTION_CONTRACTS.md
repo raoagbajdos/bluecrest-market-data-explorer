@@ -28,3 +28,32 @@ A deployment shell script is not pure simply because its YAML is static. Control
 stub inputs can verify guards/decisions, while actual target discovery/recovery needs
 a separate named-cluster integration. The environment's Docker/kind blockers do not
 turn those live contracts into passing gates. See REPORT for actual execution.
+
+
+## Coordinator integration contracts
+
+`quality.read_evidence(directory)` reads bounded JSON from a trusted configured
+directory, rejects symlink escapes/invalid artefacts, and returns reports/problems
+without executing an evaluation. `quality.render` compares current source/commit,
+case catalogue and the shared `evaluation_gate.validate_report` result. Historical,
+dirty, missing or invalid evidence cannot turn into a current passing score.
+
+`live_evaluation.check_opt_in` completes provider/model/credential/clean-source/
+explicit-opt-in/budget checks before model or tool activity. `run_live` uses the
+same `agent.investigate` entry point with the fixed source CSV and shared parent
+budget for all repetitions. CLI exit 0 requires all repetitions to meet known
+arithmetic and live-provider mode; exit 1 means required outcome failed, exit 2
+means preflight did not permit starting. No normal CI path calls it with paid opt-in.
+
+`Snapshot.source_path` is trusted ingestion provenance. The market MCP subprocess
+receives it through process configuration so a parent and child use identical bytes;
+no model tool accepts the path. File reads are capped at 5,000,001 bytes even if
+input grows after stat. `test_python_contracts.py` uses independent numeric invariants
+and file/row/schema boundaries. `test_deployment_contract.py` stubs CLI commands only
+to test decisions/exit propagation; it does not establish deployment or scraping.
+
+`sanitize-integration-evidence.py` emits only known alert names/states and evidence
+presence metadata, preserving the job outcome. It does not export raw configuration,
+kubeconfigs, logs/events or environments, and file presence is explicitly not a gate.
+The Docker image may use trusted APP_COMMIT_SHA metadata without a .git directory;
+an unavailable identity stays unavailable rather than inventing a current commit.

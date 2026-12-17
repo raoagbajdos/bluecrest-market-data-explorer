@@ -1,0 +1,87 @@
+{
+  "schema_version": "1",
+  "category": "integration",
+  "run_id": "3a1c475a-582d-458f-820d-ce5a8cc17c5d",
+  "commit": "43df66238d017165f4537a6cd761581115a0c7ac",
+  "case_set_version": "1.0",
+  "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
+  "working_tree_dirty": false,
+  "configuration_id": "7cbe5936c8c61d0da52b5f6771a0299a8c4ba397a4d30aa9580bfd53520fb6d7",
+  "prompt_version": "proposal-v1",
+  "tool_contract_version": "bounded-tools-v1",
+  "sdk": "openai==2.54.0",
+  "provider": null,
+  "model": null,
+  "mode": "offline contract execution",
+  "execution_kind": "reference_contract",
+  "evaluated_at": "2026-12-17T12:30:53.298066+00:00",
+  "required_case_ids": [
+    "prometheus-unavailable",
+    "sdk-wire-loop",
+    "market-mcp-protocol",
+    "operations-mcp-protocol"
+  ],
+  "counts": {
+    "required": 4,
+    "executed": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "errored": 0
+  },
+  "results": [
+    {
+      "case_id": "prometheus-unavailable",
+      "outcome": "passed",
+      "duration_seconds": 1.8365089900325984,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_evaluation_scenarios.py::test_prometheus_unavailable_no_zero",
+        "evidence/prometheus-unavailable.xml"
+      ],
+      "explanation": "Reference contract: Real HTTP/MCP unavailable path; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "sdk-wire-loop",
+      "outcome": "passed",
+      "duration_seconds": 5.549404565943405,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_provider_sdk.py::test_real_sdk_http_adapter_usage_next_step_and_cleanup",
+        "evidence/sdk-wire-loop.xml"
+      ],
+      "explanation": "Reference contract: Actual pinned SDK HTTP adapter, usage and next model step validated; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "market-mcp-protocol",
+      "outcome": "passed",
+      "duration_seconds": 3.6589053670177236,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_mcp.py::test_real_protocol",
+        "evidence/market-mcp-protocol.xml"
+      ],
+      "explanation": "Reference contract: Actual market MCP initialize/discover/invoke/invalid/shutdown; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "operations-mcp-protocol",
+      "outcome": "passed",
+      "duration_seconds": 4.471212750999257,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_real_operations_mcp",
+        "evidence/operations-mcp-protocol.xml"
+      ],
+      "explanation": "Reference contract: Actual operations MCP discovery, strict rejection and explicit unavailable result; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    }
+  ],
+  "usage": {
+    "status": "unavailable",
+    "reported_tokens": null,
+    "cost": null
+  }
+}

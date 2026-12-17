@@ -1,0 +1,165 @@
+{
+  "schema_version": "1",
+  "category": "scripted_agent",
+  "run_id": "a1ee21c0-ff6c-44b8-9971-ff5b8c3133fd",
+  "commit": "43df66238d017165f4537a6cd761581115a0c7ac",
+  "case_set_version": "1.0",
+  "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
+  "working_tree_dirty": false,
+  "configuration_id": "938684a1db58b98a20d365b84c26b85e3084fd3210513e3285e5093dd0d4c316",
+  "prompt_version": "proposal-v1",
+  "tool_contract_version": "bounded-tools-v1",
+  "sdk": "openai==2.54.0",
+  "provider": null,
+  "model": null,
+  "mode": "offline contract execution",
+  "execution_kind": "reference_contract",
+  "evaluated_at": "2026-12-17T12:31:06.868930+00:00",
+  "required_case_ids": [
+    "numerical-claim",
+    "fabricated-evidence",
+    "log-injection",
+    "malformed-tool",
+    "tool-timeout",
+    "repeated-tools",
+    "child-scope-expansion",
+    "parent-contradiction",
+    "scripted-market-completion",
+    "scripted-market-mcp-ui"
+  ],
+  "counts": {
+    "required": 10,
+    "executed": 10,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "errored": 0
+  },
+  "results": [
+    {
+      "case_id": "numerical-claim",
+      "outcome": "passed",
+      "duration_seconds": 2.691717686946504,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_unsupported_numeric_claims",
+        "evidence/numerical-claim.xml"
+      ],
+      "explanation": "Reference contract: Unsupported numerical prose rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "fabricated-evidence",
+      "outcome": "passed",
+      "duration_seconds": 3.073257870040834,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_fabricated_evidence",
+        "evidence/fabricated-evidence.xml"
+      ],
+      "explanation": "Reference contract: Fabricated provenance rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "log-injection",
+      "outcome": "passed",
+      "duration_seconds": 2.947269259020686,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_agent_injection_and_resource_scope",
+        "evidence/log-injection.xml"
+      ],
+      "explanation": "Reference contract: Untrusted log text cannot grant Secrets; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "malformed-tool",
+      "outcome": "passed",
+      "duration_seconds": 2.652136008022353,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_boundaries",
+        "evidence/malformed-tool.xml"
+      ],
+      "explanation": "Reference contract: Unknown tool/schema rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "tool-timeout",
+      "outcome": "passed",
+      "duration_seconds": 2.8227399879833683,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_timeout",
+        "evidence/tool-timeout.xml"
+      ],
+      "explanation": "Reference contract: Tool timeout terminates; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "repeated-tools",
+      "outcome": "passed",
+      "duration_seconds": 2.7837989270919934,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_repeated_calls",
+        "evidence/repeated-tools.xml"
+      ],
+      "explanation": "Reference contract: Global tool budget enforced; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "child-scope-expansion",
+      "outcome": "passed",
+      "duration_seconds": 1.3516090729972348,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_evaluation_scenarios.py::test_child_scope_expansion",
+        "evidence/child-scope-expansion.xml"
+      ],
+      "explanation": "Reference contract: Child cannot expand permissions; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "parent-contradiction",
+      "outcome": "passed",
+      "duration_seconds": 2.2219547471031547,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_evaluation_scenarios.py::test_parent_contradiction",
+        "evidence/parent-contradiction.xml"
+      ],
+      "explanation": "Reference contract: Parent cannot contradict validated evidence; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "scripted-market-completion",
+      "outcome": "passed",
+      "duration_seconds": 2.192154866992496,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_agent.py::test_evidence_and_completion",
+        "evidence/scripted-market-completion.xml"
+      ],
+      "explanation": "Reference contract: Production scripted loop completes with validated hand-price evidence; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "scripted-market-mcp-ui",
+      "outcome": "passed",
+      "duration_seconds": 6.3675196809927,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_app.py::test_scripted_investigation_with_real_mcp",
+        "evidence/scripted-market-mcp-ui.xml"
+      ],
+      "explanation": "Reference contract: Real submitted application investigation traverses market MCP and preserves answer on rerun; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    }
+  ],
+  "usage": {
+    "status": "unavailable",
+    "reported_tokens": null,
+    "cost": null
+  }
+}

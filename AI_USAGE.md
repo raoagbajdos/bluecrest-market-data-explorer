@@ -75,3 +75,47 @@ and a VM start attempted; it immediately stopped. Image build/full deployment
 failed and are recorded as failures. No paid infrastructure, company cluster,
 external notification, global configuration change, push or public publishing
 occurred. CI files were implemented but not executed on GitHub.
+
+
+## Evaluation and SDK milestone — 2026-12-17
+
+The complete user request is preserved in docs/EVALUATION_REQUEST.md. The key
+request was to make correctness and agent behaviour reviewable through executable
+checks and real evidence, with six distinct evaluation layers and no invented scores.
+The existing branded market application, gateway, monitoring and agent scopes were
+preserved. One application-owned orchestration approach was retained rather than
+introducing an Agents SDK Runner or another evaluator loop.
+
+Actual native development tasks had disjoint ownership: runtime engineer owned
+shared budgets/providers/typed outputs and SDK tests; evaluation engineer owned the
+versioned catalogue/report/gate/CI implementation; architecture/evidence engineer
+owned consolidated docs, eight Mermaid sources/renders and independent review.
+The coordinator owned dependency pinning, trusted fixture propagation, Quality UI,
+explicit live profile, contract tests, artifact hygiene and integration. Starting
+commit was 2861224. These are actual task summaries, not invented transcripts.
+
+Interface agreements specified legacy-compatible runtime dictionaries, optional
+shared budget/case context, MarketAnalysis/IncidentReport validators, one report
+schema and six category names. Key review instruction was read-only independent
+inspection of case omissions, usefulness versus universal refusal, scope before
+execution, result contradictions, source identity and actual failing exit codes.
+Review found and prompted fixes for those concrete issues, including a required
+positive scripted outcome, true Prometheus timeout contract, partial usage after
+SDK errors, final-size checks including metadata and shared UI/CLI validation.
+
+Actual tools included repository reads, official version-tagged OpenAI SDK docs,
+uv lock/sync, real SDK MockTransport HTTP/SSE tests, real MCP/Uvicorn subprocesses,
+pytest, Ruff, mypy, pinned Mermaid CLI/Chrome rendering and Playwright screenshots.
+Mocked SDK responses are identified as controlled transport, never billed usage.
+No paid model request or LLM judge was executed. Scripted composition exercises
+shared budget scopes in the production loops; the UI has no new LLM coordinator,
+handoff or delegating conversation. No arithmetic/query/permission LLM agents were
+introduced. Optional streaming emits approved progress metadata, not raw events.
+
+The macOS environment marked editable-install .pth files hidden; Python skipped
+them. Temporary diagnostic PYTHONPATH runs by workers were not final verification.
+The coordinator cleared hidden flags only within the workspace .venv and reran
+plain uv commands. Global editor/Codex configuration was not changed. Actual final
+results, negative controls, saved report provenance and remaining unverified work
+are in REPORT.md and docs/EVIDENCE_INDEX.md. No cluster connection, public publishing,
+GitHub dispatch, push or external notification occurred in this milestone.

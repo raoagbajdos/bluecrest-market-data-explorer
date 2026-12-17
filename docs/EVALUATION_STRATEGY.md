@@ -57,3 +57,51 @@ fluent factually wrong answer before interpreting model scores. Pass only saniti
 necessary evidence; treat answer text/instructions as untrusted. Record judge model,
 rubric version and raw structured grade separately from deterministic outcomes.
 Capability remains optional/unexecuted unless an actual judge record exists.
+
+## Actual SDK execution and guardrails
+
+The pinned SDK is `openai==2.54.0`, using supported `AsyncOpenAI`,
+`chat.completions.create`, `with_options` and `AsyncStream` APIs. Existing
+application-owned loops are the single orchestration approach. There is no Agents
+SDK Runner, SDK guardrail decorator, handoff or hosted trace exporter to claim
+tested. Application input/scope checks precede dependent model/MCP activity;
+tool/gateway authorization remains independently enforced.
+
+Strict normalized `ScriptedSteps` drives the production loop with explicit step
+consumption and unexpected-call failure. Separate `httpx.MockTransport` tests
+exercise the real OpenAI SDK, next-request evidence, usage, disabled retries and
+cleanup. Fake wire usage is not billed tokens. Optional `stream=True` adapters
+consume actual SDK SSE through completion and close streams on cancellation.
+Progress callbacks emit only event/request-number metadata, never raw chunks or
+reasoning. The default dashboard provider path stays nonstreaming.
+
+Typed `MarketAnalysis`/`IncidentReport` require identity and period headers,
+validate evidence IDs/references/scope, reject unsupported prose and reconstruct
+facts. Hash consistency alone does not establish arithmetic truth: independent
+hand fixtures and invariants test deterministic tools. No arithmetic, validator,
+query or authorization LLM agents were added. Child budget scopes enable bounded
+composition tests of real loops; the UI has no new parent coordinator/handoff.
+
+## Report provenance and CI boundaries
+
+The single catalogue requires 23 offline contracts: 9 deterministic, 4 integration,
+10 scripted. One live known-fixture case is separately selected. Sanitized per-case
+JUnit survives process exit. Counts, timestamps, versions, required coverage, exit
+codes and source/configuration identity are checked. Dirty executable changes
+before/after a run fail the clean commit gate. Quality also checks its current
+worktree. Versioned examples are historical; regenerate local current reports without
+rewriting saved examples.
+
+Fast CI requires static/Python/browser, SDK/MCP, all three offline categories and
+manifest/rule jobs to succeed. Failed/skipped/cancelled prerequisites fail the final
+gate. The manual full-kind workflow is a separate live acceptance gate, not implied
+by fast checks. Only sanitized selected metadata is uploaded; raw configuration,
+kubeconfigs, unrestricted logs/events and environments remain excluded.
+
+The live workflow requires explicit paid opt-in and the trusted default branch.
+Maintainers must configure GitHub's `live-evaluations` environment protection and
+credential; writing YAML does not remotely configure that policy. CLI preflight
+requires clean reviewed source, model/credentials, double opt-in and bounded total
+requests/repetitions. Every repetition, fixture identity and reported usage is
+recorded; there is no price estimate or broad reliability claim. A scripted
+substitute fails live assessment. Testing the runner seam is not live execution.

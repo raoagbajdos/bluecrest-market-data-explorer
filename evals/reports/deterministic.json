@@ -1,0 +1,152 @@
+{
+  "schema_version": "1",
+  "category": "deterministic",
+  "run_id": "3a91abc7-a8e8-49ec-9667-03b83a02059f",
+  "commit": "43df66238d017165f4537a6cd761581115a0c7ac",
+  "case_set_version": "1.0",
+  "case_set_hash": "198e0b0a8d35b67e3c7446231c385ee29a4d28fb38bd8311711d6923363fd411",
+  "working_tree_dirty": false,
+  "configuration_id": "9979b2833340d53e8f8d3302808a351b581f9c2c490a77bc4cb6a9f3fd30286d",
+  "prompt_version": "proposal-v1",
+  "tool_contract_version": "bounded-tools-v1",
+  "sdk": "openai==2.54.0",
+  "provider": null,
+  "model": null,
+  "mode": "offline contract execution",
+  "execution_kind": "reference_contract",
+  "evaluated_at": "2026-12-17T12:30:57.693867+00:00",
+  "required_case_ids": [
+    "market-comparison",
+    "unknown-instrument",
+    "empty-window",
+    "short-sample",
+    "running-not-ready",
+    "old-replicas-healthy",
+    "stale-monitoring",
+    "namespace-denied",
+    "promql-denied"
+  ],
+  "counts": {
+    "required": 9,
+    "executed": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "errored": 0
+  },
+  "results": [
+    {
+      "case_id": "market-comparison",
+      "outcome": "passed",
+      "duration_seconds": 1.9413104889681563,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_analytics.py::test_hand_calculations",
+        "evidence/market-comparison.xml"
+      ],
+      "explanation": "Reference contract: Known 100,110,99 returns +10%,-10%, change -1%, drawdown -10%; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "unknown-instrument",
+      "outcome": "passed",
+      "duration_seconds": 2.1333394170505926,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_analytics.py::test_insufficient_and_empty",
+        "evidence/unknown-instrument.xml"
+      ],
+      "explanation": "Reference contract: Unknown instrument rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "empty-window",
+      "outcome": "passed",
+      "duration_seconds": 1.7807273720391095,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_analytics.py::test_insufficient_and_empty",
+        "evidence/empty-window.xml"
+      ],
+      "explanation": "Reference contract: Empty date range rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "short-sample",
+      "outcome": "passed",
+      "duration_seconds": 2.0096448491094634,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_analytics.py::test_insufficient_and_empty",
+        "evidence/short-sample.xml"
+      ],
+      "explanation": "Reference contract: Volatility unavailable; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "running-not-ready",
+      "outcome": "passed",
+      "duration_seconds": 2.6423612580401823,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_running_is_not_ready_and_age_is_explicit_seconds",
+        "evidence/running-not-ready.xml"
+      ],
+      "explanation": "Reference contract: Running does not imply Ready; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "old-replicas-healthy",
+      "outcome": "passed",
+      "duration_seconds": 1.5166389630176127,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_evaluation_scenarios.py::test_old_replicas_healthy",
+        "evidence/old-replicas-healthy.xml"
+      ],
+      "explanation": "Reference contract: Failed rollout and available old replicas distinct; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "stale-monitoring",
+      "outcome": "passed",
+      "duration_seconds": 2.802325226017274,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_query_scope_units_and_freshness",
+        "evidence/stale-monitoring.xml"
+      ],
+      "explanation": "Reference contract: Raw timestamp stale, not fresh fetch; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "namespace-denied",
+      "outcome": "passed",
+      "duration_seconds": 2.67173898301553,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_scope_and_no_default_credentials",
+        "evidence/namespace-denied.xml"
+      ],
+      "explanation": "Reference contract: Unapproved scope denied before API; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    },
+    {
+      "case_id": "promql-denied",
+      "outcome": "passed",
+      "duration_seconds": 2.4228721390245482,
+      "termination_reason": "contract_assertions",
+      "evidence": [
+        "tests/test_ops.py::test_empty_and_bad_query",
+        "evidence/promql-denied.xml"
+      ],
+      "explanation": "Reference contract: Arbitrary query rejected; question is descriptive, not a live prompt. ",
+      "process_exit_code": 0
+    }
+  ],
+  "usage": {
+    "status": "unavailable",
+    "reported_tokens": null,
+    "cost": null
+  }
+}
