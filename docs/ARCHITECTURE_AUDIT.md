@@ -7,8 +7,8 @@ Source presence, a fixture and a successful deployment are distinct claims.
 
 | Claim | Status | Implementation and evidence |
 | --- | --- | --- |
-| Python time-series application reads supplied CSV | Implemented and verified locally | app.py, startup.py, data.py; test_data.py/test_app.py; browser smoke and startup results in REPORT |
-| Data schema, sorted finite observations and bounded files | Implemented and verified | data.py; invalid/missing/duplicate/date/limit cases in test_data.py |
+| Python time-series application reads supplied CSV | Implemented and verified locally | app.py, startup.py, data.py; test_analytics.py/test_python_contracts.py/test_app.py; browser smoke and startup results in REPORT |
+| Data schema, sorted finite observations and bounded files | Implemented and verified | data.py; invalid/missing/duplicate/date/limit cases in test_analytics.py and test_python_contracts.py |
 | Shared independent analytics | Implemented and verified | analytics.py, market_service.py; test_analytics.py independent 100/110/99 results and invariants |
 | Basic charts need no model/monitoring | Implemented and verified | app.py, charts.py, ops_views.py; browser smoke with scripted modes and unavailable telemetry |
 | Two model-driven specialist tool loops | Implemented; controlled path verified, live quality unverified | agent.py, ops_agent.py, provider.py; actual SDK HTTP/SSE tests and MCP subprocess integration |
@@ -45,6 +45,22 @@ claim about browser Plotly testing; it now reflects existing coverage. Architect
 was missing a direct CSV-ingestion diagram and explicit decision records; those are
 added here without introducing another architecture document. Gateway identity,
 actual target discovery, CNI enforcement and live model behaviour stay unverified.
+
+Independent review found two concrete behaviour defects and the coordinator added
+focused regressions. Extreme but finite prices could overflow calculations into
+infinity/NaN; analytics now rejects values outside the finite numeric range instead
+of emitting successful evidence (`test_finite_input_overflow_is_not_successful_evidence`
+and `test_chart_transform_overflow_and_warmup` in test_analytics.py). A failed new
+investigation could leave the previous successful answer visible; both Markets and
+Operations now clear that answer on replacement submission
+(`test_failed_replacement_does_not_show_previous_answer` in test_app.py).
+Execution results are recorded in REPORT, separately from these source observations.
+
+Engineering cleanup removes tracked bytecode and aligns editor configuration with
+Ruff formatting, explicit import sorting and non-mutating checks. These changes
+improve reproducibility without adding another formatter or changing the runtime
+agent pattern. Platform validation now covers supported Helm profiles with an
+explicit monitoring schema; static validation still does not establish installation.
 
 A frozen Snapshot still exposes a mutable pandas DataFrame. Current callers treat
 it as immutable and service outputs are copied; future adapters must preserve that
