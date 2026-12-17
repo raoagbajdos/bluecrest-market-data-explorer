@@ -180,3 +180,40 @@ port-forward and `config view --raw` are excluded from unattended investigations
 Nighttime and model confidence confer no additional rights. Proposal expiry or a
 changed target/UID/generation/resourceVersion requires fresh investigation and new
 external approval; writing a report does not page anyone or verify recovery.
+
+
+### Opt-in scheduled SRE collection
+
+The existing investigation worker has a fixed four-observation SRE plan:
+Deployment details → owned Service endpoints → owned Pod termination summaries →
+reset-aware five-minute restart increase. It uses the existing operations MCP,
+release checks, disclosure policy and shared budget (five scripted decisions,
+four tool calls, zero model API calls). Run it once with:
+
+```sh
+uv run python -m market_explorer.investigation_job --workload incident-demo --overnight --stdout
+```
+
+For local scheduling state, trusted operator configuration must first select a
+fully registered target. `--scheduled --state-directory .local/overnight-prod`
+wraps that plan with a nonblocking lock, fifteen-minute cooldown, forty-second
+deadline and twenty-four-report retention. Supply those flags with the same
+workload/release and `--stdout`. Use separate state directories per environment.
+Suppression is reported explicitly; a persisted failed investigation still gives
+a failing process exit. Reports are sanitized by the existing runtime and contain
+no raw logs, prompts, hidden reasoning or credentials. A collection result with
+unknown health does not establish recovery.
+
+The Helm `overnight` profile is opt-in, initially suspended and requires an
+operator-provisioned `existingClaim`, gateway, target registry and enforcing-network
+profile. It does not provision a PVC or enable cloud spending. Its CronJob uses
+`concurrencyPolicy: Forbid`, no retries, a 180-second Job deadline, a tokenless
+ServiceAccount and a fixed writable PVC mount `/var/lib/bluecrest/overnight`.
+Keep claims separate per environment; confirm storage ownership and private report
+access. Explicitly review the schedule and unsuspend only after actual gateway,
+API identity and NetworkPolicy connectivity checks pass. Rendered policy objects
+and unit tests are not evidence of enforcement or a successful overnight run.
+
+Neither the worker nor CronJob sends notifications, uses hosted inference or
+executes a recovery proposal. Authenticated notification delivery, external human
+approval/execution and multi-host durable scheduling remain production work.

@@ -1,0 +1,59 @@
+{{- $overnight := .Values.overnight | default dict }}
+{{- if $overnight.enabled }}
+{{- if not .Values.gateway.enabled }}{{ fail "Overnight investigation requires the scoped gateway" }}{{- end }}
+{{- if not .Values.networkPolicy.enabled }}{{ fail "Overnight investigation requires the enforcing-network profile" }}{{- end }}
+{{- if not .Values.target.registryJson }}{{ fail "Overnight investigation requires a configured target registry" }}{{- end }}
+{{- $claim := required "Overnight investigation requires an explicit existingClaim for bounded state" $overnight.existingClaim }}
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ops-overnight}
+automountServiceAccountToken: false
+---
+# Explicit opt-in and initially suspended. No controller/queue or mutation identity.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: ops-overnight, labels: {app: ops-investigator}}
+spec:
+  schedule: {{ $overnight.schedule | default "0 */2 * * *" | quote }}
+  suspend: {{ if hasKey $overnight "suspend" }}{{ $overnight.suspend }}{{ else }}true{{ end }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata: {labels: {app: ops-investigator, demo-purpose: overnight}}
+        spec:
+          serviceAccountName: ops-overnight
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: investigator
+              image: {{ include "bluecrest.image" . | quote }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [python, -m, market_explorer.investigation_job]
+              args: [--workload, {{ $overnight.workload | quote }}, --release, {{ $overnight.release | quote }}, --scheduled, --state-directory, /var/lib/bluecrest/overnight, --stdout]
+              env:
+                - {name: HOME, value: /tmp}
+                - {name: OPS_TARGET, value: {{ .Values.target.environment | quote }}}
+                - {name: OPS_TARGET_REGISTRY, value: /etc/bluecrest-target/registry.json}
+                - {name: OPS_AGENT_MODE, value: scripted}
+                - {name: OPS_GATEWAY_URL, value: "http://ops-gateway:8080"}
+                - name: OPS_GATEWAY_TOKEN
+                  valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
+              resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
+              securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+                - {name: target, mountPath: /etc/bluecrest-target, readOnly: true}
+                - {name: state, mountPath: /var/lib/bluecrest/overnight}
+          volumes:
+            - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
+            - {name: target, configMap: {name: ops-target-registry}}
+            - {name: state, persistentVolumeClaim: {claimName: {{ $claim | quote }}}}
+{{- end }}
