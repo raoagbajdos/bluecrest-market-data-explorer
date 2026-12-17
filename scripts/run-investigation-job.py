@@ -258,8 +258,12 @@ if len(checks) != 6 or not all(checks.values()): raise SystemExit(1)
 CONTROL_PROBE = """import json,socket
 checks={}
 for name,host,port in [('api','kubernetes.default.svc',443),('desk','desk-feed.desk-aurora.svc',8501),('prometheus','bluecrest-monitoring-kube-prometheus.monitoring.svc',9090)]:
-    with socket.create_connection((socket.gethostbyname(host),port),timeout=3): checks[name]=True
+    try:
+        with socket.create_connection((socket.gethostbyname(host),port),timeout=3): checks[name]=True
+    except OSError:
+        checks[name]=False
 print(json.dumps(checks))
+if not all(checks.values()): raise SystemExit(1)
 """
 
 
@@ -457,6 +461,189 @@ def verify_cancellation(demo, state, job):
     output.write_text(json.dumps({"passed": True, "job_deleted": True, "pods_absent": True}) + "\n")
 
 
+def retain_failure(demo) -> None:
+    """Keep finite failure metadata before teardown; never copy raw logs/messages.
+
+    A timed-out Job may still print a useful bounded runtime report. Capture its
+    status and last tool, rather than losing that evidence when wait raises.
+    Ownership is checked before reading any Job or Pod, including failure paths.
+    """
+    allowed_status = {
+        "completed",
+        "rejected",
+        "timeout",
+        "source_unavailable",
+        "budget_exhausted",
+        "model_budget",
+        "tool_budget",
+        "failed",
+    }
+    allowed_outcomes = allowed_status | {
+        "success",
+        "error",
+        "cancelled",
+        "policy_denied",
+        "dependency_failure",
+        "unavailable",
+    }
+    allowed_reasons = {
+        "Completed",
+        "Error",
+        "OOMKilled",
+        "ContainerCannotRun",
+        "CreateContainerConfigError",
+        "CreateContainerError",
+        "ContainerCreating",
+        "PodInitializing",
+        "ImagePullBackOff",
+        "ErrImagePull",
+        "CrashLoopBackOff",
+        "DeadlineExceeded",
+    }
+    report = {"passed": False, "jobs": []}
+    try:
+        state = demo.owned()
+        from market_explorer.ops_service import OPERATIONS
+
+        for namespace, name in [
+            ("bluecrest", "ops-investigator"),
+            ("monitoring", "ops-investigator-control-proof"),
+            ("bluecrest", "ops-investigator-network-proof"),
+            ("bluecrest", "ops-investigator-cancel-proof"),
+        ]:
+            try:
+                raw = demo.kube(
+                    "-n",
+                    namespace,
+                    "get",
+                    "job",
+                    name,
+                    "--ignore-not-found",
+                    "-o",
+                    "json",
+                    timeout=5,
+                )
+                if not raw:
+                    continue
+                job = json.loads(raw)
+                labels = job.get("metadata", {}).get("labels", {})
+                if (
+                    labels.get("bluecrest.demo/owner") != state["owner"]
+                    or labels.get("demo-purpose") != "investigation"
+                ):
+                    continue
+                row = {"namespace": namespace, "job": name, "pods": []}
+                pods = json.loads(
+                    demo.kube(
+                        "-n",
+                        namespace,
+                        "get",
+                        "pods",
+                        "-l",
+                        "job-name=" + name,
+                        "-o",
+                        "json",
+                        timeout=5,
+                    )
+                )
+                for pod in pods.get("items", [])[:4]:
+                    status = pod.get("status", {})
+                    phase = status.get("phase")
+                    safe = {
+                        "phase": (
+                            phase
+                            if phase in {"Pending", "Running", "Succeeded", "Failed", "Unknown"}
+                            else "unavailable"
+                        ),
+                        "containers": [],
+                    }
+                    for container in status.get("containerStatuses", [])[:2]:
+                        current = container.get("state", {})
+                        value = current.get("terminated") or current.get("waiting") or {}
+                        reason = value.get("reason")
+                        item = {"reason": reason if reason in allowed_reasons else "unavailable"}
+                        if type(value.get("exitCode")) is int and 0 <= value["exitCode"] <= 255:
+                            item["exit_code"] = value["exitCode"]
+                        safe["containers"].append(item)
+                    row["pods"].append(safe)
+                report["jobs"].append(row)
+                try:
+                    logs = demo.kube(
+                        "-n",
+                        namespace,
+                        "logs",
+                        "job/" + name,
+                        "--tail=20",
+                        "--limit-bytes=128000",
+                        timeout=5,
+                    )
+                    if len(logs.encode()) > 128000:
+                        continue
+                    for line in logs.splitlines():
+                        try:
+                            payload = json.loads(line)
+                        except ValueError:
+                            continue
+                        if not isinstance(payload, dict):
+                            continue
+                        if payload.get("status") in allowed_status:
+                            row["worker_status"] = payload["status"]
+                            execution = payload.get("execution", {})
+                            if isinstance(execution, dict):
+                                budget = execution.get("budget", {})
+                                row["budget"] = {
+                                    k: v
+                                    for k, v in budget.items()
+                                    if k in {"model", "tool", "retry", "active"}
+                                    and type(v) is int
+                                    and 0
+                                    <= v
+                                    <= {"model": 7, "tool": 6, "retry": 0, "active": 1}[k]
+                                }
+                                row["tools"] = [
+                                    {"tool": e["tool"], "outcome": e["outcome"]}
+                                    for e in execution.get("events", [])[:8]
+                                    if isinstance(e, dict)
+                                    and e.get("tool") in OPERATIONS
+                                    and e.get("outcome") in allowed_outcomes
+                                ]
+                            row["observation_states"] = [
+                                e["state"]
+                                for e in payload.get("evidence", [])[:8]
+                                if isinstance(e, dict)
+                                and e.get("state")
+                                in {"connected", "unavailable", "stale", "warming_up", "withheld"}
+                            ]
+                        checks = {
+                            k: v
+                            for k, v in payload.items()
+                            if k
+                            in {
+                                "api",
+                                "desk",
+                                "prometheus",
+                                "api_token_absent",
+                                "gateway_allowed",
+                                "workload_rejected",
+                                "api_denied",
+                                "cross_namespace_denied",
+                                "unexpected_destination_denied",
+                            }
+                            and type(v) is bool
+                        }
+                        if checks:
+                            row["checks"] = checks
+                except Exception:
+                    row["structured_logs"] = "unavailable"
+            except Exception:
+                continue
+    except Exception:
+        report["ownership"] = "unavailable"
+    output = demo.root / ".local/evidence/investigation-failure.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, sort_keys=True, allow_nan=False) + "\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -470,6 +657,7 @@ def main() -> int:
     try:
         execute(demo, args.workload, overnight=args.overnight)
     except Exception:
+        retain_failure(demo)
         print("Investigation Job failed; no passing evidence is inferred")
         return 1
     print("Completed scripted investigation saved under .local/evidence/investigation-job.json")

@@ -1,6 +1,6 @@
 # Azure MCP, isolated environments and overnight SRE
 
-Current implementation uses agent patch release **2.0.2**, v3 tool/result/evaluation
+Current implementation uses agent patch release **2.0.3**, v3 tool/result/evaluation
 contracts and v2 disclosure/memory policies. Historical1.0.0/1.0.1/2.0.0 assets are
 preserved. The complete [request](docs/AZURE_SRE_REQUEST.md),
 [baseline](docs/evidence/azure-sre/baseline.json),
@@ -1292,3 +1292,21 @@ checksum-verified Prometheus3.17.0 promtool on Linux/macOS amd64/arm64; no daemo
 cluster is created. Its official Darwin archive checksum and executable version
 were actually verified locally, and the real query fixture passed after install.
 The test remains required; its initial missing-tool failure was not suppressed.
+
+
+The2ba099c retry passed Python/browser, app-kind, all33evaluation cases and all
+non-IaC static/security checks. Full monitoring deployment passed, but worker
+acceptance failed before its report was retained; its cause is not established.
+The next operator runner retains only owned Job phase/exit reason, bounded runtime
+status/budget/tool progress, observation states and finite probe booleans before
+teardown. Raw logs, messages, prompts, arguments and credentials are omitted; tests
+verify filtering and refuse foreign Job reads. The failed run remains failed.
+
+Patch2.0.3 makes jsonschema import lazy in the shared metrics helper, so gateway
+spawn startup no longer imports it unnecessarily. Local fresh-process median wall
+time changed1.123s→1.087s; this is not evidence of a CI root cause or resolution.
+No8s/30sdeadline, retry, concurrency, permission or model budget was relaxed.
+Focused worker/tool/metrics45tests, Black/Ruff/mypy/YAML/actionlint passed after
+repairing the recurring workspace-only macOS hidden editable-import flags. Earlier
+collection failures remain in local logs. Current release digests are recorded in
+`docs/evidence/azure-sre/patch-release-2.0.3.json`; full acceptance must rerun.

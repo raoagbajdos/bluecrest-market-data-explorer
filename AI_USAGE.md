@@ -501,3 +501,11 @@ failure). Added a pinned checksum-verified workspace installer to the existing
 bootstrap and documented it before full pytest. The evaluator test remains active;
 no skip or continue-on-error was added. This changes developer tooling, preserving
 all published agent2.0.2 manifests and implementation bytes.
+
+
+The second full retry failed before worker evidence retention, so no cause was
+invented. Added finite owned-Job diagnostics before cleanup, with planted-private-
+field and foreign-job refusal tests. Lazy schema import avoids unnecessary gateway
+startup work but is explicitly not claimed as a proven fix. Patch2.0.3 preserves
+published manifests and all hard deadlines/permissions. All45focused checks passed;
+new live acceptance remains pending until actually executed.

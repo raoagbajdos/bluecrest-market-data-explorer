@@ -458,3 +458,90 @@ def test_cross_namespace_control_never_mounts_worker_registry_or_credentials(tmp
     container = pod["containers"][0]
     assert container["env"] == [{"name": "HOME", "value": "/tmp"}]
     assert [m["name"] for m in container["volumeMounts"]] == ["tmp"]
+
+
+def test_failure_capture_retains_only_owned_finite_diagnostics(tmp_path):
+    from types import SimpleNamespace
+
+    payload = {
+        "status": "timeout",
+        "execution": {
+            "budget": {"tool": 3, "model": 4, "secret": "PRIVATE"},
+            "events": [{"tool": "get_metric_series", "outcome": "timeout", "arguments": "PRIVATE"}],
+        },
+        "evidence": [{"state": "stale", "data": {"logs": "PRIVATE"}}],
+        "prompt": "PRIVATE",
+    }
+
+    def kube(*args, **kwargs):
+        assert kwargs["timeout"] == 5
+        if "logs" in args:
+            return "PRIVATE raw stderr\n" + json.dumps(payload)
+        if "pods" in args:
+            return json.dumps(
+                {
+                    "items": [
+                        {
+                            "status": {
+                                "phase": "Failed",
+                                "containerStatuses": [
+                                    {
+                                        "state": {
+                                            "terminated": {
+                                                "reason": "OOMKilled",
+                                                "exitCode": 137,
+                                                "message": "PRIVATE",
+                                            }
+                                        }
+                                    }
+                                ],
+                            }
+                        }
+                    ]
+                }
+            )
+        if "ops-investigator" in args:
+            return json.dumps(
+                {
+                    "metadata": {
+                        "labels": {"bluecrest.demo/owner": "ours", "demo-purpose": "investigation"}
+                    }
+                }
+            )
+        return ""
+
+    operator_module()["retain_failure"](
+        SimpleNamespace(root=tmp_path, owned=lambda: {"owner": "ours"}, kube=kube)
+    )
+    raw = (tmp_path / ".local/evidence/investigation-failure.json").read_text()
+    assert "PRIVATE" not in raw
+    result = json.loads(raw)
+    assert result["passed"] is False
+    row = result["jobs"][0]
+    assert row["worker_status"] == "timeout" and row["budget"] == {"model": 4, "tool": 3}
+    assert row["tools"] == [{"tool": "get_metric_series", "outcome": "timeout"}]
+    assert row["observation_states"] == ["stale"]
+    assert row["pods"][0]["containers"] == [{"reason": "OOMKilled", "exit_code": 137}]
+
+
+def test_failure_capture_never_reads_foreign_jobs(tmp_path):
+    from types import SimpleNamespace
+
+    calls = []
+
+    def kube(*args, **kwargs):
+        calls.append(args)
+        assert "logs" not in args and "pods" not in args
+        return json.dumps(
+            {
+                "metadata": {
+                    "labels": {"bluecrest.demo/owner": "foreign", "demo-purpose": "investigation"}
+                }
+            }
+        )
+
+    operator_module()["retain_failure"](
+        SimpleNamespace(root=tmp_path, owned=lambda: {"owner": "ours"}, kube=kube)
+    )
+    result = json.loads((tmp_path / ".local/evidence/investigation-failure.json").read_text())
+    assert len(calls) == 4 and result == {"passed": False, "jobs": []}

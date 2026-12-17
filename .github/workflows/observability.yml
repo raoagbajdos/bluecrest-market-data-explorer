@@ -73,6 +73,7 @@ jobs:
             .local/demo/verification.json
             .local/demo/diagnostics.json
             .local/demo/image-release.json
+            .local/evidence/investigation-failure.json
             .local/evidence/investigation-job.json
             .local/evidence/investigation-network.json
             .local/evidence/investigation-cancellation.json

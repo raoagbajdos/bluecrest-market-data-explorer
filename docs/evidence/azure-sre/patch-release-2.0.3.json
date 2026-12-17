@@ -1,0 +1,61 @@
+{
+  "release_identities": {
+    "market": {
+      "role": "market",
+      "release_id": "market-2.0.3",
+      "version": "2.0.3",
+      "release_digest": "a578e377f2f1f624675e7ea47a3da42b8f26fb884e77b83714d49b4c542ae38e",
+      "prompt_digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+      "tool_contract_digest": "9550f8b263a1f0914dd4d3c1ca79735abaaeb4d94a81a4f5dccd27a7c1bb4773",
+      "result_schema": "schemas/market-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": null
+    },
+    "operations": {
+      "role": "operations",
+      "release_id": "operations-2.0.3",
+      "version": "2.0.3",
+      "release_digest": "8ac68cfb6d4de8ffdb4f6471a7bbb81e8785877e9f5a47ae1c85d664798a6886",
+      "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+      "tool_contract_digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+      "result_schema": "schemas/operations-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": null
+    },
+    "judge": {
+      "role": "judge",
+      "release_id": "judge-2.0.3",
+      "version": "2.0.3",
+      "release_digest": "b40ce321ab7d973caf8e717d3b4bd09d2750c625bdcdf7ba56bc10bf662e72bd",
+      "prompt_digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+      "tool_contract_digest": "6599e27e3f86496583a44878964d35a0bfe33b083b7ed348de34eecabee467e3",
+      "result_schema": "schemas/judge-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892"
+    }
+  },
+  "focused_tests": {
+    "passed": 45,
+    "failed": 0,
+    "skipped": 0
+  },
+  "live_acceptance": "pending; previous worker acceptance failure unresolved",
+  "hard_budgets": "unchanged8secondcall/30secondloop; no retries or permission expansion",
+  "local_import_timing": "gateway median1.123s to1.087s; not proof of CI cause",
+  "privacy": "finite owned-job diagnostics only; raw logs/messages/prompts/arguments/credentials excluded",
+  "iac_security": {
+    "passed": 82,
+    "failed": 15,
+    "skipped": 0,
+    "outcome": "failed"
+  }
+}

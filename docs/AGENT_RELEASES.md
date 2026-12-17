@@ -1,6 +1,6 @@
 # Reviewed agent releases
 
-`src/market_explorer/resources/releases` selects three role-specific **2.0.2**
+`src/market_explorer/resources/releases` selects three role-specific **2.0.3**
 manifests by default and retains **1.0.0/1.0.1** manifests unchanged for
 audit and rollback to their matching earlier image. They are packaged with prompts,
 discovered MCP input schemas, result
@@ -52,7 +52,7 @@ Preparing a local proposal is separate from running or promoting it:
 
 ```sh
 # Prepare the next version in an isolated proposal directory.
-uv run python scripts/prepare-agent-release.py --version 2.0.3
+uv run python scripts/prepare-agent-release.py --version 2.0.4
 ```
 
 This writes an unpromoted copy under `.local/release-proposals/resources` and does
@@ -118,3 +118,10 @@ Both market and operational loops use those outcomes in traces and counters. The
 network availability-control Pod drops bluecrest-specific mounts when moved to
 monitoring. The original worker's5read result from2.0.1 remains successful evidence;
 its surrounding network acceptance failure remains a failure until rerun.
+
+
+Patch2.0.3 removes an unnecessary eager schema-library import from gateway worker
+startup. Outcome semantics, permissions and8second/30second budgets are unchanged.
+Local import timings are not proof of the live Job failure cause. Operator failure
+capture now retains owned Job phase, exit reason, runtime status/tool progress and
+probe booleans before teardown, without exporting raw logs or messages.
