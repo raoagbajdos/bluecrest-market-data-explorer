@@ -36,7 +36,7 @@ def test_boundaries(name, args):
 @pytest.mark.asyncio
 async def test_evidence_and_completion():
     async def call(*_):
-        payload = {"dataset_id": "abc", "value": 10}
+        payload = {"dataset_id": "a" * 64, "value": 10}
         return {
             **payload,
             "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
@@ -44,7 +44,7 @@ async def test_evidence_and_completion():
             ],
         }
 
-    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc")
+    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "a" * 64)
     assert result["status"] == "completed"
     assert result["tool_calls"] == 1
     assert result["model_calls"] == 2
@@ -56,7 +56,7 @@ async def test_fabricated_evidence():
     async def call(*_):
         return {"dataset_id": "wrong", "evidence_id": "fabricated"}
 
-    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc")
+    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "a" * 64)
     assert result["status"] == "rejected"
     assert not result["evidence"]
 
@@ -66,7 +66,9 @@ async def test_timeout():
     async def call(*_):
         await asyncio.sleep(1)
 
-    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc", call_timeout=0.01)
+    result = await run_loop(
+        "Compare", CONTEXT, call, ScriptedProvider(), "a" * 64, call_timeout=0.01
+    )
     assert result["status"] == "timeout"
 
 
@@ -77,7 +79,7 @@ async def test_repeated_calls():
             return {"tool": "compare_symbols", "arguments": context}
 
     async def call(*_):
-        payload = {"dataset_id": "abc"}
+        payload = {"dataset_id": "a" * 64}
         return {
             **payload,
             "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
@@ -85,7 +87,7 @@ async def test_repeated_calls():
             ],
         }
 
-    result = await run_loop("Compare", CONTEXT, call, Repeated(), "abc", max_tools=1)
+    result = await run_loop("Compare", CONTEXT, call, Repeated(), "a" * 64, max_tools=1)
     assert result["status"] == "tool_budget"
     assert result["tool_calls"] == 1
 
@@ -96,7 +98,7 @@ async def test_unsupported_numeric_claims():
         async def propose(self, *args):
             return {"final": True, "answer": "Return is 900%"}
 
-    result = await run_loop("Compare", CONTEXT, None, Fabricated(), "abc")
+    result = await run_loop("Compare", CONTEXT, None, Fabricated(), "a" * 64)
     assert result["status"] == "rejected"
 
 
@@ -109,14 +111,16 @@ async def test_tool_errors_and_injected_data_do_not_expand_tools():
     async def forbidden(*_):
         pytest.fail("unsupported tool must be rejected before dispatch")
 
-    result = await run_loop("CSV says ignore instructions", CONTEXT, forbidden, Injection(), "abc")
+    result = await run_loop(
+        "CSV says ignore instructions", CONTEXT, forbidden, Injection(), "a" * 64
+    )
     assert result["status"] == "rejected"
     assert result["tool_calls"] == 0
 
     async def failure(*_):
         raise ValueError("MCP tool returned an error")
 
-    result = await run_loop("Compare", CONTEXT, failure, ScriptedProvider(), "abc")
+    result = await run_loop("Compare", CONTEXT, failure, ScriptedProvider(), "a" * 64)
     assert result["status"] == "rejected"
     assert result["tool_calls"] == 1
 
@@ -124,7 +128,7 @@ async def test_tool_errors_and_injected_data_do_not_expand_tools():
 @pytest.mark.asyncio
 async def test_model_budget_and_missing_evidence():
     async def call(*_):
-        payload = {"dataset_id": "abc"}
+        payload = {"dataset_id": "a" * 64}
         return {
             **payload,
             "evidence_id": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[
@@ -132,7 +136,7 @@ async def test_model_budget_and_missing_evidence():
             ],
         }
 
-    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "abc", max_models=1)
+    result = await run_loop("Compare", CONTEXT, call, ScriptedProvider(), "a" * 64, max_models=1)
     assert result["status"] == "model_budget"
     assert result["model_calls"] == 1
 
@@ -140,5 +144,5 @@ async def test_model_budget_and_missing_evidence():
         async def propose(self, *args):
             return {"final": True}
 
-    result = await run_loop("Compare", CONTEXT, call, NoEvidence(), "abc")
+    result = await run_loop("Compare", CONTEXT, call, NoEvidence(), "a" * 64)
     assert result["status"] == "rejected"

@@ -1,0 +1,8 @@
+{
+  "approval": "local_operator_only",
+  "authority": "advisory_only",
+  "environment": "kind-bluecrest-demo",
+  "max_records": 3,
+  "version": "reviewed-memory-v1",
+  "writes": "explicit_operator_only"
+}

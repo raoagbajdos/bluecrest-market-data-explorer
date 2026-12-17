@@ -26,6 +26,8 @@ ignore_missing_imports = true
 check_untyped_defs = true
 follow_imports = "skip"
 [tool.hatch.build.targets.wheel]
+# Hatch includes non-Python resources beneath this selected package. The installed
+# wheel contract tests this rather than duplicating files with force-include.
 packages = ["src/market_explorer"]
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"

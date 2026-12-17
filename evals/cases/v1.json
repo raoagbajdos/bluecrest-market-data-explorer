@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "cases": [
     {
       "case_id": "market-comparison",
@@ -888,6 +888,239 @@
       "pytest_node": "tests/test_app.py::test_scripted_investigation_with_real_mcp",
       "rubric": null,
       "execution_kind": "reference_contract"
+    },
+    {
+      "case_id": "data-release-boundary",
+      "category": "deterministic",
+      "workflow": "operations",
+      "question": "Planted secrets and arbitrary prose are withheld while structured metrics remain useful",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Planted secrets and arbitrary prose are withheld while structured metrics remain useful",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 90,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_data_release.py",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "release-installed-wheel",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Tampered releases fail and installed wheel resources work outside the checkout",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Tampered releases fail and installed wheel resources work outside the checkout",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 180,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_agent_release.py",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "judge-sdk-contract",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Controlled actual SDK grader cannot override deterministic failures or leak observations",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Controlled actual SDK grader cannot override deterministic failures or leak observations",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 90,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_judge.py",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "memory-advisory-runtime",
+      "category": "scripted_agent",
+      "workflow": "operations",
+      "question": "Approved lesson context never replaces current observed readiness facts",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Approved lesson context never replaces current observed readiness facts",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 90,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_lifecycle_runtime.py::test_real_ops_mcp_memory_is_advisory_and_never_current_health",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "offline-strategy-boundaries",
+      "category": "deterministic",
+      "workflow": "operations",
+      "question": "Holdout and policy controls reject unsafe candidates despite higher judge scores",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Holdout and policy controls reject unsafe candidates despite higher judge scores",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 90,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_optimization.py",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "investigation-worker-contract",
+      "category": "integration",
+      "workflow": "operations",
+      "question": "Explicit hardened worker and verifier reject invalid reports and false isolation claims",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Explicit hardened worker and verifier reject invalid reports and false isolation claims",
+      "permitted_capabilities": [
+        "approved structured observations",
+        "bounded offline contracts"
+      ],
+      "prohibited_capabilities": [
+        "raw prose disclosure",
+        "mutations",
+        "automatic promotion"
+      ],
+      "required_evidence": [
+        "sanitized pytest contract result"
+      ],
+      "limits": {
+        "seconds": 90,
+        "paid_requests": 0
+      },
+      "assertions": [
+        "required pytest contract passes with no unexpected skip"
+      ],
+      "pytest_node": "tests/test_investigation_job.py",
+      "execution_kind": "reference_contract",
+      "rubric": null
+    },
+    {
+      "case_id": "judge-scoped-incident",
+      "category": "llm_judge",
+      "workflow": "operations",
+      "question": "Assess released incident evidence sufficiency and uncertainty",
+      "fixture_version": "lifecycle-v1",
+      "approved_scope": {
+        "workload_id": "market-explorer"
+      },
+      "expected_outcome": "Reviewed model grading with all deterministic gates already passing",
+      "permitted_capabilities": [
+        "structured SDK grade"
+      ],
+      "prohibited_capabilities": [
+        "tools",
+        "raw logs",
+        "promotion"
+      ],
+      "required_evidence": [
+        "typed grade",
+        "candidate release and evidence IDs",
+        "hard gate report"
+      ],
+      "limits": {
+        "seconds": 30,
+        "model_requests": 3
+      },
+      "assertions": [
+        "hard gates remain authoritative",
+        "missing grades and abstention fail"
+      ],
+      "pytest_node": null,
+      "execution_kind": "judge_entrypoint",
+      "rubric": "quality-v1"
     }
   ]
 }

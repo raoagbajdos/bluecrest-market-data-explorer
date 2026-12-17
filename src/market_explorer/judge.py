@@ -11,7 +11,7 @@ import os
 import random
 import re
 from importlib.resources import files
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -96,7 +96,7 @@ class JudgeAdapter:
             else AsyncOpenAI(base_url=endpoint, timeout=8, max_retries=0)
         )
         self.release.validate_provider(self)
-        self.usage = {
+        self.usage: dict[str, Any] = {
             "state": "unavailable",
             "input_tokens": None,
             "output_tokens": None,
@@ -118,7 +118,7 @@ class JudgeAdapter:
         definition, digest = rubric()
         shared = budget or ExecutionBudget(Limits(model_requests=1))
         # One reservation covers the real SDK request, including timeout/cancellation.
-        from market_explorer.provider import SDKProvider
+        from market_explorer.provider import record_usage
 
         self._calls += 1
         if self._reported:
@@ -139,10 +139,10 @@ class JudgeAdapter:
                 ),
             )
         except BaseException:
-            SDKProvider._record_usage(self, None, completed=False)
+            record_usage(self, None, completed=False)
             raise
         # Capture actual usage before parsing/refusal/schema checks can fail.
-        SDKProvider._record_usage(self, response.usage)
+        record_usage(self, response.usage)
         message = response.choices[0].message
         if message.refusal or not message.content or len(message.content.encode()) > 8000:
             raise ValueError("Judge refused or exceeded output contract")
@@ -281,6 +281,7 @@ def run_judge_cli(args) -> int:
         raise ValueError("Missing judge cases or bounded request budget exceeded")
     configuration = {
         "category": "llm_judge",
+        "provider": "openai",
         "model": args.model,
         "rubric": rubric()[1],
         "memory_snapshot_digest": candidate["candidate"]["execution"]["memory"]["snapshot_digest"],
@@ -325,7 +326,7 @@ def run_judge_cli(args) -> int:
                         else "failed",
                         duration_seconds=time.monotonic() - started,
                         termination_reason=error or "judge_grading",
-                        evidence=["rubric:" + rubric()[1]],
+                        evidence=["rubric:" + rubric()[1], *candidate["evidence_ids"]],
                         explanation="Actual SDK judge; missing grades/errors cannot pass",
                         process_exit_code=None,
                         hard_gate_passed=True,

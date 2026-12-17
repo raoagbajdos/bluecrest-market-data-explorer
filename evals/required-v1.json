@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "required_case_ids": [
     "market-comparison",
     "unknown-instrument",
@@ -24,6 +24,13 @@
     "sdk-wire-loop",
     "market-mcp-protocol",
     "operations-mcp-protocol",
-    "scripted-market-mcp-ui"
+    "scripted-market-mcp-ui",
+    "data-release-boundary",
+    "release-installed-wheel",
+    "judge-sdk-contract",
+    "memory-advisory-runtime",
+    "offline-strategy-boundaries",
+    "investigation-worker-contract",
+    "judge-scoped-incident"
   ]
 }

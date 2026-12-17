@@ -29,15 +29,22 @@ class EvaluationCase(StrictModel):
     limits: dict
     assertions: list[str]
     pytest_node: str | None = None
-    execution_kind: Literal["reference_contract", "live_entrypoint"] = "reference_contract"
+    execution_kind: Literal["reference_contract", "live_entrypoint", "judge_entrypoint"] = (
+        "reference_contract"
+    )
     rubric: str | None = None
 
     @model_validator(mode="after")
     def execution_contract(self):
         if self.execution_kind == "reference_contract" and not self.pytest_node:
             raise ValueError("Reference contract requires a pytest node")
-        if (self.category == "live_agent") != (self.execution_kind == "live_entrypoint"):
-            raise ValueError("Live category and execution kind must agree")
+        expected = {"live_agent": "live_entrypoint", "llm_judge": "judge_entrypoint"}.get(
+            self.category, "reference_contract"
+        )
+        if self.execution_kind != expected:
+            raise ValueError("Category and execution kind must agree")
+        if self.category == "llm_judge" and not self.rubric:
+            raise ValueError("Judge case requires a versioned rubric")
         return self
 
 
@@ -49,10 +56,12 @@ class CaseResult(StrictModel):
     evidence: list[str]
     explanation: str
     process_exit_code: int | None
+    judge_assessment: dict | None = None
+    hard_gate_passed: bool | None = None
 
 
 class EvaluationReport(StrictModel):
-    schema_version: str = "1"
+    schema_version: Literal["1", "2"] = "1"
     category: Category
     run_id: str = Field(min_length=1)
     commit: str = Field(min_length=1)
@@ -60,13 +69,21 @@ class EvaluationReport(StrictModel):
     case_set_hash: str
     working_tree_dirty: bool = False
     configuration_id: str | None = None
+    configuration: dict | None = None
     prompt_version: str = "proposal-v1"
     tool_contract_version: str = "bounded-tools-v1"
+    release_identities: dict[str, dict] | None = None
+    rubric_digest: str | None = None
+    judge_model: str | None = None
+    candidate_release_digest: str | None = None
+    memory_snapshot_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     sdk: str
     provider: str | None = None
     model: str | None = None
     mode: str
-    execution_kind: Literal["reference_contract", "live_entrypoint"] = "reference_contract"
+    execution_kind: Literal["reference_contract", "live_entrypoint", "judge_entrypoint"] = (
+        "reference_contract"
+    )
     evaluated_at: str
     required_case_ids: list[str]
     counts: dict[str, int] = Field(default_factory=dict)
@@ -84,6 +101,75 @@ class EvaluationReport(StrictModel):
             r.outcome == "passed" and r.process_exit_code != 0 for r in self.results
         ):
             raise ValueError("Passed subprocess evidence requires actual exit zero")
+        if self.schema_version == "2":
+            from market_explorer.agent_release import ReleaseIdentity, content_digest
+
+            if (
+                self.configuration is None
+                or content_digest(self.configuration) != self.configuration_id
+            ):
+                raise ValueError("Current configuration fingerprint is missing or inconsistent")
+            if (
+                self.memory_snapshot_digest is None
+                or self.configuration.get("memory_snapshot") != self.memory_snapshot_digest
+            ):
+                raise ValueError("Current reports require the evaluated memory snapshot")
+
+            if not self.release_identities or set(self.release_identities) != {
+                "market",
+                "operations",
+                "judge",
+            }:
+                raise ValueError("Current reports require complete release identities")
+            for role, identity in self.release_identities.items():
+                if ReleaseIdentity.model_validate(identity).role != role:
+                    raise ValueError("Report release role mismatch")
+            if (
+                self.prompt_version != "release-v1"
+                or self.tool_contract_version != "bounded-tools-v2"
+            ):
+                raise ValueError("Current report contract versions are required")
+            expected_kind = {"live_agent": "live_entrypoint", "llm_judge": "judge_entrypoint"}.get(
+                self.category, "reference_contract"
+            )
+            if self.execution_kind != expected_kind:
+                raise ValueError("Current report category/execution mismatch")
+            if self.category == "llm_judge":
+                from market_explorer.judge import JudgeAssessment
+
+                if (
+                    not self.rubric_digest
+                    or not self.judge_model
+                    or not self.candidate_release_digest
+                ):
+                    raise ValueError("Judge provenance is required")
+                for result in self.results:
+                    if result.process_exit_code is not None:
+                        raise ValueError("Judge execution is not a pytest process")
+                    if result.outcome == "passed":
+                        from market_explorer.judge import judge_disposition
+
+                        wrapper = result.judge_assessment
+                        if (
+                            not isinstance(wrapper, dict)
+                            or set(wrapper) != {"repetitions", "error"}
+                            or wrapper["error"] is not None
+                            or not 1 <= len(wrapper["repetitions"]) <= 3
+                        ):
+                            raise ValueError("Missing or invalid judge grades")
+                        for row in wrapper["repetitions"]:
+                            grade = JudgeAssessment.model_validate(row)
+                            if not set(grade.grade.evidence_ids) <= set(result.evidence):
+                                raise ValueError("Judge cites an unknown evidence reference")
+                            if (
+                                result.hard_gate_passed is not True
+                                or not grade.hard_gate_passed
+                                or grade.outcome != "passed"
+                                or judge_disposition(grade.grade) != "passed"
+                                or grade.rubric_digest != self.rubric_digest
+                                or grade.model != self.judge_model
+                            ):
+                                raise ValueError("A judge cannot rescue failed hard gates")
         ids = [r.case_id for r in self.results]
         if len(ids) != len(set(ids)) or len(self.required_case_ids) != len(
             set(self.required_case_ids)
