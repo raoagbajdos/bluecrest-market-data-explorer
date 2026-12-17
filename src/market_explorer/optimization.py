@@ -98,6 +98,7 @@ class Optimizer:
             raise ValueError("Invalid finite candidate list")
         self._used = True
         frozen = self.experiment.fingerprint
+        reported_usage: list[int | None] = []
         shared = budget or ExecutionBudget(Limits(model_requests=0, tool_calls=64, deadline=30))
 
         async def trials(strategy, cases):
@@ -111,6 +112,11 @@ class Optimizer:
                         or not 0 <= result.evidence_coverage <= 1
                     ):
                         raise ValueError("Invalid trial observation")
+                    if result.reported_tokens is not None and (
+                        type(result.reported_tokens) is not int or result.reported_tokens < 0
+                    ):
+                        raise ValueError("Invalid reported usage")
+                    reported_usage.append(result.reported_tokens)
                     rows.append({"case_id": case, **vars(result)})
             if self.experiment.incumbent_release_digest != "controlled-fixture":
                 from market_explorer.agent_release import load_release
@@ -176,9 +182,23 @@ class Optimizer:
             "selected_before_holdout": winner,
             "challenger_eligible": approved,
             "lineage": lineage,
+            "development_incumbent": baseline,
             "holdout": {"incumbent": holdout_base, "challenger": holdout_challenger},
             "budget": shared.snapshot(),
-            "usage": {"reported_tokens": None, "cost": None},
+            "usage": {
+                "state": "complete"
+                if all(v is not None for v in reported_usage)
+                else "partial"
+                if any(v is not None for v in reported_usage)
+                else "unavailable",
+                "reported_tokens": sum(v for v in reported_usage if v is not None)
+                if all(v is not None for v in reported_usage)
+                else None,
+                "known_reported_tokens": sum(v for v in reported_usage if v is not None)
+                if any(v is not None for v in reported_usage)
+                else None,
+                "cost": None,
+            },
             "promotion": "human_review_required",
             "suggested_release_diff": {"strategy": winner} if approved else {},
             "rollback_strategy": self.experiment.incumbent,

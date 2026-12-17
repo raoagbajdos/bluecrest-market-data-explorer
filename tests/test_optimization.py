@@ -53,3 +53,13 @@ def test_holdout_overlap_and_zero_cases_rejected():
         Experiment("baseline", (), ("h",), "p", "m", "r").validate()
     with pytest.raises(ValueError):
         Experiment("baseline", ("h",), ("h",), "p", "m", "r").validate()
+
+
+@pytest.mark.asyncio
+async def test_usage_aggregates_each_trial_once_without_inventing_missing_values():
+    async def evaluate(*args):
+        return Trial(True, True, 1, 1, reported_tokens=5)
+
+    result = await Optimizer(spec()).run(["baseline"], evaluate)
+    assert result["usage"]["reported_tokens"] == 20
+    assert result["usage"]["cost"] is None
