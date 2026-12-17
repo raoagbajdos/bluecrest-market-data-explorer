@@ -181,3 +181,16 @@ def test_trace_export_keeps_exact_approved_arguments_without_judge_intent():
         },
     ) == {"symbol": "CREST_A", "labels": {}}
     assert release_payload("trace", {"symbol": "CREST_A"}) == {"symbol": "CREST_A"}
+
+
+@pytest.mark.parametrize(
+    "data", ["raw private event", {"name": "incident-demo", "desired": 1, "ready": 1}]
+)
+def test_repeated_release_preserves_transformed_identity_without_trusting_tag(data):
+    first = release_evidence({"state": "connected", "data": data, "evidence_id": "a" * 20})
+    assert release_evidence(first) == first
+    forged = {
+        **first,
+        "data": {"name": "incident-demo", "desired": 1, "ready": 1, "message": "private payload"},
+    }
+    assert "private payload" not in json.dumps(release_evidence(forged))

@@ -267,6 +267,11 @@ def release_evidence(
         safe["data"] = None
         safe["state"] = "withheld"
         safe["withheld_reason"] = "unapproved_free_text"
+    if safe["state"] == "withheld":
+        # Re-applying policy must retain the same safe bytes and reference. Never
+        # trust a supplied policy tag: projection still runs before normalisation.
+        safe["data"] = None
+        safe["withheld_reason"] = "unapproved_free_text"
     safe.pop("evidence_id", None)
     safe["evidence_id"] = digest({k: v for k, v in safe.items() if k != "metric_id"})[:20]
     return safe
