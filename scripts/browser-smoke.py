@@ -132,14 +132,41 @@ def main():
                         full_page=True,
                     )
             page.get_by_test_id("stSidebar").get_by_text("Markets", exact=True).click()
-            page.set_viewport_size({"width": 390, "height": 844})
-            expect(
-                page.get_by_role("heading", name="BlueCrest Market Explorer", exact=True)
-            ).to_be_visible()
+            # Wait for Markets itself, not the shared heading from the prior page.
+            expect(page.get_by_role("tab", name="Market dashboard", exact=True)).to_be_visible()
+            expect(plots).to_have_count(2)
+            expect(page.get_by_test_id("stMetric").first).to_be_visible()
+            # A fresh narrow session starts with the mobile sidebar collapsed;
+            # resizing a desktop session can preserve an obstructing sidebar.
+            narrow = browser.new_page(viewport={"width": 390, "height": 844})
+            narrow.on("pageerror", lambda error: errors.append(str(error)))
+            narrow.goto(args.url)
+            expect(narrow.get_by_role("tab", name="Market dashboard", exact=True)).to_be_visible()
+            expect(narrow.get_by_test_id("stMetric")).to_have_count(6)
+            narrow_plots = narrow.locator(".js-plotly-plot")
+            expect(narrow_plots).to_have_count(2)
+            expect(narrow.get_by_role("button", name="Expand sidebar", exact=True)).to_be_visible()
+            narrow.wait_for_function("""() => {
+                const sidebar=document.querySelector('[data-testid="stSidebar"]');
+                return !sidebar || sidebar.getBoundingClientRect().right <= 1;
+            }""")
+            assert narrow.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert narrow.get_by_test_id("stMain").evaluate(
+                "el => el.scrollWidth <= el.clientWidth + 1"
+            )
             if args.screenshots:
-                page.screenshot(
+                narrow.screenshot(
                     path=str(Path(args.screenshots) / "markets-narrow.png"), full_page=True
                 )
+            narrow_plots.first.scroll_into_view_if_needed()
+            expect(narrow_plots.first).to_be_visible()
+            chart_box = narrow_plots.first.bounding_box()
+            assert chart_box and chart_box["x"] >= 0 and chart_box["x"] + chart_box["width"] <= 391
+            if args.screenshots:
+                narrow.screenshot(
+                    path=str(Path(args.screenshots) / "markets-narrow-chart.png"), full_page=True
+                )
+            narrow.close()
             assert not errors, errors
             print(
                 "PASS: health, charts, slider, zoom/legend, CSV, provenance, scripted MCP, filters, navigation, narrow layout; no page errors"
