@@ -102,6 +102,7 @@ def main():
             assert contrast >= 4.5, f"Instrument chip text contrast is {contrast:.2f}:1"
 
             # Change the actual widget and wait for updated Plotly trace names.
+            stage = "moving average control"
             slider = page.get_by_role("slider")
             slider.focus()
             slider.press("Home")
@@ -109,6 +110,7 @@ def main():
             expect(plots.first).to_contain_text("CREST_A 2-observation mean")
 
             # Exercise Plotly's modebar and legend in the rendered browser.
+            stage = "chart zoom and legend"
             plots.first.hover()
             zoom = plots.first.get_by_role("button", name="Zoom in", exact=True)
             before_zoom = plots.first.evaluate("plot => plot._fullLayout.xaxis.range.slice()")
@@ -125,6 +127,7 @@ def main():
             )
             plots.first.locator(".legendtoggle").first.click()
 
+            stage = "CSV download"
             with page.expect_download() as saved:
                 page.get_by_role("button", name="Download selected CSV").click()
             download = saved.value
@@ -134,10 +137,12 @@ def main():
             assert len(rows) == 520
             assert {row["symbol"] for row in rows} == {"CREST_A", "CREST_B"}
 
+            stage = "data provenance"
             page.get_by_role("tab", name="Data quality & provenance").click()
             expect(
                 page.get_by_text("CSV schema, finite positive prices", exact=False)
             ).to_be_visible()
+            stage = "scripted MCP investigation"
             page.get_by_role("tab", name="Ask about this dataset").click()
             # Refuse a paid/live investigation if the server was misconfigured.
             expect(
@@ -150,6 +155,7 @@ def main():
             expect(page.get_by_text('"compare_symbols"', exact=True)).to_be_visible()
 
             # Remove one instrument through the actual multiselect keyboard UI.
+            stage = "instrument filter"
             instruments = page.get_by_role("combobox").first
             instruments.focus()
             instruments.press("Backspace")

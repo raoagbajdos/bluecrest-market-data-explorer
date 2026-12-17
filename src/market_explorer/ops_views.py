@@ -44,12 +44,12 @@ def global_context():
         f"Configured namespace {os.environ.get('OPS_NAMESPACE', 'bluecrest')} · "
         "Market source: synthetic CSV"
     )
-    result = call("get_workload_health")
-    # This call establishes Kubernetes API availability, not Prometheus health.
+    # Shared navigation is configuration only: market rerenders must not wait
+    # for optional Kubernetes/Prometheus requests. Operational pages fetch and
+    # display their own current evidence, including explicit unavailable states.
     st.caption(
-        f"Workload API: {result.get('state', 'unavailable')} · "
-        "Source: configured operations gateway · "
-        f"API fetch: {result.get('fetched_at') or 'Unavailable'}"
+        "Operations source: configured read-only gateway · "
+        "Open Kubernetes or Performance for current observations"
     )
     st.caption(
         "Market agent: "
