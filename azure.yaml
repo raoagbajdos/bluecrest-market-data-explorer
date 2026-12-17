@@ -1,0 +1,16 @@
+# Optional only: no Azure action is part of the local Make targets.
+name: bluecrest-market-explorer
+requiredVersions:
+  azd: '=1.41.0'
+infra:
+  provider: bicep
+  path: infra/azure
+  module: main
+hooks:
+  preprovision:
+    shell: sh
+    run: bash scripts/azure-preflight.sh
+  postprovision:
+    shell: sh
+    run: bash scripts/azure-deploy.sh
+    interactive: true

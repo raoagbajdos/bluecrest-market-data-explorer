@@ -1,0 +1,10 @@
+# Overlay for the SAME chart used by kind. No public LoadBalancer/Ingress.
+replicas: 1
+image:
+  pullPolicy: IfNotPresent
+gateway:
+  enabled: false
+monitoring:
+  enabled: false
+networkPolicy:
+  enabled: false
