@@ -1,59 +1,5 @@
 # Implementation and verification report
 
-<<<<<<< HEAD
-## Agent lifecycle documentation and production roadmap — 2026-12-17
-
-### Delivered scope
-
-This is a **documentation-only change** based on inspected source
-`0da7a47e9c243eafe197785aff86e615e719f608`. Application code, Docker, Helm,
-GitHub workflow configuration and runtime dependencies were not changed.
-The new implementation request is `docs/AGENT_LIFECYCLE_REQUEST.md`; the operator
-guide is `docs/LENS.md`; the enterprise TODOs are `docs/PRODUCTION_ROADMAP.md`.
-Related README, architecture, inventory, evaluation, SDK, reviewer, Azure,
-interview and evidence documents now link and explain the proposed extension.
-
-The proposed work covers complete agent release identity, reviewed/scoped memory,
-optional LLM judging, bounded offline hill climbing, a finite in-cluster SRE
-investigation Job, Lens review and possible Foundry/SRE Agent integration.
-None is promoted to implemented or executed status by this documentation update.
-
-Source review identified concrete prerequisites: obtain a successful existing
-Kubernetes acceptance on a supported container runtime; implement disclosure
-controls before sending sensitive tool data to models; plan an explicitly
-constrained model-egress path; and migrate report schema/CLI/gates/UI together.
-Current bounded logs are not redacted logs. Existing version strings and the
-reserved judge category do not establish full release management or a judge runner.
-
-### Documentation verification actually performed
-
-- Parsed all **15 staged Markdown documents**, checked fence closure and confirmed
-  that existing document content was preserved. No structural errors were found.
-- Resolved **126 local Markdown link targets** against staged documents and the
-  pinned repository tree; zero missing targets. This was not a full external-link
-  availability test.
-- Ran `bash -n` on **25 shell example blocks**; all passed syntax checking. Their
-  application, cluster and cloud commands were not executed in this session.
-- Reviewed **four new Mermaid diagrams** for flow and trust boundaries, including
-  explicit hard-failure rejection, optional judging and human approval/decline.
-  Graphical rendering was not performed. An attempted parse with a bundled Mermaid
-  module could not run in the available Node DOM environment; it is not recorded
-  as a successful render or parse.
-- An independent source/documentation review found no outstanding substantive
-  defects after the diagram corrections. It separately checked local links,
-  Lens commands/service naming and the cited official product distinctions.
-
-No application regression suite, live Kubernetes acceptance, Lens GUI, hosted-model
-evaluation or Azure deployment was run locally during this documentation review.
-Publishing the branch and PR triggers configured GitHub Actions; their actual
-status/results belong to that commit's checks and are not established by the
-documentation checks above. Historical counts and environment blockers below
-retain their original scope and source identity; they are not verification of
-these proposed features.
-
-Primary documentation was checked on 17 December 2026. Product status remains a
-dated reference, not proof of tenant entitlement or a working integration.
-=======
 ## Final integration pass — 2026-12-17
 
 The executable implementation was verified at `bf4616c`. Work began on clean
@@ -235,7 +181,6 @@ The documentation/evidence commit follows this verified implementation revision.
 | `279efd8` | feat: wait for the rollback generation before checking incident rollout |
 | `bf4616c` | feat: require completed bounded rollout investigation in incident evidence |
 
->>>>>>> main
 
 ## Reviewer Kubernetes and trading-team milestone — 2026-12-17
 
@@ -849,3 +794,57 @@ Then verify optional NetworkPolicy with a policy-capable network provider and ac
 
 Final pytest rerun: **30 passed in 9.22 seconds**. Final Ruff lint and formatting: all checks passed, 36 files formatted. Effective remote visibility confirmed PRIVATE. Earlier mypy found inference/content-union issues; these were corrected rather than ignored. A concurrent-cache mypy internal error prompted a fresh nonincremental run. Source typing deliberately skips following third-party implementation imports (see AI_WORKFLOW for limitation).
 Final fresh type check: `uv run mypy --no-incremental src` succeeded, no issues in 9 source files. After the schema-registry typing correction, the real MCP subprocess regression reran: 1 passed in 2.68 seconds. Local Streamlit server remains available on port 8501 for inspection. Five coherent implementation commits plus this verification record were made locally; no push occurred.
+
+## Agent lifecycle documentation and production roadmap — 2026-12-17
+
+### Delivered scope
+
+This is a **documentation-only change** based on inspected source
+`0da7a47e9c243eafe197785aff86e615e719f608`. Application code, Docker, Helm,
+GitHub workflow configuration and runtime dependencies were not changed.
+The new implementation request is `docs/AGENT_LIFECYCLE_REQUEST.md`; the operator
+guide is `docs/LENS.md`; the enterprise TODOs are `docs/PRODUCTION_ROADMAP.md`.
+Related README, architecture, inventory, evaluation, SDK, reviewer, Azure,
+interview and evidence documents now link and explain the proposed extension.
+
+The proposed work covers complete agent release identity, reviewed/scoped memory,
+optional LLM judging, bounded offline hill climbing, a finite in-cluster SRE
+investigation Job, Lens review and possible Foundry/SRE Agent integration.
+None is promoted to implemented or executed status by this documentation update.
+
+Source review identified concrete prerequisites: obtain a successful existing
+Kubernetes acceptance on a supported container runtime; implement disclosure
+controls before sending sensitive tool data to models; plan an explicitly
+constrained model-egress path; and migrate report schema/CLI/gates/UI together.
+Current bounded logs are not redacted logs. Existing version strings and the
+reserved judge category do not establish full release management or a judge runner.
+
+### Documentation verification actually performed
+
+- Parsed all **15 staged Markdown documents**, checked fence closure and confirmed
+  that existing document content was preserved. No structural errors were found.
+- Resolved **126 local Markdown link targets** against staged documents and the
+  pinned repository tree; zero missing targets. This was not a full external-link
+  availability test.
+- Ran `bash -n` on **25 shell example blocks**; all passed syntax checking. Their
+  application, cluster and cloud commands were not executed in this session.
+- Reviewed **four new Mermaid diagrams** for flow and trust boundaries, including
+  explicit hard-failure rejection, optional judging and human approval/decline.
+  Graphical rendering was not performed. An attempted parse with a bundled Mermaid
+  module could not run in the available Node DOM environment; it is not recorded
+  as a successful render or parse.
+- An independent source/documentation review found no outstanding substantive
+  defects after the diagram corrections. It separately checked local links,
+  Lens commands/service naming and the cited official product distinctions.
+
+No application regression suite, live Kubernetes acceptance, Lens GUI, hosted-model
+evaluation or Azure deployment was run locally during this documentation review.
+Publishing the branch and PR triggers configured GitHub Actions; their actual
+status/results belong to that commit's checks and are not established by the
+documentation checks above. Historical counts and environment blockers below
+retain their original scope and source identity; they are not verification of
+these proposed features.
+
+Primary documentation was checked on 17 December 2026. Product status remains a
+dated reference, not proof of tenant entitlement or a working integration.
+

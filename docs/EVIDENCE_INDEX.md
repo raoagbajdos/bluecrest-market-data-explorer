@@ -59,27 +59,6 @@ assertions live in test_app.py. scripts/validate-platform.sh exercises eight
 application profiles with strict built-in/custom schemas. .github/workflows/checks.yml
 requires YAML/actionlint/profile checks; ENGINEERING_STANDARDS.md records exclusions.
 
-<<<<<<< HEAD
-## Lifecycle extension design evidence
-
-The lifecycle documentation update is a repository audit and implementation plan.
-Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and
-[enterprise roadmap](PRODUCTION_ROADMAP.md) do not establish runtime capabilities.
-
-| Proposed claim | Evidence required before advertising it |
-| --- | --- |
-| Immutable agent releases | Executed manifest/hash/configuration mismatch tests; packaged image resolves the same release without a Git worktree. |
-| Scoped approved memory | Pending/expired/cross-scope/injection/deletion tests; fixed evaluation snapshot; no historical fact promoted to current evidence. |
-| Useful LLM judging | Real typed adapter checks plus separately recorded model grading and human calibration; no deterministic gate overridden. |
-| Improved candidate strategy | Comparable baseline/challenger runs, untouched final holdout, budgets and human promotion record; no broad claim from toy fixtures. |
-| Independent in-cluster investigator | Actual named-kind Job, exit state, gateway evidence, identity/traffic denial tests and cleaned-up resources. |
-| Lens integration | Actual desktop connection and relevant views/metrics inspected under the documented credential; kubectl alone is insufficient. |
-| Confidential hybrid deployment | Approved local disclosure policy, effective identity/egress controls and a verified enterprise pilot; synthetic logs cannot prove this. |
-
-Historical results retain their original commit. The required evidence is not
-substituted by adding a document, an unchecked TODO, a model-generated score or a
-configured workflow.
-=======
 
 ## Final integration pass
 
@@ -105,4 +84,24 @@ unavailable operational telemetry; they do not depict a connected local cluster.
 The Service-routing verifier is operator-only. Its allowed-client probe Job is
 separate from the application's Service selector; gateway checking executes a
 fixed bounded program inside the existing app Pod without exporting its token.
->>>>>>> main
+
+
+## Lifecycle extension design evidence
+
+The lifecycle documentation update is a repository audit and implementation plan.
+Its [prompt](AGENT_LIFECYCLE_REQUEST.md), [Lens guide](LENS.md) and
+[enterprise roadmap](PRODUCTION_ROADMAP.md) do not establish runtime capabilities.
+
+| Proposed claim | Evidence required before advertising it |
+| --- | --- |
+| Immutable agent releases | Executed manifest/hash/configuration mismatch tests; packaged image resolves the same release without a Git worktree. |
+| Scoped approved memory | Pending/expired/cross-scope/injection/deletion tests; fixed evaluation snapshot; no historical fact promoted to current evidence. |
+| Useful LLM judging | Real typed adapter checks plus separately recorded model grading and human calibration; no deterministic gate overridden. |
+| Improved candidate strategy | Comparable baseline/challenger runs, untouched final holdout, budgets and human promotion record; no broad claim from toy fixtures. |
+| Independent in-cluster investigator | Actual named-kind Job, exit state, gateway evidence, identity/traffic denial tests and cleaned-up resources. |
+| Lens integration | Actual desktop connection and relevant views/metrics inspected under the documented credential; kubectl alone is insufficient. |
+| Confidential hybrid deployment | Approved local disclosure policy, effective identity/egress controls and a verified enterprise pilot; synthetic logs cannot prove this. |
+
+Historical results retain their original commit. The required evidence is not
+substituted by adding a document, an unchecked TODO, a model-generated score or a
+configured workflow.

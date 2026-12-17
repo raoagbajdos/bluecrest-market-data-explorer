@@ -180,50 +180,6 @@ changed. Full suite, profile renders, browser checks and all actual Make failure
 are recorded in REPORT.md. No Azure provisioning, chargeable infrastructure, live
 model call, public publishing, remote workflow dispatch or push occurred.
 
-<<<<<<< HEAD
-## Lifecycle design and documentation session — 2026-12-17
-
-The user asked ChatGPT to inspect the connected repository and prepare a Codex
-prompt covering LLM-as-judge, agent versioning, memory, offline hill climbing,
-an in-cluster SRE-style agent, Lens, and a production roadmap for the reported
-hybrid/on-premises environment. The user also requested direct documentation updates.
-
-The session used the GitHub connector to inspect root/nested instructions, README,
-reports, source contracts, workflows and deployment configuration. The documentation
-branch starts from `0da7a47e9c243eafe197785aff86e615e719f608`; main was advancing
-during inspection. Three native development tasks performed lifecycle design,
-official Lens/Microsoft research, and an independent source/evaluation audit.
-Two tasks then drafted disjoint new documents; the coordinator integrated existing
-documentation and requested independent review. No different runtime agent framework
-or external company-system access was introduced.
-
-Key prompt summaries (not reconstructed verbatim logs):
-
-- Inspect the actual repository; distinguish implemented behaviour from proposed
-  judge, memory and optimisation features; retain application-owned loops.
-- Identify exact release/evaluation schema seams and tests, using one catalogue and
-  common gate; do not let a judge overrule deterministic correctness or permissions.
-- Research current official Lens, Foundry and SRE Agent capabilities, licensing and
-  private-network boundaries; write an optional operator guide and staged roadmap.
-- Prioritise the blocked existing Kubernetes acceptance, then implement bounded
-  extensions with explicit data-disclosure controls, human promotion and honest
-  evidence. Keep paid operations opt-in.
-
-The full user-ready implementation prompt is
-[AGENT_LIFECYCLE_REQUEST.md](docs/AGENT_LIFECYCLE_REQUEST.md).
-Corrections from review include: bounded logs are not redacted logs; current
-NetworkPolicy does not permit live hosted-model egress; a reserved judge category
-is not a working judge; Lens operator credentials are not the agent's identity;
-memory retrieval does not change model weights.
-
-This session authored documentation only. No model API request, cluster deployment,
-Azure resource, Lens installation or runtime feature implementation was performed.
-Automated Actions triggered by publishing the branch/PR are separate execution
-evidence; their status must be read from the corresponding commit checks.
-Earlier runtime test counts remain historical; this session's documentation checks
-are recorded separately in REPORT.md. No exact coding-assistant model identifier
-or subscription entitlement is inferred.
-=======
 
 ## Final integration pass — 2026-12-17
 
@@ -299,4 +255,47 @@ require and record completed status/termination; prior timeout/failure runs rema
 historical evidence. Required run50076161529 also passed all11 jobs. The saved
 reports preserve those source identities; later documentation commits do not
 rewrite the evaluated SHA.
->>>>>>> main
+
+
+## Lifecycle design and documentation session — 2026-12-17
+
+The user asked ChatGPT to inspect the connected repository and prepare a Codex
+prompt covering LLM-as-judge, agent versioning, memory, offline hill climbing,
+an in-cluster SRE-style agent, Lens, and a production roadmap for the reported
+hybrid/on-premises environment. The user also requested direct documentation updates.
+
+The session used the GitHub connector to inspect root/nested instructions, README,
+reports, source contracts, workflows and deployment configuration. The documentation
+branch starts from `0da7a47e9c243eafe197785aff86e615e719f608`; main was advancing
+during inspection. Three native development tasks performed lifecycle design,
+official Lens/Microsoft research, and an independent source/evaluation audit.
+Two tasks then drafted disjoint new documents; the coordinator integrated existing
+documentation and requested independent review. No different runtime agent framework
+or external company-system access was introduced.
+
+Key prompt summaries (not reconstructed verbatim logs):
+
+- Inspect the actual repository; distinguish implemented behaviour from proposed
+  judge, memory and optimisation features; retain application-owned loops.
+- Identify exact release/evaluation schema seams and tests, using one catalogue and
+  common gate; do not let a judge overrule deterministic correctness or permissions.
+- Research current official Lens, Foundry and SRE Agent capabilities, licensing and
+  private-network boundaries; write an optional operator guide and staged roadmap.
+- Prioritise the blocked existing Kubernetes acceptance, then implement bounded
+  extensions with explicit data-disclosure controls, human promotion and honest
+  evidence. Keep paid operations opt-in.
+
+The full user-ready implementation prompt is
+[AGENT_LIFECYCLE_REQUEST.md](docs/AGENT_LIFECYCLE_REQUEST.md).
+Corrections from review include: bounded logs are not redacted logs; current
+NetworkPolicy does not permit live hosted-model egress; a reserved judge category
+is not a working judge; Lens operator credentials are not the agent's identity;
+memory retrieval does not change model weights.
+
+This session authored documentation only. No model API request, cluster deployment,
+Azure resource, Lens installation or runtime feature implementation was performed.
+Automated Actions triggered by publishing the branch/PR are separate execution
+evidence; their status must be read from the corresponding commit checks.
+Earlier runtime test counts remain historical; this session's documentation checks
+are recorded separately in REPORT.md. No exact coding-assistant model identifier
+or subscription entitlement is inferred.
