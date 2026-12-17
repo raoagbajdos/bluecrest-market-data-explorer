@@ -119,11 +119,21 @@ def main():
             expect(page.get_by_text("Filters or dataset changed.", exact=False)).to_be_visible()
             page.get_by_role("tab", name="Market dashboard", exact=True).click()
             expect(page.get_by_test_id("stMetric")).to_have_count(3)
-            for screen in ("Kubernetes", "Performance", "Investigate", "Architecture and Runbooks"):
+            for screen in (
+                "Kubernetes",
+                "Performance",
+                "Investigate",
+                "Quality & Evals",
+                "Architecture and Runbooks",
+            ):
                 page.get_by_test_id("stSidebar").get_by_text(screen, exact=True).click()
                 expect(page.get_by_role("heading", name=screen, exact=True)).to_be_visible()
                 if args.expect_unavailable and screen in {"Kubernetes", "Performance"}:
                     expect(page.get_by_text("Unavailable ·", exact=False).first).to_be_visible()
+                if screen == "Quality & Evals":
+                    expect(
+                        page.get_by_role("tab", name="Live runtime model evaluations", exact=True)
+                    ).to_be_visible()
                 if args.screenshots:
                     page.screenshot(
                         path=str(

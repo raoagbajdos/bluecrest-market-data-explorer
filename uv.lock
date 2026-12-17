@@ -135,7 +135,7 @@ requires-dist = [
     { name = "kubernetes", specifier = "==35.0.0" },
     { name = "mcp", specifier = "==1.30.0" },
     { name = "numpy", specifier = ">=2,<3" },
-    { name = "openai", specifier = ">=2,<3" },
+    { name = "openai", specifier = "==2.54.0" },
     { name = "pandas", specifier = ">=2.2,<3" },
     { name = "plotly", specifier = ">=6,<7" },
     { name = "prometheus-client", specifier = "==0.27.0" },

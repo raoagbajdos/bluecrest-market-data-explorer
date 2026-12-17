@@ -1,0 +1,4 @@
+date,symbol,close,volume,currency
+2025-01-01,TEST,100,10,GBP
+2025-01-02,TEST,110,10,GBP
+2025-01-03,TEST,99,10,GBP

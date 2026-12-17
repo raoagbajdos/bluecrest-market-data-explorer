@@ -2,11 +2,12 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from market_explorer.evaluation_models import EvaluationCase
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("MARKET_PROJECT_ROOT", ".")).resolve()
 CASE_FILE = ROOT / "evals/cases/v1.json"
 MANIFEST = ROOT / "evals/required-v1.json"
 

@@ -33,6 +33,7 @@ STATUSES = {
     "bad_request",
     "unavailable",
     "source_unavailable",
+    "budget_exhausted",
 }
 
 

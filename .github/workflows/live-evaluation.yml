@@ -1,0 +1,51 @@
+name: Optional live model evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      allow_paid:
+        description: Explicitly authorize bounded paid model requests
+        required: true
+        default: false
+        type: boolean
+      model:
+        description: Approved OpenAI model identifier
+        required: true
+        type: string
+      repetitions:
+        description: Repetitions (1 to 3)
+        default: 2
+        type: number
+      max_requests:
+        description: Shared model request budget (1 to 12)
+        default: 6
+        type: number
+permissions: {contents: read}
+concurrency: {group: live-model-evaluation, cancel-in-progress: false}
+jobs:
+  live:
+    if: github.event.inputs.allow_paid == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment: live-evaluations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.12'}
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with: {version: '0.13.13'}
+      - run: uv sync --locked
+      - name: Same production entry point, explicit shared budget
+        env:
+          BLUECREST_ENABLE_LIVE_EVAL: '1'
+          OPENAI_API_KEY: '${{ secrets.OPENAI_API_KEY }}'
+          LIVE_MODEL: '${{ inputs.model }}'
+          REPETITIONS: '${{ inputs.repetitions }}'
+          MAX_REQUESTS: '${{ inputs.max_requests }}'
+        run: uv run python -m market_explorer.evaluation --category live_agent --allow-live --model "$LIVE_MODEL" --repetitions "$REPETITIONS" --max-requests "$MAX_REQUESTS" --output .local/live-reports
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sanitized-live-results
+          path: .local/live-reports
+          include-hidden-files: true
+          if-no-files-found: error

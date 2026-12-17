@@ -10,7 +10,7 @@ TAG="local-$(date -u +%Y%m%d%H%M%S)"
 if ! kind get clusters | grep -qx "$CLUSTER"; then
   kind create cluster --name "$CLUSTER" --config infra/kind/cluster.yaml --wait 120s
 fi
-docker build -t "bluecrest-market-explorer:$TAG" .
+docker build --build-arg "APP_COMMIT_SHA=$(git rev-parse HEAD)" -t "bluecrest-market-explorer:$TAG" .
 kind load docker-image "bluecrest-market-explorer:$TAG" --name "$CLUSTER"
 trap 'kubectl --context kind-bluecrest-demo -n bluecrest get pods,events >&2 || true' ERR
 helm upgrade --install market-explorer infra/helm/market-explorer --kube-context "$CONTEXT" --namespace bluecrest --create-namespace --set "image.tag=$TAG" --wait --timeout 180s

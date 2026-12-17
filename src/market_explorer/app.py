@@ -23,9 +23,21 @@ except (OSError, ValueError, RuntimeError) as exc:
 with st.sidebar:
     page = st.radio(
         "Navigation",
-        ["Markets", "Kubernetes", "Performance", "Investigate", "Architecture and Runbooks"],
+        [
+            "Markets",
+            "Kubernetes",
+            "Performance",
+            "Investigate",
+            "Quality & Evals",
+            "Architecture and Runbooks",
+        ],
     )
 global_context()
+if page == "Quality & Evals":
+    from market_explorer.quality import render as render_quality
+
+    render_quality()
+    st.stop()
 if page != "Markets":
     render(page)
     st.stop()

@@ -5,7 +5,7 @@ description: Review this prototype's Streamlit navigation, public branding, mark
 
 Read `docs/BRANDING.md` and `scripts/browser-smoke.py`. The logo must remain the
 local public original at sensible raster size; central theme and chart tokens own
-colours. Use the five navigation pages at desktop and narrow widths. Check units,
+colours. Use the navigation pages, including Quality & Evals, at desktop and narrow widths. Check units,
 empty selections, no-observation windows, unavailable monitoring and error visibility.
 
 Run `uv run pytest tests/test_app.py tests/test_branding.py`. Start a local server

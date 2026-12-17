@@ -19,6 +19,8 @@ from market_explorer.metrics import METRICS
 class Snapshot:
     frame: pd.DataFrame
     dataset_id: str
+    # Trusted ingestion provenance, never a model-supplied tool argument.
+    source_path: str | None = None
 
 
 def load_dataset(path: str | Path | None = None) -> Snapshot:
@@ -33,7 +35,10 @@ def _load_dataset(path: str | Path | None = None) -> Snapshot:
     source = Path(path or os.environ.get("MARKET_DATA_PATH", "data/demo.csv"))
     if source.stat().st_size > 5_000_000:
         raise ValueError("CSV exceeds 5 MB limit")
-    raw = source.read_bytes()
+    with source.open("rb") as file:
+        raw = file.read(5_000_001)
+    if len(raw) > 5_000_000:
+        raise ValueError("CSV exceeds 5 MB limit")
     frame = pd.read_csv(BytesIO(raw))
     required = {"date", "symbol", "close", "volume", "currency"}
     if set(frame.columns) != required:
@@ -72,4 +77,4 @@ def _load_dataset(path: str | Path | None = None) -> Snapshot:
         ),
         file=sys.stderr,
     )
-    return Snapshot(frame, identity)
+    return Snapshot(frame, identity, str(source.resolve()))

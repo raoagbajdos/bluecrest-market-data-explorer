@@ -5,11 +5,14 @@ COPY pyproject.toml uv.lock ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 FROM python:3.12-slim
+ARG APP_COMMIT_SHA=unavailable
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+ENV APP_COMMIT_SHA=$APP_COMMIT_SHA EVAL_REPORT_DIR=/app/evals/reports
 COPY --from=build /app/.venv /app/.venv
 COPY src ./src
 COPY data ./data
+COPY evals ./evals
 COPY assets ./assets
 COPY .streamlit ./.streamlit
 USER 10001:10001
