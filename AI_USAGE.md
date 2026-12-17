@@ -470,3 +470,15 @@ Code generation and simulated SDK/CLI tests do not establish paid grading, live
 Azure deployment or Lens desktop acceptance. No paid model, cloud provisioning,
 real notification, native client registration or global editor configuration was
 performed. Checkov findings remain explicit failures, without blanket suppressions.
+
+Patch2.0.1 followed actual integration review: worker acceptance now binds trusted
+scope and a fresh execution-bounded assessment; the optional judge independently
+validates target/workload and recomputes classification at artifact time. A positive
+controlled runtime→real MCP→judge/worker test catches integration with the new typed
+result instead of relying on historical fixtures. Recovery proposals now retain a
+projected basis with separate source/transformed identity. The first published2.0.0
+resources were preserved; patch manifests bind changed source rather than rewriting
+that release. A collection-time UI fixture was changed to calculate relative time
+when executed, after an actual full-suite timing failure. One public instruction
+sentence triggered Gitleaks; its exact historical location was reviewed as prose
+and recorded, without excluding a rule or file generally.

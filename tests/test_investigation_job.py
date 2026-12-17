@@ -341,3 +341,61 @@ def test_network_positive_control_uses_monitoring_without_worker_privileges(
         assert len(created) == 2
     assert controls
     assert original == before
+
+
+def test_current_worker_acceptance_refuses_replayed_historical_report(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from market_explorer import agent_release, targets
+
+    target = targets.Target(
+        environment="kind-bluecrest-demo",
+        platform="kind",
+        context="kind-bluecrest-demo",
+        cluster_resource_id="kind://bluecrest-demo",
+        cluster_uid="fixture-cluster",
+        namespace_uid="fixture-namespace",
+        api_server="https://fixture.invalid:6443",
+    )
+    monkeypatch.setattr(targets, "load_target", lambda: target)
+    monkeypatch.setattr(
+        agent_release,
+        "load_release",
+        lambda **k: SimpleNamespace(identity=lambda: {"digest": "fixture"}),
+    )
+    old = datetime.now(UTC) - timedelta(minutes=10)
+    payload = {
+        "status": "completed",
+        "termination_reason": "completed",
+        "release": {"digest": "fixture"},
+        "target": target.safe_identity(verified=True),
+        "assessment_at": old.isoformat(),
+        "execution": {
+            "commit": "fixture",
+            "release": {"digest": "fixture"},
+            "target": target.safe_identity(verified=True),
+            "start": (old - timedelta(seconds=1)).isoformat(),
+            "end": old.isoformat(),
+        },
+    }
+    with pytest.raises(ValueError, match="Worker report is stale"):
+        operator_module()["validate_worker_report"](
+            payload, "market-explorer", {"commit": "fixture"}
+        )
+
+
+def test_rendered_overnight_job_selects_existing_five_read_plan():
+    result = render(
+        "--set",
+        "investigation.enabled=true",
+        "--set",
+        "gateway.enabled=true",
+        "--set",
+        "networkPolicy.enabled=true",
+        "--set",
+        "investigation.overnight=true",
+    )
+    assert result.returncode == 0, result.stderr
+    job = next(r for r in yaml.safe_load_all(result.stdout) if r and r["kind"] == "Job")
+    assert "--overnight" in job["spec"]["template"]["spec"]["containers"][0]["args"]

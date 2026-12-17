@@ -1,0 +1,76 @@
+{
+  "schema_version": "1",
+  "release_id": "market-2.0.1",
+  "role": "market",
+  "version": "2.0.1",
+  "prompt": {
+    "path": "prompts/market-v1.txt",
+    "digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+    "encoding": "text"
+  },
+  "tool_contract": {
+    "path": "contracts/market-v3.json",
+    "digest": "9550f8b263a1f0914dd4d3c1ca79735abaaeb4d94a81a4f5dccd27a7c1bb4773",
+    "encoding": "json"
+  },
+  "result_schema": {
+    "path": "schemas/market-v3.json",
+    "digest": "68b1c77e1129bec03141847488485cbae56a94a15bcfd1f49fa42a92b39815a0",
+    "encoding": "json"
+  },
+  "provider": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "allowed_models": [
+      "gpt-4.1-mini"
+    ],
+    "allowed_base_urls": [
+      "https://api.openai.com/v1"
+    ],
+    "max_output_tokens": 600
+  },
+  "budget": {
+    "model_requests": 7,
+    "tool_calls": 6,
+    "retries": 0,
+    "concurrency": 1,
+    "deadline": 30,
+    "call_timeout": 8,
+    "context_bytes": 128000,
+    "result_bytes": 128000,
+    "output_bytes": 256000,
+    "generated_tokens": 600
+  },
+  "memory_policy": {
+    "path": "policies/memory-v2.json",
+    "digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+    "encoding": "json"
+  },
+  "data_release_policy": {
+    "path": "policies/data-release-v2.json",
+    "digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+    "encoding": "json"
+  },
+  "capabilities": [
+    "calculate_metrics",
+    "compare_symbols",
+    "describe_dataset"
+  ],
+  "rubric": null,
+  "implementation_digests": {
+    "agent.py": "70716ce00c7d6a3bc1fed88effbbf6c273d3c621f43d34224bff987c8eea0b4e",
+    "agent_memory.py": "68a55898eca8bc99eb2fe91949c1d3661179d68fc363898cfc9c77f57ab92aee",
+    "agent_release.py": "bbacc3d334338c15a94a464e1c552c444bfb53cfbebc6bb59a562117ba67541b",
+    "budget.py": "17ffa9719a5246cdd9b271fed4b4044fa151355c9902c407ba7f49b5688a571b",
+    "data_release.py": "14669da4933a7bbd8143cae96e0fff3a7210e4283bdaac855787b5130ac5ccff",
+    "execution.py": "366b7f1b03b72f3d0f5e6642cac6f2bc684c797fcb01929990feb8440898ac3c",
+    "market_mcp.py": "c276ed7d806928e4f810f4513461e4a32439a1404ec0fd207237ea3b9acd833d",
+    "metric_catalogue.py": "0424287953a31df3ffbccd38dafd4897224bcebc4dd840cb3a0ba5dd567e7ce8",
+    "metrics.py": "26b140d2b93a01ce53348b1c3b007064d0f33ce92b1ab679888c39c9a51e3129",
+    "provider.py": "ba4acbedd9ab385df90b188102950cef2cb7c151225df61dab77eb94d0176c3f",
+    "result_models.py": "6e04996d5b2c1fa92752c2e61b13f81b44456ef6bffadcbbe0706bbcfe5d8231",
+    "sre.py": "6d59a3df38882962fa05f93ceed0d4ba050fdf931f36d32b584ac1d5c0f4e2c3",
+    "targets.py": "94f8c7af581a69a3d0726b1d873b30f00fd4840bef336055f45eece2a5078000"
+  },
+  "strategy": "baseline"
+}

@@ -72,6 +72,10 @@ def _project(value: Any, key: str = "") -> Any:
     """Finite domains protect strings; a key allowlist alone would leak labels."""
     if key in {"price_change", "max_drawdown", "volatility"} and isinstance(value, dict):
         return {k: _project(v, k) for k, v in value.items() if k in {"value", "unit"}}
+    if key == "basis":
+        return release_evidence(value) if isinstance(value, dict) else None
+    if key == "resource_version":
+        return digest(value) if isinstance(value, str) and 1 <= len(value) <= 128 else None
     if key == "proposal":
         if not isinstance(value, dict):
             return None
@@ -137,6 +141,7 @@ def _project(value: Any, key: str = "") -> Any:
         "uid_ref",
         "deployment_uid_ref",
         "service_uid_ref",
+        "resource_version_ref",
     }:
         return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) else None
     if key in {"uid", "service_uid", "deployment_uid"}:
@@ -273,7 +278,11 @@ def _project(value: Any, key: str = "") -> Any:
     ):
         if isinstance(value, dict):
             return {
-                (k + "_ref" if k in {"uid", "deployment_uid", "service_uid"} else k): projected
+                (
+                    k + "_ref"
+                    if k in {"uid", "deployment_uid", "service_uid", "resource_version"}
+                    else k
+                ): projected
                 for k, v in value.items()
                 if (projected := _project(v, k)) is not None
             }
@@ -319,6 +328,12 @@ def release_evidence(
         ):
             raise PolicyError("policy_target_mismatch")
         data = safe.get("data")
+        if (
+            isinstance(raw_data, dict)
+            and isinstance(raw_data.get("basis"), dict)
+            and isinstance(data, dict)
+        ):
+            data["basis"] = release_evidence(raw_data["basis"], role=role, scope=scope)
         workload = scope.get("workload_id")
         raw_data = envelope.get("data")
         if workload and workload not in {"market-explorer", "incident-demo"}:

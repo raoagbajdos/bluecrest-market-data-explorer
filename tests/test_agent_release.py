@@ -152,15 +152,15 @@ def test_proposal_is_compatible_without_changing_the_installed_release(
     preparation_helper, monkeypatch
 ):
     original = {p: p.read_bytes() for p in preparation_helper.RESOURCES.rglob("*") if p.is_file()}
-    monkeypatch.setattr(sys, "argv", ["prepare-agent-release.py", "--version", "2.0.1"])
+    monkeypatch.setattr(sys, "argv", ["prepare-agent-release.py", "--version", "2.0.2"])
     assert preparation_helper.main() == 0
     proposal = preparation_helper.ROOT / ".local/release-proposals/resources"
     for role in ("market", "operations", "judge"):
         candidate = load_release(
-            role, f"{role}-2.0.1", resource_root=proposal, validate_environment=False
+            role, f"{role}-2.0.2", resource_root=proposal, validate_environment=False
         )
-        assert candidate.manifest.version == "2.0.1"
-        assert not (preparation_helper.RESOURCES / f"releases/{role}-2.0.1.json").exists()
+        assert candidate.manifest.version == "2.0.2"
+        assert not (preparation_helper.RESOURCES / f"releases/{role}-2.0.2.json").exists()
     assert all(path.read_bytes() == content for path, content in original.items())
 
 
@@ -182,11 +182,11 @@ def test_changed_shared_schema_cannot_publish_partial_reviewed_manifests(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["prepare-agent-release.py", "--version", "2.0.1", "--write-reviewed-resources"],
+        ["prepare-agent-release.py", "--version", "2.0.2", "--write-reviewed-resources"],
     )
     assert preparation_helper.main() == 1
     assert path.read_text() == '{"unreviewed_schema": true}'
-    assert not list((preparation_helper.RESOURCES / "releases").glob("*-2.0.1.json"))
+    assert not list((preparation_helper.RESOURCES / "releases").glob("*-2.0.2.json"))
 
 
 def test_release_resources_in_installed_wheel_outside_worktree(tmp_path):

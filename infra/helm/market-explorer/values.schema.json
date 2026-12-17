@@ -172,7 +172,7 @@
         },
         "release": {
           "enum": [
-            "operations-2.0.0"
+            "operations-2.0.1"
           ]
         },
         "activeDeadlineSeconds": {
@@ -184,6 +184,9 @@
           "type": "integer",
           "minimum": 60,
           "maximum": 3600
+        },
+        "overnight": {
+          "type": "boolean"
         }
       }
     },
@@ -240,7 +243,7 @@
         },
         "release": {
           "enum": [
-            "operations-2.0.0"
+            "operations-2.0.1"
           ]
         },
         "existingClaim": {

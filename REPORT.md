@@ -1,13 +1,35 @@
-# Azure MCP, isolated environments and overnight SRE — in progress
+# Azure MCP, isolated environments and overnight SRE
 
-The complete [request](docs/AZURE_SRE_REQUEST.md) is being implemented on main,
-starting at9477f9c. Fetch showed a clean, current main. The [baseline](docs/evidence/azure-sre/baseline.json)
-records411 passing tests after a workspace-only macOS editable-import flag repair.
-The actual Python MCP format call failed exit1 because it still uses Ruff format;
-Black is the repository formatter and was missing from tool environment reporting.
-Local Docker/kind remains blocked by the unsupported Podman shim; the baseline’s
-required/full Linux CI successes are historical. No paid models, Azure resources
-or real notifications have been used. New results will be recorded after execution.
+Current implementation uses agent patch release **2.0.1**, v3 tool/result/evaluation
+contracts and v2 disclosure/memory policies. Historical1.0.0/1.0.1/2.0.0 assets are
+preserved. The complete [request](docs/AZURE_SRE_REQUEST.md),
+[baseline](docs/evidence/azure-sre/baseline.json),
+[release/check results](docs/evidence/azure-sre/patch-release.json) and
+[retained security findings](docs/evidence/azure-sre/security-and-release.json)
+separate the baseline, implementation and executed acceptance.
+
+Executed patch validation: **563 full-suite tests passed**, followed by **17 worker
+checks passed** after current-report freshness and explicit overnight rendering
+checks were added. Focused judge/disclosure/worker96passed and evaluation/Quality
+57passed. Black, Ruff, mypy, YAML/actionlint, Helm/kubeconform and promtool passed.
+The installed-wheel test runs outside the checkout. Full desktop/narrow browser
+smoke and actual operations-MCP unavailable-source rendering passed against2.0.1;
+UI remains at http://127.0.0.1:18509, with screenshots under
+`.local/evidence/overnight-ui-2.0.1/`.
+
+Linux Checks on implementation commit1ea2ea9 passed Python/browser, SDK/MCP,
+manifest/rule, all3evaluation categories and actual app-kind acceptance. That run's
+aggregate correctly failed security:15Checkov findings and one Gitleaks false
+positive in public Lens instruction prose. The latter received an exact immutable
+location review/exclusion, and history/dependency rescans now pass. New patch CI
+will evaluate the final pushed commit; earlier successes are not substituted.
+
+Local Docker/kind is still blocked by the unsupported Podman shim. Live Azure
+provisioning/private networking/Entra/ACR/CNI/scrapes, Lens desktop, notifications
+and paid model/judge calls remain unverified or disabled. Checkov3.4.15 remains
+**82passed15failed0skipped**, with no blanket suppressions. Deployment readiness
+is therefore blocked. No paid resources or models, real notifications or repairs
+were executed. The optional CronJob is suspended and cannot remediate workloads.
 
 # Implementation and verification report
 

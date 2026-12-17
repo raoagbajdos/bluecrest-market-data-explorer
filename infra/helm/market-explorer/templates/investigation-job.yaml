@@ -29,7 +29,7 @@ spec:
           image: {{ include "bluecrest.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: [python, -m, market_explorer.investigation_job]
-          args: [--workload, {{ .Values.investigation.workload | quote }}, --release, {{ .Values.investigation.release | quote }}, --stdout]
+          args: [--workload, {{ .Values.investigation.workload | quote }}, --release, {{ .Values.investigation.release | quote }}, --stdout{{ if .Values.investigation.overnight }}, --overnight{{ end }}]
           env:
             - {name: OPS_TARGET, value: {{ .Values.target.environment | quote }}}
 {{- if .Values.target.registryJson }}

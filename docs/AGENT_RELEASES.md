@@ -1,6 +1,6 @@
 # Reviewed agent releases
 
-`src/market_explorer/resources/releases` selects three role-specific **2.0.0**
+`src/market_explorer/resources/releases` selects three role-specific **2.0.1**
 manifests by default and retains **1.0.0/1.0.1** manifests unchanged for
 audit and rollback to their matching earlier image. They are packaged with prompts,
 discovered MCP input schemas, result
@@ -52,7 +52,7 @@ Preparing a local proposal is separate from running or promoting it:
 
 ```sh
 # Prepare the next version in an isolated proposal directory.
-uv run python scripts/prepare-agent-release.py --version 2.0.1
+uv run python scripts/prepare-agent-release.py --version 2.0.2
 ```
 
 This writes an unpromoted copy under `.local/release-proposals/resources` and does
@@ -102,3 +102,11 @@ observed Deployment lifetime. New fixed diagnostic tools include rollout, endpoi
 termination and bound recovery proposal reads. They grant no execution permission.
 Historical1.0.x manifests/assets are audit/rollback resources for their matching
 images and cannot run against changed current contracts or implementation bytes.
+
+
+Patch2.0.1 preserves2.0.0 resources and fixes downstream verification of timestamped
+assessments in the Job reviewer and optional judge. The judge independently binds
+current target identity rather than accepting a candidate's declared scope. Recovery
+proposals include a separately projected basis, retaining source/transformed hashes
+and hashed resource-version bindings. The Linux acceptance workflow explicitly runs
+the five-read overnight plan. No promotion or repair becomes automatic.

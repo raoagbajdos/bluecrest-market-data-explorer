@@ -3,3 +3,7 @@
 # This exact immutable commit/file/rule/line grants no authentication capability.
 # Other commits, files, lines and findings remain subject to the full history scan.
 33aca57f1d613ed9f212b3a842ff94917d77fd58:docs/evidence/agent-lifecycle/simulated-experiment.json:generic-api-key:6
+# Reviewed false positive: public Lens acceptance instructions, not credentials.
+# This exact immutable prose location cannot authenticate to any service.
+# No rule, path, later commit or real credential is excluded.
+0d8f419f90f937355dfb42054a97b277ed9b84ec:.agents/skills/lens-acceptance/SKILL.md:generic-api-key:9

@@ -318,14 +318,22 @@ class Operations:
         from market_explorer.sre import classify, propose_recovery
 
         data = self.get_deployment_details(workload_id)
-        observation = envelope(data, observed_at=now())
+        observation = envelope(
+            data,
+            observed_at=now(),
+            target=self.target.safe_identity(verified=self._target_verified),
+        )
         target = getattr(self, "target", None)
         if target is None:
             return {"state": "unavailable", "reason": "verified_target_required", "executed": False}
         proposal = propose_recovery(
             target.safe_identity(verified=self._target_verified), data, classify([observation])
         )
-        return {"proposal": proposal.model_dump(mode="json"), "executed": False}
+        return {
+            "proposal": proposal.model_dump(mode="json"),
+            "basis": observation,
+            "executed": False,
+        }
 
     def prom(self, path, params):
         with requests.get(

@@ -3,6 +3,7 @@
 import argparse
 import json
 import runpy
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -10,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def execute(demo, workload: str) -> dict:
+def execute(demo, workload: str, *, overnight: bool = False) -> dict:
     evidence = demo.root / ".local/evidence"
     evidence.mkdir(parents=True, exist_ok=True)
     for name in (
@@ -48,6 +49,8 @@ def execute(demo, workload: str) -> dict:
         f"image.tag={tag}",
         "--set",
         f"investigation.workload={workload}",
+        "--set",
+        f"investigation.overnight={str(overnight).lower()}",
         "--set-file",
         "target.registryJson=" + str(demo.directory / "target-registry.json"),
         timeout=30,
@@ -192,9 +195,37 @@ def validate_worker_report(result: dict, workload: str, state: dict) -> None:
         raise ValueError("Worker release identity mismatch")
     if result["execution"].get("commit") != state.get("commit"):
         raise ValueError("Worker build commit mismatch")
+    from market_explorer.targets import load_target
+
+    target = load_target()
+    if (
+        target.environment != "kind-bluecrest-demo"
+        or not target.configured
+        or result.get("target") != target.safe_identity(verified=True)
+    ):
+        raise ValueError("Worker target identity mismatch")
+    execution = result["execution"]
+    if execution.get("target") != result["target"]:
+        raise ValueError("Worker execution target mismatch")
+    assessed = datetime.fromisoformat(result["assessment_at"])
+    started = datetime.fromisoformat(execution["start"])
+    ended = datetime.fromisoformat(execution["end"])
+    if not all(
+        t.tzinfo is not None for t in (assessed, started, ended)
+    ) or not started <= assessed <= ended <= datetime.now(UTC):
+        raise ValueError("Worker assessment time is not bound to execution")
+    if not 0 <= (datetime.now(UTC) - ended).total_seconds() <= 120:
+        raise ValueError("Worker report is stale; current Job acceptance requires a fresh result")
     period = result.get("observation_period", {})
     validate_incident_output(
-        result, workload, {"start": period.get("start"), "end": period.get("end")}
+        result,
+        workload,
+        {
+            "start": period.get("start"),
+            "end": period.get("end"),
+            "assessment_at": result["assessment_at"],
+            "target": target.safe_identity(verified=True),
+        },
     )
 
 
@@ -397,10 +428,13 @@ def main() -> int:
     parser.add_argument(
         "--workload", choices=["market-explorer", "incident-demo"], default="market-explorer"
     )
+    parser.add_argument(
+        "--overnight", action="store_true", help="Run the bounded five-read SRE plan"
+    )
     args = parser.parse_args()
     demo = runpy.run_path(str(ROOT / "scripts/demo.py"))["Demo"]()
     try:
-        execute(demo, args.workload)
+        execute(demo, args.workload, overnight=args.overnight)
     except Exception:
         print("Investigation Job failed; no passing evidence is inferred")
         return 1

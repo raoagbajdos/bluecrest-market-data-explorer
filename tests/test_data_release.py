@@ -324,3 +324,59 @@ def test_meaningful_stale_observation_without_target_is_rejected():
         )
     safe = release_evidence(envelope(state="unavailable"), scope={"target": target})
     assert safe["state"] == "unavailable" and not safe.get("data")
+
+
+def test_proposal_basis_retains_separate_source_and_transformed_identity():
+    from market_explorer.data_release import digest, release_evidence
+    from market_explorer.ops_service import envelope
+    from market_explorer.result_models import verify_incident_evidence
+
+    target = {
+        "environment": "prod",
+        "cluster_ref": "a" * 64,
+        "namespace": "bluecrest",
+        "target_ref": "b" * 64,
+        "verified": True,
+    }
+    basis = envelope(
+        {
+            "name": "market-explorer",
+            "uid": "workload-1",
+            "resource_version": "12345",
+            "generation": 2,
+            "desired": 1,
+            "ready": 0,
+        },
+        target=target,
+    )
+    source = envelope(
+        {
+            "proposal": {
+                "environment": "prod",
+                "cluster_ref": "a" * 64,
+                "target_ref": "b" * 64,
+                "generation": 2,
+                "workload_uid": "workload-1",
+                "resource_version": "12345",
+                "observed_at": "2026-12-17T00:00:00+00:00",
+                "expires_at": "2026-12-17T00:10:00+00:00",
+                "evidence_ids": [basis["evidence_id"]],
+                "operation": "review_resources",
+                "execution_status": "blocked_external_authorization_required",
+            },
+            "basis": basis,
+        },
+        target=target,
+    )
+    scope = {"target": target, "workload_id": "market-explorer"}
+    safe = release_evidence(source, scope=scope)
+    verify_incident_evidence(safe["data"]["basis"])
+    assert safe["data"]["basis"]["source_evidence_id"] in safe["data"]["proposal"]["evidence_ids"]
+    assert safe["data"]["basis"]["data"]["resource_version_ref"] == digest("12345")
+    assert release_evidence(safe, scope=scope) == safe
+    assert "workload-1" not in json.dumps(safe) and "12345" not in json.dumps(safe)
+    source["data"]["basis"]["target"] = {**target, "environment": "dev"}
+    from market_explorer.data_release import PolicyError
+
+    with pytest.raises(PolicyError, match="target_mismatch"):
+        release_evidence(source, scope=scope)
