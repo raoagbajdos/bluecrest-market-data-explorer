@@ -1,3 +1,14 @@
+# Azure MCP, isolated environments and overnight SRE — in progress
+
+The complete [request](docs/AZURE_SRE_REQUEST.md) is being implemented on main,
+starting at9477f9c. Fetch showed a clean, current main. The [baseline](docs/evidence/azure-sre/baseline.json)
+records411 passing tests after a workspace-only macOS editable-import flag repair.
+The actual Python MCP format call failed exit1 because it still uses Ruff format;
+Black is the repository formatter and was missing from tool environment reporting.
+Local Docker/kind remains blocked by the unsupported Podman shim; the baseline’s
+required/full Linux CI successes are historical. No paid models, Azure resources
+or real notifications have been used. New results will be recorded after execution.
+
 # Implementation and verification report
 
 ## Main consolidation, Black and reviewer comments — 2026-12-17

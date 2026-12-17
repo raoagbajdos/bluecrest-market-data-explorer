@@ -436,3 +436,19 @@ SDK-test failures were corrected without skips or weakened assertions. The full
 workflow now covers relevant PR/main changes; final Actions and merge outcomes
 belong to their exact commit/run records on PR1. No model request, cloud resource,
 external SRE platform installation or assignment submission was performed.
+
+
+## Azure MCP / three environments / overnight SRE implementation
+
+The owner requested main-only implementation of the complete build brief now
+preserved in docs/AZURE_SRE_REQUEST.md. Coordinator fetched current main9477f9c,
+read repository instructions and the existing source, recorded a real411-test
+baseline and actual MCP formatter failure, and retained the local Podman blocker.
+Disjoint owners handle Terraform/Azure lifecycle, developer/operator MCP plus Lens,
+and metric classification/overnight primitives. Coordinator owns the trusted target
+contract, gateway/runtime integration, immutable new release/schema versions, shared
+packaging/Helm/CI, documentation and independent final review. Interfaces were
+written before delegation. Azure preparation/Kubernetes and project incident,
+monitoring/UI guidance inform implementation; the explicit request authorises
+offline work, not unknown cloud scope or model spend. No configuration or static
+test is treated as a successful client registration, cloud apply or Lens session.

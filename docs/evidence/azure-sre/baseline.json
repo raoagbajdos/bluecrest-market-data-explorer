@@ -1,0 +1,45 @@
+{
+  "commit": "9477f9c312c2e6913ea50f87155159d68caa3e5c",
+  "branch": "main",
+  "initial_worktree": "clean and up-to-date after fetch",
+  "commands": [
+    {
+      "command": "uv sync --locked",
+      "exit_code": 0
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q --junitxml=.local/azure-sre-baseline/baseline.xml",
+      "exit_code": 2,
+      "outcome": "blocked collection",
+      "reason": "This Mac marked editable .pth hidden; restored workspace .venv flags before rerun"
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q --junitxml=.local/azure-sre-baseline/baseline-repaired.xml",
+      "exit_code": 0,
+      "passed": 411,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 64.34
+    },
+    {
+      "command": "make doctor PROFILE=full",
+      "exit_code": 2,
+      "outcome": "blocked unsupported Podman shim; no cluster created"
+    },
+    {
+      "command": "actual MCP initialize/tools/list/python_environment/run_python_check(format)",
+      "transport": "real MCP1.30 stdio subprocess",
+      "tool_result_exit_code": 1,
+      "outcome": "known formatter defect reproduced; Ruff format instead of Black"
+    }
+  ],
+  "historical_CI": {
+    "required": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50110412783",
+    "full": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50110412815",
+    "scope": "9477f9c, not future implementation"
+  },
+  "cloud_resources_created": 0,
+  "paid_model_calls": 0,
+  "real_notifications": 0
+}

@@ -1,0 +1,23 @@
+{
+  "source_commit": "9477f9c312c2e6913ea50f87155159d68caa3e5c",
+  "tools": [
+    "python_environment",
+    "run_python_check"
+  ],
+  "environment": {
+    "python": "3.12.10",
+    "packages": {
+      "streamlit": "1.68.0",
+      "mcp": "1.30.0",
+      "pytest": "9.2.0",
+      "ruff": "0.17.7",
+      "mypy": "2.5.0"
+    }
+  },
+  "format_check": {
+    "exit_code": 1,
+    "passed": false,
+    "timed_out": false
+  },
+  "diagnostic": "Existing production MCP format operation executes Ruff format rather than repository Black policy; raw subprocess output kept local"
+}
