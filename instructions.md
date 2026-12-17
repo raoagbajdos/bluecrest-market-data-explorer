@@ -466,3 +466,25 @@ Helm/Prometheus/Grafana stack and prove Service/gateway/scrape behavior when a
 configured private sandbox is available. Ordinary CI creates no cloud resources.
 Record live Linux kind acceptance separately from offline Terraform validation,
 provider mocks, real protocol calls, blocked Lens GUI and unexecuted Azure work.
+
+
+Require a real Prometheus alert transition in the existing full kind workflow:
+prepare/break/collect the owned synthetic incident, wait for its exact
+DeploymentRolloutStalled instance to fire under the unchanged two-minute rule,
+perform the separately authorized operator recovery, and require fresh positive
+Progressing=true source telemetry plus no pending/firing matching instance before
+cleanup. A healthy rule or offline promtool fixture does not prove live firing.
+Use only the owned cluster/Deployment UID and existing Prometheus via an owned
+ephemeral loopback port-forward, with cleanup and finite failure artifacts. Test
+stale/missing/future samples, wrong scope/rule/UID, pending vs firing, resolution,
+partial forward output and process cleanup. Export no raw server logs or credentials.
+Keep agent remediation and external notification delivery disabled.
+
+Precompile locked installed-package bytecode in the image for fresh read-only
+workers. Preserve the original eight-second call and thirty-second loop limits;
+measure actual completion on a supported Docker runtime rather than relaxing them.
+Record the observed image and immutable release identities. Keep Checkov failures
+non-zero; specify remaining key/region/identity/retention/scan design dependencies
+and testable closure criteria rather than enabling unsafe retention or paid features
+just to clear a scanner. ACR zone-flag changes can replace an existing registry
+under the pinned provider; require saved-plan and digest-preserving migration review.

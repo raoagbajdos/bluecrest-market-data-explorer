@@ -551,4 +551,4 @@ missing samples, pending vs firing, foreign scope/UID, quoted-label normalizatio
 partial port-forward output, cleanup and finite failure evidence. Independent review
 found no blocker. All 610 local tests passed; quality checks passed. Actual live
 transition proof requires the new exact-head CI stage, not these fixtures. No paid
-models/cloud resources, real alerts or agent remediation were performed.
+models/cloud resources, external notifications or agent remediation were performed.
