@@ -1,0 +1,94 @@
+{{- if dig "desks" "enabled" false .Values.AsMap }}
+{{- range $desk := list "aurora" "meridian" }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: desk-{{ $desk }}
+  labels: {team: {{ $desk }}, environment: demo, app.kubernetes.io/part-of: bluecrest-demo}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: desk-budget, namespace: desk-{{ $desk }}}
+spec:
+  hard: {requests.cpu: '1', requests.memory: 512Mi, limits.cpu: '2', limits.memory: 1Gi, pods: '6'}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: desk-viewer, namespace: desk-{{ $desk }}}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: desk-viewer, namespace: desk-{{ $desk }}}
+rules:
+  - apiGroups: ['']
+    resources: [pods, services, events]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: desk-viewer, namespace: desk-{{ $desk }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: desk-viewer}
+subjects: [{kind: ServiceAccount, name: desk-viewer, namespace: desk-{{ $desk }}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: desk-feed
+  namespace: desk-{{ $desk }}
+  labels: {team: {{ $desk }}, app: desk-feed, environment: demo, version: {{ $.Values.image.tag | quote }}}
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 120
+  selector: {matchLabels: {app: desk-feed}}
+  template:
+    metadata:
+      labels: {team: {{ $desk }}, app: desk-feed, environment: demo, version: {{ $.Values.image.tag | quote }}}
+    spec:
+      serviceAccountName: desk-viewer
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: synthetic-feed
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          # Small synthetic HTTP workload; it is not an actual trading feed.
+          command: [python, -m, http.server, '8501', --directory, /app/data]
+          ports: [{name: http, containerPort: 8501}]
+          readinessProbe: {httpGet: {path: /demo.csv, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /demo.csv, port: http}, periodSeconds: 10}
+          resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 100m, memory: 128Mi}}
+          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: desk-feed, namespace: desk-{{ $desk }}}
+spec:
+  selector: {app: desk-feed}
+  ports: [{name: http, port: 8501, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: desk-boundary, namespace: desk-{{ $desk }}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {}}]
+      ports: [{protocol: TCP, port: 8501}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{protocol: TCP, port: 8501}]
+  egress:
+    # DNS is an explicit dependency, including TCP fallback for large responses.
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to: [{podSelector: {}}]
+      ports: [{protocol: TCP, port: 8501}]
+{{- end }}
+{{- end }}

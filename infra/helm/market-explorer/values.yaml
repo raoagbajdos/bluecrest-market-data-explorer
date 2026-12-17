@@ -15,3 +15,6 @@ gateway:
 monitoring:
   enabled: false
   release: bluecrest-monitoring
+
+desks:
+  enabled: false

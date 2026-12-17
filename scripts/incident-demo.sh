@@ -2,12 +2,32 @@
 # Mutating operator CLI, never an agent tool. Owns only disposable incident-demo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+uv run python scripts/demo.py assert-owned
 K=(kubectl --context kind-bluecrest-demo -n bluecrest)
 [[ $(kubectl --context kind-bluecrest-demo config view --minify -o jsonpath='{.contexts[0].context.cluster}') == kind-bluecrest-demo ]]
 case "${1:-}" in
-  image|readiness|startup-delay|gateway-errors) exercise=$1 ;;
+  prepare|break|collect|recover|cleanup|image|readiness|startup-delay|gateway-errors) exercise=$1 ;;
   *) echo 'Usage: incident-demo.sh image|readiness|startup-delay|gateway-errors' >&2; exit 2 ;;
 esac
+# Persistent scenario commands require ownership labels and explicit human recovery.
+if [[ "$exercise" =~ ^(break|collect|recover|cleanup)$ ]]; then
+  [[ $("${K[@]}" get deployment incident-demo -o jsonpath='{.metadata.labels.demo-purpose}') == controlled-incident ]]
+  case "$exercise" in
+    break)
+      "${K[@]}" set image deployment/incident-demo app=bluecrest-deliberately-missing:invalid
+      if "${K[@]}" rollout status deployment/incident-demo --timeout=90s; then
+        echo 'Broken revision unexpectedly became healthy' >&2; exit 1
+      fi
+      echo 'Rollout did not complete; collect evidence, then explicitly recover.' ;;
+    collect) uv run python scripts/incident-report.py ;;
+    recover)
+      "${K[@]}" rollout undo deployment/incident-demo
+      "${K[@]}" rollout status deployment/incident-demo --timeout=120s
+      uv run python scripts/incident-report.py --recovered ;;
+    cleanup) "${K[@]}" delete deployment,service incident-demo --wait=true --timeout=90s ;;
+  esac
+  exit 0
+fi
 if [[ "$exercise" == gateway-errors ]]; then
   umask 077
   mkdir -p .local/evidence
@@ -48,13 +68,16 @@ print('Collected counter increased after twelve bounded validation errors; a liv
 PYTEST
   exit 0
 fi
+if "${K[@]}" get deployment incident-demo >/dev/null 2>&1; then
+  [[ $("${K[@]}" get deployment incident-demo -o jsonpath='{.metadata.labels.demo-purpose}') == controlled-incident ]]
+fi
 IMAGE=$("${K[@]}" get deployment market-explorer -o jsonpath='{.spec.template.spec.containers[0].image}')
 cleanup() { "${K[@]}" delete deployment,service incident-demo --ignore-not-found --wait=true --timeout=90s; }
-trap cleanup EXIT
+if [[ "$exercise" != prepare ]]; then trap cleanup EXIT; fi
 cat <<YAML | "${K[@]}" apply -f -
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: incident-demo}
+metadata: {name: incident-demo, labels: {demo-purpose: controlled-incident}}
 spec:
   replicas: 1
   progressDeadlineSeconds: 60
@@ -76,12 +99,13 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: incident-demo}
+metadata: {name: incident-demo, labels: {demo-purpose: controlled-incident}}
 spec:
   selector: {app: incident-demo}
   ports: [{name: http, port: 8080, targetPort: http}]
 YAML
 "${K[@]}" rollout status deployment/incident-demo --timeout=90s
+if [[ "$exercise" == prepare ]]; then exit 0; fi
 case "$exercise" in
  image) "${K[@]}" set image deployment/incident-demo app=bluecrest-deliberately-missing:invalid ;;
  readiness) "${K[@]}" patch deployment incident-demo --type=json -p='[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/path","value":"/deliberately-absent"}]' ;;

@@ -1,0 +1,3 @@
+# Optional full profile; these are fictional business desks, not Kubernetes Pods.
+desks:
+  enabled: true
