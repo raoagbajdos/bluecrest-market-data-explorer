@@ -172,7 +172,7 @@
         },
         "release": {
           "enum": [
-            "operations-1.0.1"
+            "operations-2.0.0"
           ]
         },
         "activeDeadlineSeconds": {
@@ -206,6 +206,47 @@
         "registryJson": {
           "type": "string",
           "maxLength": 65536
+        }
+      }
+    },
+    "overnight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "suspend",
+        "schedule",
+        "workload",
+        "release",
+        "existingClaim"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "suspend": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 64
+        },
+        "workload": {
+          "enum": [
+            "market-explorer",
+            "incident-demo"
+          ]
+        },
+        "release": {
+          "enum": [
+            "operations-2.0.0"
+          ]
+        },
+        "existingClaim": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
         }
       }
     }

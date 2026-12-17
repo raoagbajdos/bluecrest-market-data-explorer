@@ -158,7 +158,10 @@ jobs:
           if-no-files-found: error
   azure-static:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {environment: [dev, uat, prod]}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -166,20 +169,21 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with: {version: '0.13.13'}
       - run: uv sync --locked
-      - run: bash scripts/install-demo-tools.sh
-      - name: Pinned Bicep compiler
+      - name: Workspace pinned validation tools
         run: |
-          curl -fsSL https://github.com/Azure/bicep/releases/download/v0.50.24/bicep-linux-x64 -o .local/bin/bicep
-          echo '34ed5bae619f0f3ed2a131ea8b297a4a7236ca848ff31118a36732b52885a01f  .local/bin/bicep' | sha256sum -c -
-          chmod +x .local/bin/bicep
-      - run: make azure-validate
+          bash scripts/install-demo-tools.sh
+          bash scripts/install-terraform.sh
+          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
+      - name: Offline provider validation, mocked plans and security lint
+        # No Azure authentication or provisioning. Findings keep this job failed.
+        run: bash scripts/validate-terraform.sh ${{ matrix.environment }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: azure-static-report
+          name: azure-static-${{ matrix.environment }}
           include-hidden-files: true
           if-no-files-found: error
-          path: .local/azure/validate.json
+          path: .local/azure/${{ matrix.environment }}/validate.json
   source-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10

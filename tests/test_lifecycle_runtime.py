@@ -14,9 +14,11 @@ from market_explorer import ops_agent
 from market_explorer.agent import OpenAIProvider
 from market_explorer.agent_memory import MemoryScope, MemoryStore
 from market_explorer.agent_release import load_release
+from market_explorer.data_release import digest
 from market_explorer.ops_agent import LiveProvider
 from market_explorer.ops_service import envelope
 from market_explorer.provider import ScriptedSteps
+from market_explorer.targets import load_target
 
 PRIVATE = "sk-confidentialplantedcredential123 customer order buy 300"
 PRIVATE_NUMBER = 987654321.125
@@ -130,7 +132,32 @@ class CaptureSteps(ScriptedSteps):
 
 
 @pytest.mark.asyncio
-async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path, monkeypatch):
+@pytest.mark.parametrize("wrong_name", [False, True])
+async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(
+    tmp_path, monkeypatch, wrong_name
+):
+    registry = tmp_path / "targets.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "schema_version": "1",
+                "targets": {
+                    "kind-bluecrest-demo": {
+                        "environment": "kind-bluecrest-demo",
+                        "platform": "kind",
+                        "context": "kind-bluecrest-demo",
+                        "namespace": "bluecrest",
+                        "cluster_resource_id": "kind://bluecrest-demo",
+                        "cluster_uid": "fixture-cluster",
+                        "namespace_uid": "fixture-namespace",
+                        "api_server": "https://fixture.invalid:6443",
+                    }
+                },
+            }
+        )
+    )
+    monkeypatch.setenv("OPS_TARGET_REGISTRY", str(registry))
+    target = load_target()
     requests = []
 
     class Gateway(BaseHTTPRequestHandler):
@@ -141,7 +168,8 @@ async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path
             assert json.loads(self.rfile.read(size)) == {"workload_id": "incident-demo"}
             raw = envelope(
                 data={
-                    "name": "incident-demo",
+                    "name": "market-explorer" if wrong_name else "incident-demo",
+                    "uid": "deployment-lifetime-1",
                     "desired": 1,
                     "ready": 0,
                     "available": 0,
@@ -150,7 +178,9 @@ async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path
                     "observed_generation": 2,
                     "pods": [],
                     "conditions": [],
-                }
+                },
+                observed_at=datetime.now(UTC).isoformat(),
+                target=target.safe_identity(verified=True),
             )
             body = json.dumps(raw).encode()
             self.send_response(200)
@@ -168,7 +198,12 @@ async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path
     monkeypatch.setenv("OPS_GATEWAY_URL", f"http://127.0.0.1:{server.server_port}")
     monkeypatch.setenv("OPS_GATEWAY_TOKEN", "fixture-only")
     monkeypatch.setenv("OPS_AGENT_MODE", "scripted")
-    scope = MemoryScope("kind-bluecrest-demo", "incident-demo")
+    scope = MemoryScope(
+        "kind-bluecrest-demo",
+        "incident-demo",
+        cluster_ref=target.cluster_ref,
+        workload_ref=digest("deployment-lifetime-1"),
+    )
     store = MemoryStore(tmp_path / "lessons.json")
     now = datetime.now(UTC)
     lesson = store.propose(
@@ -182,6 +217,14 @@ async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path
     store.review(lesson.identity, reviewer="demo-reviewer")
     frozen = store.path.read_bytes()
     snapshot = store.retrieve(scope)
+    retrieved_scopes = []
+    original_retrieve = MemoryStore.retrieve
+
+    def capture_retrieve(self, scope, **kwargs):
+        retrieved_scopes.append(scope)
+        return original_retrieve(self, scope, **kwargs)
+
+    monkeypatch.setattr(MemoryStore, "retrieve", capture_retrieve)
     first, second = CaptureSteps(), CaptureSteps()
     try:
         result = await ops_agent.investigate(
@@ -200,11 +243,18 @@ async def test_real_ops_mcp_memory_is_advisory_and_never_current_health(tmp_path
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
+    if wrong_name:
+        assert result["status"] == other["status"] == "rejected"
+        assert retrieved_scopes == []  # Refuse before reading any advisory lessons.
+        assert result["memory"]["record_ids"] == []
+        assert store.path.read_bytes() == frozen
+        return
     assert result["status"] == other["status"] == "completed"
     first.assert_consumed()
     second.assert_consumed()
     assert requests == ["/v1/get_deployment_details"] * 2
-    assert first.contexts[0]["advisory_memory"]["advice_codes"] == ["check_rollout_generation"]
+    assert first.contexts[0]["advisory_memory"]["advice_codes"] == []
+    assert first.contexts[1]["advisory_memory"]["advice_codes"] == ["check_rollout_generation"]
     assert result["memory"]["snapshot_digest"] == snapshot.digest
     assert result["memory"]["record_ids"] == [lesson.identity]
     assert result["execution"]["memory"] == result["memory"]

@@ -29,7 +29,10 @@ spec:
   ingress:
     - from: [{podSelector: {matchLabels: {app: market-explorer}}}]
       ports: [{port: 8080, protocol: TCP}]
-{{- if .Values.investigation.enabled }}
+    # Verification never impersonates a serving application Pod.
+    - from: [{podSelector: {matchLabels: {app: bluecrest-acceptance}}}]
+      ports: [{port: 8080, protocol: TCP}]
+{{- if or .Values.investigation.enabled .Values.overnight.enabled }}
     - from: [{podSelector: {matchLabels: {app: ops-investigator}}}]
       ports: [{port: 8080, protocol: TCP}]
 {{- end }}
@@ -41,7 +44,7 @@ spec:
     - ports: [{port: 443, protocol: TCP}, {port: 6443, protocol: TCP}] # Service VIP and kind API endpoint after DNAT.
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
-{{- if .Values.investigation.enabled }}
+{{- if or .Values.investigation.enabled .Values.overnight.enabled }}
 ---
 # Namespace operators can create labelled Pods: labels express this local trust
 # assumption, not an authenticated tenant boundary. No hosted-model egress exists.
@@ -58,4 +61,19 @@ spec:
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: bluecrest-acceptance}
+spec:
+  podSelector: {matchLabels: {app: bluecrest-acceptance}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{podSelector: {matchLabels: {app: market-explorer}}}]
+      ports: [{port: 8501, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app: ops-gateway}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 {{- end }}

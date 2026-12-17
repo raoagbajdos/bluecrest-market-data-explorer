@@ -1,5 +1,6 @@
 """Independent fixtures for versioned requirements not covered by older tests."""
 
+from datetime import UTC, datetime
 from types import SimpleNamespace as NS
 
 import pytest
@@ -25,7 +26,7 @@ def test_old_replicas_healthy(monkeypatch):
             ],
         ),
         spec=NS(replicas=1, template=NS(spec=NS(containers=[NS(image="missing:new")]))),
-        metadata=NS(generation=2),
+        metadata=NS(generation=2, uid="fixture-deployment", resource_version="1"),
     )
     monkeypatch.setattr(service, "workload", lambda _: (deployment, []))
     result = service.get_deployment_details("market-explorer")
@@ -99,8 +100,17 @@ def test_rollout_deadline_does_not_erase_remaining_availability():
             {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}
         ],
     }
-    facts = findings([{"data": data}])
+    facts = findings(
+        [{"data": data, "state": "connected", "observed_at": datetime.now(UTC).isoformat()}]
+    )
     assert any("progress deadline" in fact for fact in facts)
     assert any("remain available" in fact and "separate checks" in fact for fact in facts)
     data["observed_generation"] = 1
-    assert len(findings([{"data": data}])) == 1  # Old conditions cannot describe the new revision.
+    assert (
+        len(
+            findings(
+                [{"data": data, "state": "connected", "observed_at": datetime.now(UTC).isoformat()}]
+            )
+        )
+        == 1
+    )  # Old conditions cannot describe the new revision.

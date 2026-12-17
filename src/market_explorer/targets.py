@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Literal, Mapping
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ENVIRONMENTS = ("dev", "uat", "prod")
 LOCAL = "kind-bluecrest-demo"
@@ -127,6 +127,17 @@ class Target(BaseModel):
         }
 
 
+class TargetIdentity(BaseModel):
+    """Disclosable identity references; raw tenant, endpoint and resource IDs stay local."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    environment: Literal["kind-bluecrest-demo", "dev", "uat", "prod"]
+    cluster_ref: str = Field(pattern=r"^[a-f0-9]{64}$")
+    namespace: Literal["bluecrest"]
+    target_ref: str = Field(pattern=r"^[a-f0-9]{64}$")
+    verified: bool
+
+
 def load_target(environ: Mapping[str, str] | None = None) -> Target:
     """Only trusted process configuration selects a registry or environment."""
     env = os.environ if environ is None else environ
@@ -192,7 +203,11 @@ def verify_api_target(api: Any, target: Target, *, namespace_reader=None, enviro
         port = env.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
         if host and port.isdigit():
             allowed.add(endpoint(f"https://{host}:{port}"))
-    if observed not in allowed or api.configuration.verify_ssl is not True:
+    if (
+        observed not in allowed
+        or api.configuration.verify_ssl is not True
+        or getattr(api.configuration, "assert_hostname", None) not in (None, True)
+    ):
         raise ValueError("API endpoint or TLS verification differs from approved target")
     if namespace_reader is None:
         from kubernetes import client

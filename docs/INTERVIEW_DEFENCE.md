@@ -247,3 +247,34 @@ tests and 11 successful required jobs. I would quote the exact evaluated revisio
 and distinguish that from optional Azure or live-model checks that have not run.”
 
 See [the quality coverage and cloud trade-offs](AKS_AUTOMATIC_AND_QUALITY.md).
+
+**Why three environments and a trusted registry?**
+
+A context name is a convenience, not cluster identity. Dev, UAT and prod have
+separate private infrastructure/state. Before observations, the gateway compares
+approved TLS endpoint plus live cluster/namespace UIDs. Models receive hashed
+references and cannot select another target. A recreated Deployment gets another
+memory partition even when its display name stays the same.
+
+**Why a major agent release?**
+
+Target scope, memory policy and result/tool meanings changed together. Release
+2.0.0 binds schema-v3 and policy-v2 assets plus executable bytes; historical1.0.x
+resources remain immutable for their matching images. Evaluation schema3 records
+configured identity separately from verified runtime observations.
+
+**What can the overnight worker repair?**
+
+It cannot execute repairs. Five fixed reads reuse the existing loop, classify
+current evidence and prepare a scoped expiring proposal. A CronJob is optional,
+suspended initially, tokenless and bounded by deadlines, budgets and a persistent
+retention/dedup ledger. A real executor needs authenticated external approval,
+fresh resource/version checks, risk review and rollback acceptance.
+
+**What has Azure validation established?**
+
+Provider schema validation and mocked resource plans establish offline contracts.
+They do not establish Azure authentication, private connectivity, CNI enforcement,
+image pulls or live metrics. Retained security lint findings keep that check failed.
+The working local UI, real MCP protocol, SDK fixtures and Linux kind acceptance
+must each be reported with their own executed evidence; Lens GUI is separate.

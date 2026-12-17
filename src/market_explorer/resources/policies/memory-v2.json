@@ -1,0 +1,19 @@
+{
+  "version": "reviewed-memory-v2",
+  "max_records": 3,
+  "environments": [
+    "kind-bluecrest-demo",
+    "dev",
+    "uat",
+    "prod"
+  ],
+  "partition": [
+    "environment",
+    "cluster_ref",
+    "workload_ref",
+    "workload_id"
+  ],
+  "approval": "local_operator_only",
+  "authority": "advisory_only",
+  "writes": "explicit_operator_only"
+}

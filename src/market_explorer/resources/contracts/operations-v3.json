@@ -1,0 +1,206 @@
+{
+  "version": "bounded-tools-v3",
+  "tools": [
+    {
+      "name": "get_active_alerts",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_active_alertsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_deployment_details",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_deployment_detailsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_endpoints",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_endpointsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_metric_series",
+      "inputSchema": {
+        "properties": {
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric_id",
+          "workload_id",
+          "start",
+          "end"
+        ],
+        "title": "get_metric_seriesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_pod_conditions",
+      "inputSchema": {
+        "properties": {
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod_id"
+        ],
+        "title": "get_pod_conditionsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_pod_details",
+      "inputSchema": {
+        "properties": {
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod_id"
+        ],
+        "title": "get_pod_detailsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_recent_events",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_recent_eventsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_recent_logs",
+      "inputSchema": {
+        "properties": {
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          },
+          "container_id": {
+            "title": "Container Id",
+            "type": "string"
+          },
+          "max_lines": {
+            "default": 100,
+            "title": "Max Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pod_id",
+          "container_id"
+        ],
+        "title": "get_recent_logsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_recovery_proposals",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_recovery_proposalsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_rollout_status",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_rollout_statusArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_termination_summaries",
+      "inputSchema": {
+        "properties": {
+          "workload_id": {
+            "title": "Workload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workload_id"
+        ],
+        "title": "get_termination_summariesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_workload_health",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_workload_healthArguments",
+        "type": "object"
+      }
+    }
+  ]
+}

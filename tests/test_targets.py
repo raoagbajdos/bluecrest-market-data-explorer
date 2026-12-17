@@ -117,3 +117,35 @@ def test_identical_workload_names_do_not_collapse_environment_authority(tmp_path
     assert request_target_matches(
         {"x-bluecrest-environment": "prod", "x-bluecrest-cluster": prod.cluster_ref}, prod
     )
+
+
+def test_hostname_override_cannot_disable_tls_identity(tmp_path):
+    target = load_target(registry(tmp_path))
+    for override in (False, "different.private.example"):
+        api = SimpleNamespace(
+            configuration=SimpleNamespace(
+                host=target.api_server, verify_ssl=True, assert_hostname=override
+            )
+        )
+        with pytest.raises(ValueError, match="endpoint or TLS"):
+            verify_api_target(
+                api, target, namespace_reader=lambda *a, **k: pytest.fail("API contacted")
+            )
+
+
+def test_closed_client_cannot_reuse_previous_verification(monkeypatch):
+    from market_explorer import ops_service
+    from market_explorer.ops_service import Operations
+
+    service = Operations()
+    service.api = SimpleNamespace(close=lambda: None)
+    service._target_verified = True
+    service.close()
+    assert not service._target_verified and service.api is None
+    monkeypatch.setenv("DIAGNOSTIC_KUBECONFIG", "fixture-only")
+    monkeypatch.setattr(ops_service.config, "load_kube_config", lambda *a, **k: None)
+    monkeypatch.setattr(ops_service.client, "ApiClient", lambda *a, **k: SimpleNamespace())
+    calls = []
+    monkeypatch.setattr(ops_service, "verify_api_target", lambda *a: calls.append(a))
+    service.connect()
+    assert len(calls) == 1 and service._target_verified

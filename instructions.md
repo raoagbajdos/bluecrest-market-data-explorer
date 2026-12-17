@@ -77,7 +77,7 @@ Provide a deterministic scripted provider: propose one comparison using approved
 
 Add a project `mcp.json` and document its client schema, working-directory requirements and trust/setup steps. Use locked local Python commands for the market server and useful bounded Python/Kubernetes project tools. Prefer the repository's diagnostic MCP over broad administrator Kubernetes servers. Do not add arbitrary execution tools merely because they are called Python tools. Pin any additional external server and verify its documented invocation/schema. Client registration is distinct from successful protocol invocation; do not claim one proves the other. Keep client-specific adapters explicit and avoid duplicate active registrations.
 
-The development-only Python MCP exposes `python_environment()` for interpreter and selected package versions, and `run_python_check(check)` accepting only `lint`, `format`, `types`, `tests`, `startup`. Map these to fixed current-interpreter `-m` commands for Ruff lint, Ruff format check, mypy source checks, pytest and startup validation. Fix the working directory to the trusted repository, disable shell and stdin, impose a 60-second timeout with POSIX process-group cleanup of descendants, return at most 12 KB per output stream with truncation flags, and report nonzero/timeout results as failures. Reject extra arguments and execution on platforms without the required cleanup support. Temporary capture files need not have a disk quota; distinguish that from the returned-output cap. It executes trusted repository code with the process's privileges, so it is not a sandbox. Keep it outside the application container and the market agent allowlist.
+The development-only Python MCP exposes `python_environment()` for interpreter and selected package versions, and `run_python_check(check)` accepting only `lint`, `format`, `types`, `tests`, `startup`. Map these to fixed current-interpreter `-m` commands for Ruff lint, Black format check, mypy source checks, pytest and startup validation. Fix the working directory to the trusted repository, disable shell and stdin, impose a 60-second timeout with POSIX process-group cleanup of descendants, return at most 12 KB per output stream with truncation flags, and report nonzero/timeout results as failures. Reject extra arguments and execution on platforms without the required cleanup support. Temporary capture files need not have a disk quota; distinguish that from the returned-output cap. It executes trusted repository code with the process's privileges, so it is not a sandbox. Keep it outside the application container and the market agent allowlist.
 
 Diagnostic MCP is development-only and opt-in. Require `DIAGNOSTIC_KUBECONFIG` for a dedicated restricted identity; no admin/default-kubeconfig fallback. Fix context to `kind-bluecrest-demo`, namespace `bluecrest`, deployment `market-explorer`. Expose deployment status, at most 20 relevant recent events (bounded best-effort sampling), and application pod logs only. Validate pod identifier and application label; bound logs to 1–200 lines and 16 KB, API requests to 5 seconds. Mark logs as untrusted content. Never expose secrets, exec, arbitrary namespaces, shell, paths or mutation.
 
@@ -338,9 +338,11 @@ ignore Azure environment state from Git and Docker.
 
 ## Final integration contracts
 
-Expose azure-doctor/validate/check/deploy/verify/down through one bounded Python
-controller and existing azd hooks. Validate exact tool versions, complete pinned
-azure.yaml schema, Bicep parameter/output names and the existing chart overlay.
+Expose azure-doctor/validate/check/plan/provision/deploy/verify/access/plan-down/down through one bounded Python
+controller and existing azd hooks. Terraform is the sole active infrastructure owner,
+with pinned provider locks and exactly dev/uat/prod environment state keys. Keep
+Bicep inactive and refuse implicit resource adoption. Validate tool versions,
+azure.yaml and the shared chart overlay.
 Authenticate only an explicitly configured sandbox; bind subscription, group tags,
 resource IDs, registry and dedicated Kubernetes endpoint before deployment. Build
 one commit-identified image, pass that exact reference to Helm and independently
@@ -427,3 +429,39 @@ missing, malformed, unhealthy and late responses must remain failures, including
 a response that arrives after the overall deadline. Preserve the outer CLI budget.
 CSV download should use prepared bytes without a Streamlit rerun that can race
 navigation. Test the real CSV → provenance → scripted-MCP browser journey.
+
+
+## Azure and overnight SRE milestone
+
+Recreate the reviewed scope in docs/AZURE_SRE_REQUEST.md with the existing Python
+SDK loop and shared contracts. Use official pinned Azure guidance MCP separately
+from the runtime, and local operator-only narrowed AKS MCP with underlying identity
+restrictions. Native client registration is opt-in. Python MCP format invokes
+Black; test actual MCP initialization, discovery, failure, timeout and cancellation.
+
+Use a trusted target registry for environment, approved API endpoint, tenant and
+subscription, cluster UID and namespace UID. Verify TLS and both live UIDs before
+workload or metric reads. Models never choose environment, namespace or endpoint.
+Carry safe hashed target references through gateway, runtime, result schema v3,
+evaluation schema v3, release 2.0.0, Quality UI and Helm. Preserve historical1.0.x
+resource bytes. Structured-v2 projection precedes model/judge/memory/export; bounded
+logs are not minimisation. Reviewed memory keys include environment, cluster and
+observed workload lifetime; retrieve only after fresh verified deployment evidence.
+
+Build a fixed metadata-rich metric catalogue and deterministic classification.
+Use reset-aware counter rates, correct histogram buckets, sufficient samples and
+explicit freshness/source scope; missing is unknown. Cancellations, timeouts and
+permission denials are separate from execution outages. Reuse the operations loop
+for explicit Jobs and optional suspended CronJobs with persistent bounded dedup,
+cooldown, retention, concurrency and deadlines. Proposals never execute without an
+external authenticated approval service. Notifications and paid calls stay off.
+
+Make Terraform the single active Azure owner, with isolated dev/uat/prod private
+AKS and ACR, Entra identity, identity-based remote state and separate protected
+backend bootstrap. Apply only an exact reviewed expiring saved plan bound to
+source, backend, environment and configuration; cleanup uses its own destroy plan.
+Promote an existing image digest, never rebuild during deployment. Reuse the same
+Helm/Prometheus/Grafana stack and prove Service/gateway/scrape behavior when a
+configured private sandbox is available. Ordinary CI creates no cloud resources.
+Record live Linux kind acceptance separately from offline Terraform validation,
+provider mocks, real protocol calls, blocked Lens GUI and unexecuted Azure work.

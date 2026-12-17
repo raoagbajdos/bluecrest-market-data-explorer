@@ -48,6 +48,8 @@ def execute(demo, workload: str) -> dict:
         f"image.tag={tag}",
         "--set",
         f"investigation.workload={workload}",
+        "--set-file",
+        "target.registryJson=" + str(demo.directory / "target-registry.json"),
         timeout=30,
     )
     resources = [

@@ -452,3 +452,21 @@ written before delegation. Azure preparation/Kubernetes and project incident,
 monitoring/UI guidance inform implementation; the explicit request authorises
 offline work, not unknown cloud scope or model spend. No configuration or static
 test is treated as a successful client registration, cloud apply or Lens session.
+
+## Azure/SRE integration and independent review
+
+Disjoint agents owned Terraform/controller, operator MCP/evaluation, and telemetry/
+memory/worker/UI. The coordinator owned target/gateway/shared Helm contracts and
+release packaging. Independent review found and corrected TLS bypass, stale
+verification state, repeated-disclosure shape loss, pre-scope memory retrieval,
+probe Service-selector collisions, mutation opt-in gaps and foreign-state plan
+ownership. Task-group exception wrappers are classified by exception type, without
+exporting exception text, to keep safety refusals separate from execution failures.
+
+The new 2.0.0 resources were prepared as unpublished local drafts after schema and
+actual MCP discovery changes, then refreshed during review before their first
+commit. Historical1.0.0/1.0.1 manifests and dependency assets were not rewritten.
+Code generation and simulated SDK/CLI tests do not establish paid grading, live
+Azure deployment or Lens desktop acceptance. No paid model, cloud provisioning,
+real notification, native client registration or global editor configuration was
+performed. Checkov findings remain explicit failures, without blanket suppressions.

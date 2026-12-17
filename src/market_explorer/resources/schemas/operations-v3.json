@@ -1,0 +1,389 @@
+{
+  "$defs": {
+    "Assessment": {
+      "properties": {
+        "severity": {
+          "enum": [
+            "unknown",
+            "info",
+            "warning",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "hypotheses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hypotheses",
+          "type": "array"
+        },
+        "missing_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Evidence",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "next_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Next Checks",
+          "type": "array"
+        },
+        "recovery_status": {
+          "default": "not_proposed",
+          "enum": [
+            "not_proposed",
+            "proposed",
+            "blocked"
+          ],
+          "title": "Recovery Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "confidence",
+        "facts",
+        "hypotheses",
+        "missing_evidence",
+        "evidence_ids",
+        "next_checks"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "ReleaseIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "market",
+            "operations",
+            "judge"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "release_id": {
+          "title": "Release Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "release_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Release Digest",
+          "type": "string"
+        },
+        "prompt_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Prompt Digest",
+          "type": "string"
+        },
+        "tool_contract_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tool Contract Digest",
+          "type": "string"
+        },
+        "result_schema": {
+          "title": "Result Schema",
+          "type": "string"
+        },
+        "data_release_policy_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Data Release Policy Digest",
+          "type": "string"
+        },
+        "memory_policy_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Memory Policy Digest",
+          "type": "string"
+        },
+        "requested_model": {
+          "title": "Requested Model",
+          "type": "string"
+        },
+        "resolved_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Model"
+        },
+        "rubric_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rubric Digest"
+        }
+      },
+      "required": [
+        "role",
+        "release_id",
+        "version",
+        "release_digest",
+        "prompt_digest",
+        "tool_contract_digest",
+        "result_schema",
+        "data_release_policy_digest",
+        "memory_policy_digest",
+        "requested_model"
+      ],
+      "title": "ReleaseIdentity",
+      "type": "object"
+    },
+    "TargetIdentity": {
+      "additionalProperties": false,
+      "description": "Disclosable identity references; raw tenant, endpoint and resource IDs stay local.",
+      "properties": {
+        "environment": {
+          "enum": [
+            "kind-bluecrest-demo",
+            "dev",
+            "uat",
+            "prod"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "cluster_ref": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Cluster Ref",
+          "type": "string"
+        },
+        "namespace": {
+          "const": "bluecrest",
+          "title": "Namespace",
+          "type": "string"
+        },
+        "target_ref": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Target Ref",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "environment",
+        "cluster_ref",
+        "namespace",
+        "target_ref",
+        "verified"
+      ],
+      "title": "TargetIdentity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TargetIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "assessment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Assessment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "assessment_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessment At"
+    },
+    "workload_id": {
+      "title": "Workload Id",
+      "type": "string"
+    },
+    "observation_period": {
+      "additionalProperties": true,
+      "title": "Observation Period",
+      "type": "object"
+    },
+    "execution": {
+      "additionalProperties": true,
+      "title": "Execution",
+      "type": "object"
+    },
+    "release": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReleaseIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "memory": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Memory"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "rejected",
+        "timeout",
+        "model_budget",
+        "tool_budget",
+        "source_unavailable",
+        "budget_exhausted"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "termination_reason": {
+      "enum": [
+        "completed",
+        "rejected",
+        "timeout",
+        "model_budget",
+        "tool_budget",
+        "source_unavailable",
+        "budget_exhausted"
+      ],
+      "title": "Termination Reason",
+      "type": "string"
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "facts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "hypotheses": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "next_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Checks",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "trace": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Trace",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workload_id",
+    "observation_period",
+    "status",
+    "termination_reason",
+    "mode",
+    "summary",
+    "facts",
+    "hypotheses",
+    "next_checks",
+    "evidence",
+    "trace"
+  ],
+  "title": "IncidentReport",
+  "type": "object"
+}

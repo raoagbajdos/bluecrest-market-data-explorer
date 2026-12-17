@@ -1203,3 +1203,47 @@ The expanded operations run was 57 passed, 2 failed: one stale MCP discovery set
 (now updated for five new read/proposal tools) and old release fingerprints, which
 remain failures until the reviewed 2.0.0 resources are prepared. No live target
 identity, AKS provisioning or NetworkPolicy enforcement is claimed by these tests.
+
+The second integration milestone adds structured-v2 disclosure with trusted target
+references and hashed workload lifetimes; source UIDs and arbitrary strings stay
+outside model, judge and trace payloads. Runtime retrieves memory only after a
+fresh, matching verified deployment observation and binds the selected snapshot
+into execution configuration identity. Current result/tool schemas move to v3 and
+release 2.0.0; 1.0.0/1.0.1 resources remain untouched. Actual MCP discovery captured
+3 market and 12 operations tools for the new contracts. Disclosure tests:20passed;
+target/disclosure/render/controller focused checks:41passed; full source mypy passed.
+The new manifests are still development drafts until integration acceptance and
+commit; no running release has been promoted automatically.
+
+Azure/SRE release integration (2026-12-17): release2.0.0 now binds fresh v3
+schemas/contracts and v2 disclosure/memory policies. Original1.0.0/1.0.1 assets
+remain unchanged. Runtime and final validation enforce matching observed target,
+current evidence, deterministic timestamped assessment and workload-scoped memory.
+The five-read overnight plan exports only reviewed proposal references; execution
+and real notifications remain disabled. Unexpected dependency failures are counted
+as errors, including through nested MCP task groups; policy refusals remain separate.
+
+Executed: full pytest543passed before the final nested-error and UI freshness
+review; follow-up operations/lifecycle57passed, including mismatched workload memory
+refusal; full source mypy passed; Black/Ruff/YAML/actionlint passed. Actual Helm/
+kubeconform application/full/Azure/worker renders passed with zero skipped
+resources. Promtool validated5rules and semantic transition fixtures. Offline
+`make azure-validate AZURE_ENV=dev|uat|prod` passed for all3 selections, using
+Terraform1.17.3/AzureRM4.78.0. Independent Azure review54tests passed after fixing
+mutation opt-in, namespace bootstrap, foreign saved-plan ownership, TLS override
+and acceptance-Service selector collisions.
+
+Actual browser evidence: two complete scripted smoke passes, plus final real
+operations-MCP unavailable-source assessment and saved-report caption checks.
+Screenshots: `.local/evidence/overnight-ui/{markets-desktop,markets-narrow,
+performance,incident-assessment,quality-&-evals}.png`. UI at127.0.0.1:18509 uses the
+local public BlueCrest original and central navy palette, with no affiliation claim.
+Current unavailable target is explicitly unverified/unknown, never healthy.
+
+Retained blockers: local Docker command is a Podman shim, so local kind/image
+acceptance remains blocked; supported Linux CI must establish those properties.
+Checkov3.4.15 remains failed:82passed15failed0skipped0parse errors, with sanitized
+findings in docs/evidence/azure-sre/security-and-release.json. Live Azure plan/apply,
+private DNS/Entra/backend authorization, image pull, deny-path CNI, live telemetry,
+Lens desktop and paid model/judge grading remain unverified. No cloud resources,
+paid calls or real notifications were created. Required failures remain failures.

@@ -13,6 +13,8 @@ from datetime import datetime
 from importlib.resources import files
 from typing import Any
 
+from market_explorer.metric_catalogue import CATALOGUE
+
 
 class PolicyError(ValueError):
     """Fixed reason codes only; rejected bytes must never enter diagnostics."""
@@ -23,14 +25,14 @@ def digest(value: Any) -> str:
 
 
 POLICY = json.loads(
-    files("market_explorer").joinpath("resources/policies/data-release-v1.json").read_text()
+    files("market_explorer").joinpath("resources/policies/data-release-v2.json").read_text()
 )
 POLICY_VERSION = POLICY["version"]
 POLICY_DIGEST = digest(POLICY)
 ADVICE_CODES = frozenset(POLICY["advice_codes"])
 SYMPTOMS = frozenset(POLICY["symptoms"])
 _NUMBERS = frozenset(
-    "value observation_count synthetic desired updated ready available observed_generation generation restarts age_seconds rows observations price_change max_drawdown volatility moving_average volume close count total start_value end_value returns mean std annualized_volatility".split()
+    "value observation_count synthetic desired updated ready available observed_generation generation restarts age_seconds rows observations price_change max_drawdown volatility moving_average volume close count total start_value end_value returns mean std annualized_volatility ready_endpoints step_seconds pending_age_seconds".split()
 )
 _ENUMS = frozenset(
     "connected unavailable warming_up stale withheld True False Available Progressing ReplicaFailure NewReplicaSetAvailable ReplicaSetUpdated ProgressDeadlineExceeded MinimumReplicasAvailable Running Pending Failed Succeeded Unknown CrashLoopBackOff ImagePullBackOff ErrImagePull ErrImageNeverPull Completed Error OOMKilled ContainerCreating MiB bytes seconds cores millicores percent % GBP USD EUR app gateway market-explorer incident-demo bluecrest kind-bluecrest-demo".split()
@@ -70,25 +72,98 @@ def _project(value: Any, key: str = "") -> Any:
     """Finite domains protect strings; a key allowlist alone would leak labels."""
     if key in {"price_change", "max_drawdown", "volatility"} and isinstance(value, dict):
         return {k: _project(v, k) for k, v in value.items() if k in {"value", "unit"}}
+    if key == "proposal":
+        if not isinstance(value, dict):
+            return None
+        if (
+            value.get("operation") not in {"rollout_undo", "review_resources"}
+            or value.get("execution_status") != "blocked_external_authorization_required"
+        ):
+            return None
+        safe = {
+            k: _project(value.get(k), k)
+            for k in (
+                "environment",
+                "cluster_ref",
+                "target_ref",
+                "generation",
+                "observed_at",
+                "expires_at",
+            )
+        }
+        if (
+            any(v is None for v in safe.values())
+            or type(safe["generation"]) is not int
+            or safe["generation"] < 1
+        ):
+            return None
+        refs = value.get("evidence_ids")
+        if (
+            not isinstance(refs, list)
+            or not refs
+            or len(refs) > 32
+            or not all(_identifier(r) for r in refs)
+        ):
+            return None
+        projected = "proposal_ref" in value
+        if projected:
+            for k in ("proposal_ref", "workload_uid_ref", "resource_version_ref"):
+                if not isinstance(value.get(k), str) or not re.fullmatch(r"[a-f0-9]{64}", value[k]):
+                    return None
+                safe[k] = value[k]
+        else:
+            if not all(
+                isinstance(value.get(k), str) and 1 <= len(value[k]) <= 128
+                for k in ("workload_uid", "resource_version")
+            ):
+                return None
+            safe.update(
+                proposal_ref=digest(value),
+                workload_uid_ref=digest(value["workload_uid"]),
+                resource_version_ref=digest(value["resource_version"]),
+            )
+        safe.update(
+            operation=value["operation"],
+            execution_status=value["execution_status"],
+            evidence_ids=refs,
+        )
+        return safe
     if key == "metric_id":
+        return value if isinstance(value, str) and value in CATALOGUE else None
+    if key in {
+        "cluster_ref",
+        "target_ref",
+        "workload_ref",
+        "uid_ref",
+        "deployment_uid_ref",
+        "service_uid_ref",
+    }:
+        return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) else None
+    if key in {"uid", "service_uid", "deployment_uid"}:
+        # UIDs are useful for matching lifetimes, but their source bytes stay local.
+        return (
+            digest(value)
+            if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9-]{1,128}", value)
+            else None
+        )
+    if key == "environment":
+        return (
+            value
+            if isinstance(value, str) and value in {"kind-bluecrest-demo", "dev", "uat", "prod"}
+            else None
+        )
+    if key == "verified":
+        return value if type(value) is bool else None
+    if key == "scope":
+        allowed = {entry.scope for entry in CATALOGUE.values()} | {
+            "gateway service aggregate, not workload attribution"
+        }
+        return value if isinstance(value, str) and value in allowed else None
+    if key == "unit":
         return (
             value
             if isinstance(value, str)
-            and value
-            in {
-                "cpu",
-                "memory",
-                "memory_requests",
-                "memory_limits",
-                "cpu_requests",
-                "cpu_limits",
-                "restarts",
-                "calculation_duration",
-                "agent_duration",
-                "agent_errors",
-                "tool_calls",
-                "tool_failures",
-            }
+            and value in ({entry.unit for entry in CATALOGUE.values()} | _ENUMS)
             else None
         )
     if key in _NUMBERS:
@@ -146,6 +221,8 @@ def _project(value: Any, key: str = "") -> Any:
         "observed_at",
         "fetched_at",
         "created_at",
+        "termination_time",
+        "expires_at",
         "current_source_observed_at",
     }:
         if not isinstance(value, str) or len(value) > 35 or not _TIMES.fullmatch(value):
@@ -179,6 +256,7 @@ def _project(value: Any, key: str = "") -> Any:
         key
         in {
             "data",
+            "target",
             "results",
             "conditions",
             "pods",
@@ -195,7 +273,9 @@ def _project(value: Any, key: str = "") -> Any:
     ):
         if isinstance(value, dict):
             return {
-                k: projected for k, v in value.items() if (projected := _project(v, k)) is not None
+                (k + "_ref" if k in {"uid", "deployment_uid", "service_uid"} else k): projected
+                for k, v in value.items()
+                if (projected := _project(v, k)) is not None
             }
         if isinstance(value, list):
             return [_project(v) for v in value if isinstance(v, dict)]
@@ -217,9 +297,27 @@ def release_evidence(
         ("name" in raw_data and "desired" in raw_data)
         or ("series" in raw_data and "unit" in raw_data)
         or ("namespace" in raw_data and "phase" in raw_data)
+        or (
+            "ready_endpoints" in raw_data
+            and ("deployment_uid" in raw_data or "deployment_uid_ref" in raw_data)
+        )
+        or ("pods" in raw_data and isinstance(raw_data["pods"], list))
+        or ("proposal" in raw_data and isinstance(raw_data["proposal"], dict))
     ):
         safe["data"] = {}
     if scope:
+        target = envelope.get("target")
+        expected = scope.get("target")
+        if (
+            expected is not None
+            and (
+                envelope.get("state") not in {"unavailable", "withheld"}
+                or raw_data not in (None, {}, [])
+                or target is not None
+            )
+            and target != expected
+        ):
+            raise PolicyError("policy_target_mismatch")
         data = safe.get("data")
         workload = scope.get("workload_id")
         raw_data = envelope.get("data")
@@ -292,7 +390,7 @@ def release_model_input(
         {
             k: v
             for k, v in context.items()
-            if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods"}
+            if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods", "target"}
         }
     )
     advisory = context.get("advisory_memory")
@@ -330,7 +428,7 @@ def release_payload(destination: str, payload: dict, *, role: str = "operations"
             {
                 k: v
                 for k, v in payload["approved_context"].items()
-                if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods"}
+                if k in {"workload_id", "symbols", "start", "end", "dataset_id", "pods", "target"}
             }
         )
     if isinstance(payload.get("candidate"), dict):

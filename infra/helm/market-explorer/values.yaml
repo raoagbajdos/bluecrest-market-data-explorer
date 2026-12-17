@@ -25,7 +25,7 @@ investigation:
   # The operator explicitly creates this finite worker through the scoped gateway.
   enabled: false
   workload: incident-demo
-  release: operations-1.0.1
+  release: operations-2.0.0
   activeDeadlineSeconds: 90
   ttlSecondsAfterFinished: 600
 
@@ -33,3 +33,12 @@ investigation:
 target:
   environment: kind-bluecrest-demo
   registryJson: ""
+
+# Explicit installation and reviewer activation, with persistent bounded ledger.
+overnight:
+  enabled: false
+  suspend: true
+  schedule: "0 */2 * * *"
+  workload: market-explorer
+  release: operations-2.0.0
+  existingClaim: ""

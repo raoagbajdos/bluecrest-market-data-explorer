@@ -2,11 +2,14 @@
 
 import hashlib
 import json
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from market_explorer.agent_release import ReleaseIdentity
+from market_explorer.sre import Assessment
+from market_explorer.targets import TargetIdentity
 
 Status = Literal[
     "completed",
@@ -40,6 +43,9 @@ class MarketAnalysis(BaseModel):
 
 class IncidentReport(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    target: TargetIdentity | None = None
+    assessment: Assessment | None = None
+    assessment_at: str | None = None
     workload_id: str
     observation_period: dict
     execution: dict = Field(default_factory=dict)
@@ -112,13 +118,38 @@ def validate_incident_output(payload, workload_id, context):
         raise ValueError("Unsupported parent summary")
     if result["status"] != result["termination_reason"]:
         raise ValueError("Contradictory termination status")
+    expected_target = context.get("target")
+    if expected_target is not None and result.get("target") != expected_target:
+        raise ValueError("Incident target differs from trusted runtime")
     for item in result["evidence"]:
+        if expected_target is not None and (
+            item.get("state") not in {"unavailable", "withheld"}
+            or item.get("data") not in (None, {}, [])
+        ):
+            if not expected_target.get("verified") or item.get("target") != expected_target:
+                raise ValueError("Connected evidence lacks verified target identity")
         verify_incident_evidence(item)
         data = item.get("data")
         if isinstance(data, dict) and "desired" in data and data.get("name") != workload_id:
             raise ValueError("Workload identity mismatch")
-        if result["status"] == "completed" and item.get("state") in {"unavailable", "withheld"}:
+        if result["status"] == "completed" and item.get("state") in {
+            "unavailable",
+            "withheld",
+            "warming_up",
+            "stale",
+        }:
             raise ValueError("Failed specialist evidence cannot establish success")
+    if result["assessment"] is not None:
+        from market_explorer.sre import classify
+
+        if not context.get("assessment_at") or result["assessment_at"] != context["assessment_at"]:
+            raise ValueError("Assessment timestamp differs from trusted runtime")
+        assessed = datetime.fromisoformat(result["assessment_at"])
+        if (
+            assessed.tzinfo is None
+            or result["assessment"] != classify(result["evidence"], now=assessed).model_dump()
+        ):
+            raise ValueError("Assessment contradicts deterministic evidence classification")
     # Facts must be deterministic reconstructions, never parent-written claims.
     from market_explorer.ops_agent import findings
 

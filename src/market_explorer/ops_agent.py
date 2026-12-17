@@ -4,23 +4,26 @@ import asyncio
 import json
 import math
 import os
+import re
 import sys
 import time
 from datetime import UTC, datetime, timedelta
 
-from jsonschema import validate
+from jsonschema import ValidationError, validate
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from market_explorer.agent_memory import MemoryScope, empty_snapshot
 from market_explorer.agent_release import load_release, provider_configuration, verify_tool_contract
 from market_explorer.budget import BudgetExceeded, ExecutionBudget
-from market_explorer.data_release import release_evidence
+from market_explorer.data_release import digest, release_evidence
 from market_explorer.execution import finish, record, stamp, tool_event
 from market_explorer.metrics import agent_run, record_tool
 from market_explorer.ops_service import METRICS
 from market_explorer.provider import SDKProvider
 from market_explorer.result_models import validate_incident_output, verify_incident_evidence
+from market_explorer.sre import classify
+from market_explorer.targets import load_target
 
 ALLOWLIST = {
     "get_deployment_details",
@@ -29,6 +32,11 @@ ALLOWLIST = {
     "get_metric_series",
     "get_active_alerts",
     "get_pod_details",
+    "get_rollout_status",
+    "get_endpoints",
+    "get_termination_summaries",
+    "get_pod_conditions",
+    "get_recovery_proposals",
 }
 
 
@@ -126,7 +134,16 @@ def validate_proposal(proposal, context, schemas):
     ):
         raise ValueError("Forbidden arguments")
     if (
-        name in {"get_deployment_details", "get_recent_events", "get_metric_series"}
+        name
+        in {
+            "get_deployment_details",
+            "get_recent_events",
+            "get_metric_series",
+            "get_rollout_status",
+            "get_endpoints",
+            "get_termination_summaries",
+            "get_recovery_proposals",
+        }
         and args.get("workload_id") != context["workload_id"]
     ):
         raise ValueError("Workload outside investigation scope")
@@ -137,7 +154,7 @@ def validate_proposal(proposal, context, schemas):
         or datetime.fromisoformat(args["start"]) >= datetime.fromisoformat(args["end"])
     ):
         raise ValueError("Metric query outside investigation scope")
-    if name in {"get_recent_logs", "get_pod_details"}:
+    if name in {"get_recent_logs", "get_pod_details", "get_pod_conditions"}:
         pod = next((p for p in context["pods"] if p["name"] == args.get("pod_id")), None)
         if pod is None:
             raise ValueError("Pod outside observed workload ownership")
@@ -154,7 +171,16 @@ def findings(evidence):
     series = {}
     for item in evidence:
         data = item.get("data")
-        if isinstance(data, dict) and "desired" in data:
+        try:
+            observed = datetime.fromisoformat(item.get("observed_at", ""))
+            current = (
+                item.get("state") == "connected"
+                and observed.tzinfo is not None
+                and 0 <= (datetime.now(UTC) - observed).total_seconds() <= 120
+            )
+        except (ValueError, TypeError):
+            current = False
+        if current and isinstance(data, dict) and "desired" in data:
             facts.append(
                 f"{data['name']}: {data['ready']} ready of {data['desired']} desired replicas; {data['updated']} updated."
             )
@@ -263,6 +289,24 @@ def memory_comparisons(evidence):
     return facts
 
 
+def _failure_status(error: BaseException) -> str:
+    """MCP task groups preserve failures as nested ExceptionGroups.
+
+    Example: a scope ValueError raised inside the stdio context may emerge as
+    ExceptionGroup(ExceptionGroup(ValueError)). Classify its leaves, otherwise
+    the same safety refusal would be counted as an infrastructure outage merely
+    because protocol cleanup wrapped it. Mixed/unexpected failures remain errors.
+    """
+    if isinstance(error, BaseExceptionGroup):
+        kinds = {_failure_status(child) for child in error.exceptions}
+        return next(iter(kinds)) if len(kinds) == 1 else "error"
+    if isinstance(error, TimeoutError):
+        return "timeout"
+    if isinstance(error, (ValueError, ValidationError)):
+        return "rejected"
+    return "error"
+
+
 async def investigate(
     question,
     workload_id="market-explorer",
@@ -275,9 +319,8 @@ async def investigate(
 ):
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 1000:
         raise ValueError("Question must contain 1–1000 characters")
-    if workload_id not in os.environ.get("OPS_WORKLOADS", "market-explorer,incident-demo").split(
-        ","
-    ):
+    target = load_target()
+    if workload_id not in target.workloads:
         raise ValueError("Workload outside approved scope")
     mode = os.environ.get("OPS_AGENT_MODE", "scripted")
     if mode not in {"live", "scripted"}:
@@ -293,14 +336,11 @@ async def investigate(
     release.validate_provider(provider)
     # Lessons can suggest what to inspect, but stay separate from current evidence.
     # A stored incident cannot establish the health of today's running workload.
-    memory = (
-        memory_store.retrieve(MemoryScope("kind-bluecrest-demo", workload_id), limit=3)
-        if memory_store is not None
-        else empty_snapshot()
-    )
+    memory = empty_snapshot()
     end = datetime.now(UTC)
     context = {
         "workload_id": workload_id,
+        "target": target.safe_identity(),
         "start": (end - timedelta(minutes=15)).isoformat(),
         "end": end.isoformat(),
         "pods": [],
@@ -319,17 +359,32 @@ async def investigate(
         release=release,
         memory_snapshot=memory,
         requested_model=getattr(provider, "model", None),
-        runtime_configuration=provider_configuration(provider),
+        runtime_configuration={
+            **provider_configuration(provider),
+            "target": target.safe_identity(),
+        },
     )
+    initial_configuration_id = execution["configuration_id"]
+    execution["target"] = target.safe_identity()
     evidence: list[dict] = []
     trace = []
     reason = "tool_budget"
+    execution_failed = False
     with agent_run("ops_live" if isinstance(provider, LiveProvider) else "ops_scripted") as outcome:
         try:
             async with asyncio.timeout(30):
                 env = {
                     k: os.environ[k]
-                    for k in ("OPS_GATEWAY_URL", "OPS_GATEWAY_TOKEN")
+                    for k in (
+                        "OPS_GATEWAY_URL",
+                        "OPS_GATEWAY_TOKEN",
+                        "OPS_TARGET",
+                        "OPS_TARGET_REGISTRY",
+                        "OPS_NAMESPACE",
+                        "OPS_KUBE_CONTEXT",
+                        "OPS_WORKLOADS",
+                        "MARKET_PROJECT_ROOT",
+                    )
                     if k in os.environ
                 }
                 params = StdioServerParameters(
@@ -384,6 +439,65 @@ async def investigate(
                             # disclosure view. Only that approved view enters the
                             # next model context, execution trace and final report.
                             verify_incident_evidence(data)
+                            observed_target = data.get("target")
+                            if observed_target is None and (
+                                data.get("state") not in {"unavailable", "withheld"}
+                                or data.get("data") not in (None, {}, [])
+                            ):
+                                raise ValueError("Observation lacks trusted target identity")
+                            if observed_target is not None:
+                                if (
+                                    not target.configured
+                                    or observed_target != target.safe_identity(verified=True)
+                                ):
+                                    raise ValueError("Evidence target differs from trusted runtime")
+                                context["target"] = target.safe_identity(verified=True)
+                                execution["target"] = context["target"]
+                            if data.get("state") == "connected":
+                                if observed_target is None or not target.configured:
+                                    raise ValueError(
+                                        "Current evidence requires matching verified target"
+                                    )
+                                observed_at = datetime.fromisoformat(data.get("observed_at", ""))
+                                if (
+                                    observed_at.tzinfo is None
+                                    or not 0
+                                    <= (datetime.now(UTC) - observed_at).total_seconds()
+                                    <= 120
+                                ):
+                                    raise ValueError(
+                                        "Current target evidence is stale or future-dated"
+                                    )
+                                if name == "get_deployment_details" and memory_store is not None:
+                                    uid = data.get("data", {}).get("uid")
+                                    if (
+                                        data["data"].get("name") != workload_id
+                                        or not isinstance(uid, str)
+                                        or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", uid)
+                                    ):
+                                        raise ValueError(
+                                            "Observed workload lifetime required for memory"
+                                        )
+                                    memory = memory_store.retrieve(
+                                        MemoryScope(
+                                            target.environment,
+                                            workload_id,
+                                            cluster_ref=target.cluster_ref,
+                                            workload_ref=digest(uid),
+                                        ),
+                                        limit=3,
+                                    )
+                                    context["advisory_memory"] = memory.as_context()
+                                    execution["memory"] = {
+                                        "snapshot_digest": memory.digest,
+                                        "record_ids": list(memory.record_ids),
+                                    }
+                                    execution["configuration_id"] = digest(
+                                        {
+                                            "initial_configuration": initial_configuration_id,
+                                            "observed_memory": execution["memory"],
+                                        }
+                                    )
                             data = release_evidence(data, role="operations", scope=context)
                             if (
                                 len(json.dumps(data)) > 64000
@@ -433,21 +547,31 @@ async def investigate(
                                 "evidence_id": data["evidence_id"],
                             }
                         )
-                        if data["state"] in {"unavailable", "withheld"}:
+                        if data["state"] in {"unavailable", "withheld", "warming_up", "stale"}:
                             reason = "source_unavailable"
                             break
         except BudgetExceeded:
             reason = "budget_exhausted"
         except TimeoutError:
             reason = "timeout"
-        except Exception:  # noqa: BLE001 - malformed proposals fail closed
+        except (ValueError, ValidationError):
             reason = "rejected"
+        except Exception as exc:  # noqa: BLE001 - classify types, never export exception text
+            failure = _failure_status(exc)
+            execution_failed = failure == "error"
+            reason = "source_unavailable" if execution_failed else failure
         finally:
             if isinstance(provider, LiveProvider):
                 await provider.client.close()
-        outcome["status"] = reason
+        outcome["status"] = "error" if execution_failed else reason
+    context["assessment_at"] = datetime.now(UTC).isoformat()
     answer = {
         "workload_id": workload_id,
+        "target": context["target"],
+        "assessment_at": context["assessment_at"],
+        "assessment": classify(
+            evidence, now=datetime.fromisoformat(context["assessment_at"])
+        ).model_dump(),
         "observation_period": {"start": context["start"], "end": context["end"]},
         "mode": provider.mode,
         "summary": "Read-only operational evidence collected. Events, labels and logs remain untrusted data.",

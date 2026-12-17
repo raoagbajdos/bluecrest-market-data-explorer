@@ -84,7 +84,7 @@ how to exercise each integration, not a claim that every optional check has run.
 | Grafana/Alertmanager | Local dashboards and evaluated alert rules | `infra/monitoring`; pinned monitoring chart | Optional full profile | Full verifier/dashboard query/rule tests; storage is ephemeral and no production alert delivery is claimed. |
 | Azure CLI (`az`) | Authenticated resource/build/AKS commands | `scripts/azure.py`; supported version checked by Azure doctor | Optional Azure | `make azure-check`; azd authentication does not by itself establish az login or selected subscription. |
 | Azure Developer CLI (`azd`) | Environment/infra lifecycle and explicit deployment hooks | `azure.yaml` requiredVersions and `scripts/azure.py` | Optional Azure | `make azure-doctor`, `make azure-validate`; no native Helm feature flag is silently enabled. |
-| Bicep: Azure infrastructure language | One declarative owner for dedicated AKS/ACR resources and image-pull assignment | `infra/azure`; compiler version checked by Azure validation | Optional Azure | Compile/static validation; no Terraform implementation or successful provisioning is implied. |
+| Terraform | Sole active Azure infrastructure owner for isolated dev/uat/prod private AKS/ACR resources | `infra/terraform`; 1.17.3 and AzureRM4.78.0 locks | Optional Azure | Offline provider validation and mocked plans; actual cloud acceptance requires configured opt-in. Bicep is an inactive reference. |
 | GitHub Actions | Repeatable required checks and ephemeral Linux kind integration | `.github/workflows`; pinned action SHAs/tool installs | CI | actionlint and actual workflow runs; skipped/failed prerequisites and missing reports fail the aggregate gate. |
 | Black/Ruff/mypy | Black formats Python; Ruff lints/import-checks; mypy checks selected types | `pyproject.toml`, lock, `.editorconfig`, `.vscode` | Development | Non-mutating commands below; third-party typing is permissive, no unsafe fixes on save. |
 | pytest/Playwright | Behaviour, protocol, SDK transport and rendered-browser tests | `tests`, `scripts/browser-smoke.py`; project/lock | Development/CI | Separate evidence categories; mocks/scripted choices do not measure live model reliability. |
@@ -142,10 +142,10 @@ optional [configuration](mcp.playwright.json). Runtime allowlists remain narrow.
 
 ## Governed lifecycle reviewer path
 
-Three current packaged releases (`market-1.0.1`, `operations-1.0.1`, `judge-1.0.1`)
+Three current packaged releases (`market-2.0.0`, `operations-2.0.0`, `judge-2.0.0`)
 bind prompts, discovered tools, schemas, provider settings, budgets and policies to
 content digests. Runtime verifies them before dependent work. Current reports bind
-the complete configuration and immutable memory snapshot; old schema-v1 evidence
+the complete configuration and immutable memory snapshot; old schema-v1/v2 evidence
 remains readable history. The image carries a separate source/build record and the
 acceptance controller checks resources again as its non-root runtime user.
 
@@ -252,34 +252,44 @@ See [incident guide](docs/INCIDENT_DEMO.md) and [interview demo](docs/DEMO.md).
 
 ## Optional Azure path
 
-Azure CLI manages authenticated Azure commands; azd connects environment/lifecycle
-configuration; Bicep owns dedicated infrastructure; Helm owns the application
-release. Both local and Azure reuse `infra/helm/market-explorer` with environment
-values. The explicit hook is the application deployment owner, not a second native
-azd Helm manager. Default local setup and CI do not provision Azure resources.
+Terraform owns infrastructure for exactly `dev`, `uat` and `prod`; the selected
+environment has its own private cluster, state key, kubeconfig, reports and lock.
+The azd hooks delegate to the guarded controller; Helm owns the shared application
+chart. Bicep is an inactive reference. Existing Bicep resources require an explicit
+import/state migration before Terraform may manage them.
 
 ```sh
-make azure-doctor    # tools/configuration prerequisites
-make azure-validate  # static schema/Bicep/chart validation
-make azure-check     # authenticated read-only selected-sandbox checks
-# Future approved sandbox only; see opt-in/configuration in docs/AZURE.md:
-make azure-deploy
-make azure-verify
-make azure-down
+make azure-doctor AZURE_ENV=prod
+make azure-validate AZURE_ENV=prod
+make azure-plan AZURE_ENV=prod
+# Review the exact saved plan and follow docs/AZURE.md before any mutation.
+make azure-provision AZURE_ENV=prod
+make azure-deploy AZURE_ENV=prod
+make azure-verify AZURE_ENV=prod
+make azure-access AZURE_ENV=prod
+# Teardown has its own reviewed destroy plan and ownership confirmation.
+make azure-plan-down AZURE_ENV=prod
+make azure-down AZURE_ENV=prod
 ```
 
-`azure-deploy` targets already provisioned Bicep resources; `azd provision` is a
-separate, explicitly approved future step. Export the trusted selected environment
-configuration, including `AZURE_ENV_NAME`, subscription, region, Kubernetes version
-and Bicep outputs. Deployment requires `BLUECREST_ENABLE_AZURE=1`; deletion also
-requires `BLUECREST_AZURE_DELETE_ENV` to match the intended environment exactly.
-`azure-verify` checks rollout/image identity and rendered application behaviour through
-a bounded API-server port-forward. It does not establish ClusterIP dataplane traffic.
-Use [Azure configuration and scope instructions](docs/AZURE.md) before cloud actions.
-Azure environment state `.azure/`, local credentials and kubeconfigs are ignored.
-No sandbox is inferred from merely having az installed. AKS free management does
-not make VMs, disks, networking, registry storage or image builds free. Static
-validation establishes no successful authentication, provision, pull or deployment.
+No cloud resources have been provisioned by this work. Actual Azure acceptance
+requires explicit tenant/subscription/region, supported regional version and quota,
+private network access, Entra permissions, backend ownership and paid-resource
+approval. The controller applies only the reviewed saved plan and deploys an
+existing immutable image digest; it never rebuilds during promotion. Backend
+bootstrap has a separate owner and is excluded from application teardown.
+
+The same pinned Prometheus/Grafana installation supports scoped gateway and
+Service checks. A trusted registry binds endpoint and observed cluster/namespace
+UIDs; the gateway verifies these before observations. App and workers have no
+Kubernetes API credentials. Optional overnight collection is suspended by default,
+requires persistent state, and produces evidence and proposals without executing
+repairs or sending notifications. Hosted-model egress stays disabled.
+
+See [Azure commands and remaining acceptance](docs/AZURE.md),
+[metric catalogue](docs/OBSERVABILITY.md), [runbook](docs/RUNBOOK.md) and
+[executed evidence](REPORT.md). Static/provider-mocked checks do not establish
+private routing, image pulls, CNI enforcement or successful live deployment.
 
 ## Model configuration and bounded live checks
 
@@ -355,7 +365,7 @@ not an instruction to rebuild those features or claim live-model improvement.
 
 | Optional capability | Current status | Next evidence required |
 | --- | --- | --- |
-| AKS Automatic | Specified, not implemented or provisioned. | Compatible Bicep/identity/network profile and explicitly approved cloud acceptance; [design](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
+| AKS Automatic | Specified, not implemented or provisioned. | Compatible Terraform/identity/network profile and explicitly approved cloud acceptance; [design](docs/AKS_AUTOMATIC_AND_QUALITY.md). |
 | Lens | Operator setup documented; no GUI acceptance claimed. | Actual desktop connection and relevant views under the intended credentials; [guide](docs/LENS.md). |
 | kagent | Researched external platform; not installed. | Resolve pinned-release prerequisites, implement a scoped remote MCP adapter and prove permission/traffic boundaries; [assessment](docs/SRE_AGENT_PLATFORM_OPTIONS.md). |
 | Komodor | Researched enterprise option; no account or integration. | Confirm managed mode, identity, data handling, costs and a bounded pilot; [assessment](docs/SRE_AGENT_PLATFORM_OPTIONS.md). |

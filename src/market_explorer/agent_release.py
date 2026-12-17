@@ -21,18 +21,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from market_explorer.budget import Limits
 
 Role = Literal["market", "operations", "judge"]
-# Release selection is reviewed application configuration. A patch release binds
-# the reformatted/commented source; the original 1.0.0 manifests remain immutable.
-CURRENT_RELEASE_VERSION = "1.0.1"
+# Release selection is reviewed configuration. Breaking target/schema changes
+# receive a major release; both historical 1.0.x resource sets remain immutable.
+CURRENT_RELEASE_VERSION = "2.0.0"
 SHA = r"^[0-9a-f]{64}$"
-MEMORY_POLICY = {
-    "version": "reviewed-memory-v1",
-    "max_records": 3,
-    "environment": "kind-bluecrest-demo",
-    "approval": "local_operator_only",
-    "authority": "advisory_only",
-    "writes": "explicit_operator_only",
-}
+MEMORY_POLICY = json.loads(
+    files("market_explorer").joinpath("resources/policies/memory-v2.json").read_text()
+)
 
 TOOLS = {
     "judge": set(),
@@ -44,6 +39,11 @@ TOOLS = {
         "get_recent_logs",
         "get_metric_series",
         "get_active_alerts",
+        "get_rollout_status",
+        "get_endpoints",
+        "get_termination_summaries",
+        "get_pod_conditions",
+        "get_recovery_proposals",
     },
 }
 
@@ -267,7 +267,7 @@ def load_release(
     if (
         not isinstance(prompt, str)
         or not prompt.strip()
-        or contract.get("version") != "bounded-tools-v2"
+        or contract.get("version") != "bounded-tools-v3"
     ):
         raise ValueError("Unsupported prompt/tool contract")
     if validate_environment:
@@ -284,7 +284,7 @@ def load_release(
 
 def verify_tool_contract(release: ReleasedAgent, tools: list[Any]) -> None:
     actual = {
-        "version": "bounded-tools-v2",
+        "version": "bounded-tools-v3",
         "tools": [
             {"name": t.name, "inputSchema": t.inputSchema}
             for t in sorted(tools, key=lambda t: t.name)
@@ -311,6 +311,10 @@ def implementation_digests(role: Role) -> dict[str, str]:
         "provider.py",
         "execution.py",
         "result_models.py",
+        "targets.py",
+        "sre.py",
+        "metric_catalogue.py",
+        "metrics.py",
     ]
     names += (
         ["agent.py", "market_mcp.py"]
@@ -318,7 +322,15 @@ def implementation_digests(role: Role) -> dict[str, str]:
         else (
             ["judge.py"]
             if role == "judge"
-            else ["ops_agent.py", "ops_mcp.py", "ops_service.py", "ops_client.py"]
+            else [
+                "ops_agent.py",
+                "ops_mcp.py",
+                "ops_service.py",
+                "ops_client.py",
+                "ops_gateway.py",
+                "investigation_job.py",
+                "overnight.py",
+            ]
         )
     )
     return {

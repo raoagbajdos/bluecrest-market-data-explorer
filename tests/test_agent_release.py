@@ -117,7 +117,7 @@ def test_model_settings_and_prompt_changes_change_content_identity(resource_copy
 def test_archived_release_cannot_advertise_reformatted_current_code():
     # The archived manifest stays available for audit and its matching old image.
     # Selecting its filename against newer implementation bytes must fail closed.
-    with pytest.raises(ValueError, match="implementation fingerprint"):
+    with pytest.raises(ValueError, match="implementation fingerprint|hard tool permissions"):
         load_release("operations", "operations-1.0.0", validate_environment=False)
 
 
@@ -152,15 +152,15 @@ def test_proposal_is_compatible_without_changing_the_installed_release(
     preparation_helper, monkeypatch
 ):
     original = {p: p.read_bytes() for p in preparation_helper.RESOURCES.rglob("*") if p.is_file()}
-    monkeypatch.setattr(sys, "argv", ["prepare-agent-release.py", "--version", "1.0.2"])
+    monkeypatch.setattr(sys, "argv", ["prepare-agent-release.py", "--version", "2.0.1"])
     assert preparation_helper.main() == 0
     proposal = preparation_helper.ROOT / ".local/release-proposals/resources"
     for role in ("market", "operations", "judge"):
         candidate = load_release(
-            role, f"{role}-1.0.2", resource_root=proposal, validate_environment=False
+            role, f"{role}-2.0.1", resource_root=proposal, validate_environment=False
         )
-        assert candidate.manifest.version == "1.0.2"
-        assert not (preparation_helper.RESOURCES / f"releases/{role}-1.0.2.json").exists()
+        assert candidate.manifest.version == "2.0.1"
+        assert not (preparation_helper.RESOURCES / f"releases/{role}-2.0.1.json").exists()
     assert all(path.read_bytes() == content for path, content in original.items())
 
 
@@ -177,16 +177,16 @@ def test_preparation_rejects_invalid_version_before_creating_a_proposal(
 def test_changed_shared_schema_cannot_publish_partial_reviewed_manifests(
     preparation_helper, monkeypatch
 ):
-    path = preparation_helper.RESOURCES / "schemas/operations-v2.json"
+    path = preparation_helper.RESOURCES / "schemas/operations-v3.json"
     path.write_text('{"unreviewed_schema": true}')
     monkeypatch.setattr(
         sys,
         "argv",
-        ["prepare-agent-release.py", "--version", "1.0.2", "--write-reviewed-resources"],
+        ["prepare-agent-release.py", "--version", "2.0.1", "--write-reviewed-resources"],
     )
     assert preparation_helper.main() == 1
     assert path.read_text() == '{"unreviewed_schema": true}'
-    assert not list((preparation_helper.RESOURCES / "releases").glob("*-1.0.2.json"))
+    assert not list((preparation_helper.RESOURCES / "releases").glob("*-2.0.1.json"))
 
 
 def test_release_resources_in_installed_wheel_outside_worktree(tmp_path):

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from market_explorer.ops_agent import findings
@@ -22,7 +24,12 @@ CONTEXT = {"start": "2026-01-01T00:00:00+00:00", "end": "2026-01-01T00:15:00+00:
 
 
 def valid_payload():
-    evidence = [envelope(data={"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0})]
+    evidence = [
+        envelope(
+            data={"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0},
+            observed_at=datetime.now(UTC).isoformat(),
+        )
+    ]
     return {
         "workload_id": "market-explorer",
         "observation_period": CONTEXT,
@@ -103,3 +110,28 @@ def test_execution_events_sanitize_and_capture_actual_step_budget():
         and "UNRESTRICTED" not in serialized
     )
     assert output["execution"]["events"] == [event]
+
+
+def test_stale_deployment_cannot_be_presented_as_current_facts():
+    from datetime import timedelta
+
+    stale = envelope(
+        data={"name": "market-explorer", "desired": 1, "ready": 1, "updated": 1},
+        state="stale",
+        observed_at=(datetime.now(UTC) - timedelta(days=1)).isoformat(),
+    )
+    assert findings([stale]) == []
+
+
+def test_typed_fabricated_assessment_is_rejected_independently():
+    from market_explorer.sre import classify
+
+    payload = valid_payload()
+    assessed = datetime.now(UTC)
+    context = {**CONTEXT, "assessment_at": assessed.isoformat()}
+    payload["assessment_at"] = context["assessment_at"]
+    payload["assessment"] = classify(payload["evidence"], now=assessed).model_dump()
+    assert validate_incident_output(payload, "market-explorer", context)["assessment"]
+    payload["assessment"]["severity"] = "info"
+    with pytest.raises(ValueError, match="Assessment contradicts"):
+        validate_incident_output(payload, "market-explorer", context)

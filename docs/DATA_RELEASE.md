@@ -17,3 +17,15 @@ prompt-injection immunity or enterprise data classification.
 
 Synthetic fixtures may test rejection, but arbitrary synthetic log prose is not
 implicitly approved. No free-text log extraction rule is currently enabled.
+
+
+Structured-v2 adds finite environment identifiers, hashed cluster/target/workload
+references and the fixed metric catalogue's units/scopes. Raw deployment/service
+UIDs become reference hashes. Recovery proposal exports retain a content reference,
+operation, lifetime, generation, evidence IDs and hashed version/UID bindings;
+arbitrary effect/risk prose stays outside model, judge and trace payloads. The
+operator gateway retains its original bound record; no exported reference grants
+permission to execute it. Endpoint and termination projections remain stable on
+repeated disclosure before SDK dispatch. Meaningful stale/warming observations
+require the same matching target as current observations; targetless unavailable
+error envelopes carry no source data and establish no facts.

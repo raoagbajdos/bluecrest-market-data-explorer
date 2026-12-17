@@ -6,9 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from market_explorer import ops_agent
+from market_explorer.metric_catalogue import CATALOGUE
 from market_explorer.ops_client import OpsClient
 from market_explorer.ops_gateway import app
-from market_explorer.metric_catalogue import CATALOGUE
 from market_explorer.ops_service import METRICS, Operations
 
 
@@ -469,3 +469,19 @@ def test_memory_comparison_never_crosses_container_identity():
     evidence[1]["data"]["series"][0]["labels"]["container"] = "other"
     result = memory_comparisons(evidence)
     assert len(result) == 2 and all("unavailable" in fact for fact in result)
+
+
+@pytest.mark.asyncio
+async def test_unexpected_provider_failure_is_counted_as_execution_error():
+    from market_explorer.metrics import METRICS as instruments
+
+    class FailedProvider(ops_agent.ScriptedProvider):
+        async def propose(self, question, context, evidence):
+            raise RuntimeError("PRIVATE provider failure bytes")
+
+    labels = {"mode": "ops_scripted", "status": "error"}
+    previous = instruments.registry.get_sample_value("market_agent_runs_total", labels) or 0
+    answer = await ops_agent.investigate("Inspect", provider=FailedProvider())
+    assert answer["status"] == "source_unavailable"
+    assert instruments.registry.get_sample_value("market_agent_runs_total", labels) == previous + 1
+    assert "PRIVATE" not in json.dumps(answer)

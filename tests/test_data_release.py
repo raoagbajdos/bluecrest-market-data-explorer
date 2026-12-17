@@ -194,3 +194,133 @@ def test_repeated_release_preserves_transformed_identity_without_trusting_tag(da
         "data": {"name": "incident-demo", "desired": 1, "ready": 1, "message": "private payload"},
     }
     assert "private payload" not in json.dumps(release_evidence(forged))
+
+
+def test_target_scope_and_uid_disclosure_are_explicit_and_idempotent():
+    from market_explorer.data_release import PolicyError, digest, release_evidence
+    from market_explorer.ops_service import envelope
+
+    target = {
+        "environment": "prod",
+        "cluster_ref": "a" * 64,
+        "namespace": "bluecrest",
+        "target_ref": "b" * 64,
+        "verified": True,
+    }
+    source = envelope(
+        {
+            "name": "market-explorer",
+            "uid": "deployment-lifetime-1",
+            "ready": 1,
+            "desired": 1,
+            "message": "customer secret material",
+        },
+        target=target,
+    )
+    safe = release_evidence(source, scope={"target": target, "workload_id": "market-explorer"})
+    assert safe["target"] == target
+    assert safe["data"]["uid_ref"] == digest("deployment-lifetime-1")
+    assert "deployment-lifetime-1" not in json.dumps(safe)
+    assert "customer secret material" not in json.dumps(safe)
+    assert release_evidence(safe) == safe
+    with pytest.raises(PolicyError, match="target_mismatch"):
+        release_evidence(source, scope={"target": {**target, "environment": "dev"}})
+
+
+def test_catalogue_metrics_release_units_but_not_arbitrary_service_labels():
+    from market_explorer.data_release import release_evidence
+    from market_explorer.metric_catalogue import CATALOGUE
+    from market_explorer.ops_service import envelope
+
+    entry = CATALOGUE["restart_increase"]
+    safe = release_evidence(
+        envelope(
+            {
+                "metric_id": "restart_increase",
+                "unit": entry.unit,
+                "scope": entry.scope,
+                "series": [],
+                "labels": {"customer": "PRIVATE"},
+            }
+        )
+    )
+    assert safe["data"]["metric_id"] == "restart_increase"
+    assert safe["data"]["unit"] == entry.unit
+    assert safe["data"]["scope"] == entry.scope
+    assert "PRIVATE" not in json.dumps(safe)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"ready_endpoints": 1, "deployment_uid": "workload-1", "service_uid": "service-1"},
+        {
+            "pods": [
+                {
+                    "name": "incident-demo-aaaaaaaaaa-abcde",
+                    "containers": [
+                        {
+                            "name": "app",
+                            "termination_reason": "OOMKilled",
+                            "termination_time": "2026-12-17T00:00:00+00:00",
+                        }
+                    ],
+                }
+            ],
+            "historical_ownership": "current owned Pods only",
+        },
+    ],
+)
+def test_new_observation_shapes_survive_repeated_disclosure(data):
+    from market_explorer.data_release import release_evidence
+    from market_explorer.ops_service import envelope
+
+    safe = release_evidence(envelope(data))
+    assert safe["data"]
+    assert release_evidence(safe) == safe
+
+
+def test_proposal_projection_keeps_binding_references_without_raw_ids_or_prose():
+    from market_explorer.data_release import release_evidence
+    from market_explorer.ops_service import envelope
+
+    proposal = {
+        "environment": "prod",
+        "cluster_ref": "a" * 64,
+        "target_ref": "b" * 64,
+        "generation": 2,
+        "workload_uid": "private-workload-uid",
+        "resource_version": "12345",
+        "observed_at": "2026-12-17T00:00:00+00:00",
+        "expires_at": "2026-12-17T00:10:00+00:00",
+        "evidence_ids": ["c" * 20],
+        "operation": "review_resources",
+        "execution_status": "blocked_external_authorization_required",
+        "availability_risk": "PRIVATE customer risk text",
+    }
+    safe = release_evidence(envelope({"proposal": proposal}))
+    assert safe["data"]["proposal"]["proposal_ref"]
+    assert "private-workload-uid" not in json.dumps(safe)
+    assert "12345" not in json.dumps(safe)
+    assert "PRIVATE" not in json.dumps(safe)
+    assert release_evidence(safe) == safe
+
+
+def test_meaningful_stale_observation_without_target_is_rejected():
+    from market_explorer.data_release import PolicyError, release_evidence
+    from market_explorer.ops_service import envelope
+
+    target = {
+        "environment": "prod",
+        "cluster_ref": "a" * 64,
+        "namespace": "bluecrest",
+        "target_ref": "b" * 64,
+        "verified": True,
+    }
+    with pytest.raises(PolicyError, match="target_mismatch"):
+        release_evidence(
+            envelope({"name": "market-explorer", "desired": 1}, state="stale"),
+            scope={"target": target},
+        )
+    safe = release_evidence(envelope(state="unavailable"), scope={"target": target})
+    assert safe["state"] == "unavailable" and not safe.get("data")

@@ -1,0 +1,26 @@
+{
+  "version": "structured-v2",
+  "destinations": [
+    "model",
+    "judge",
+    "memory",
+    "trace"
+  ],
+  "raw_prose": "deny",
+  "max_bytes": 131072,
+  "max_depth": 12,
+  "max_items": 256,
+  "advice_codes": [
+    "check_rollout_generation",
+    "compare_readiness",
+    "check_scrape_freshness",
+    "inspect_owned_events"
+  ],
+  "symptoms": [
+    "rollout_stalled",
+    "missing_metrics",
+    "readiness_failed"
+  ],
+  "target_scope": "trusted environment, cluster reference, target reference and observed workload reference",
+  "uid_disclosure": "sha256 references only"
+}

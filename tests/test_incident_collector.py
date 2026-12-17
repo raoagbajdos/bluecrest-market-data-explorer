@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -120,12 +121,35 @@ def test_partial_agent_facts_cannot_pass_incident_gate(status):
 
 
 @pytest.mark.asyncio
-async def test_rollout_specialist_uses_real_production_mcp_roundtrip(monkeypatch):
+async def test_rollout_specialist_uses_real_production_mcp_roundtrip(monkeypatch, tmp_path):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from threading import Thread
 
     from market_explorer.ops_service import envelope
+    from market_explorer.targets import load_target
 
+    registry = tmp_path / "targets.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "schema_version": "1",
+                "targets": {
+                    "kind-bluecrest-demo": {
+                        "environment": "kind-bluecrest-demo",
+                        "platform": "kind",
+                        "context": "kind-bluecrest-demo",
+                        "namespace": "bluecrest",
+                        "cluster_resource_id": "kind://bluecrest-demo",
+                        "cluster_uid": "fixture-cluster",
+                        "namespace_uid": "fixture-namespace",
+                        "api_server": "https://fixture.invalid:6443",
+                    }
+                },
+            }
+        )
+    )
+    monkeypatch.setenv("OPS_TARGET_REGISTRY", str(registry))
+    target = load_target()
     calls = []
 
     class Gateway(BaseHTTPRequestHandler):
@@ -155,7 +179,13 @@ async def test_rollout_specialist_uses_real_production_mcp_roundtrip(monkeypatch
                 if self.path.endswith("get_deployment_details")
                 else []
             )
-            body = json.dumps(envelope(data=data)).encode()
+            body = json.dumps(
+                envelope(
+                    data=data,
+                    observed_at=datetime.now(UTC).isoformat(),
+                    target=target.safe_identity(verified=True),
+                )
+            ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

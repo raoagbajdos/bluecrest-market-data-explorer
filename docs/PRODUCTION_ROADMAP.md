@@ -221,9 +221,9 @@ own investigation loop. Do not describe a custom Kubernetes Job as that product.
 
 - [ ] **Architecture owner:** select an explicit runtime/provider option through
   an ADR, with total cost, support, residency and exit criteria. Preserve the
-  existing Bicep/azd infrastructure owner and shared Helm chart. **Evidence:**
+  selected Terraform/azd infrastructure owner and shared Helm chart. **Evidence:**
   integration spike and reviewed ADR. **Exit:** one deployment owner per resource;
-  no unsolicited Terraform migration or paid provisioning in ordinary CI.
+  no competing Bicep owner or paid provisioning in ordinary CI.
 - [ ] **Network/platform teams:** design Foundry inbound and outbound paths
   separately. The official [networking guide](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/networking-options)
   identifies BYO VNet plus VPN/ExpressRoute for on-premises access; a private
@@ -275,3 +275,24 @@ Its agent identity and Azure-resource managed identity have different purposes.
 For optional operator visualization use [Lens](LENS.md), with separate desktop
 licensing and permissions. It adds a reviewer interface, not an enterprise
 security boundary, agent deployment platform or substitute for the above gates.
+
+
+## Azure and overnight SRE implementation acceptance
+
+The reviewed Azure/SRE request explicitly selects Terraform as the active owner.
+The implementation adds isolated dev/uat/prod configuration, trusted observed
+UIDs, v3 result/evaluation contracts, scoped reviewed memory and proposal-only
+bounded overnight collection. This does not establish Azure production acceptance.
+
+- Platform: execute reviewed private sandbox plan/apply, verify Entra authorization,
+  DNS, Cilium allowed/denied paths, immutable image pull and Service dataplane.
+- Security: resolve every retained IaC lint finding or review a documented specific
+  false positive; no blanket suppression and no passing label for a failed scan.
+- Operations: test scheduled retention/dedup/recovery under real failures and add an
+  authenticated external approval service before enabling any repair executor.
+- Observability: prove live scrape freshness and actual alert transitions; missing
+  exporters, nodes/storage/autoscaling coverage remain explicitly unavailable.
+- Reviewer: complete Lens desktop activation, restricted credentials and Prometheus
+  views separately from CLI, browser or Grafana acceptance.
+- Governance: paid grading, notifications and cloud provisioning each require
+  explicitly configured authorization, budgets and actual evidence.

@@ -541,6 +541,24 @@ class Demo:
         server = self.kube(
             "config", "view", "--minify", "-o", "jsonpath={.clusters[0].cluster.server}"
         )
+        # Validate observed bytes before publishing them to any client or chart.
+        from market_explorer.targets import Target
+
+        target = Target.model_validate(
+            {
+                "environment": CONTEXT,
+                "platform": "kind",
+                "context": CONTEXT,
+                "namespace": "bluecrest",
+                "workloads": ["market-explorer", "incident-demo"],
+                "cluster_resource_id": "kind://bluecrest-demo",
+                "cluster_uid": state["cluster_uid"],
+                "namespace_uid": uid,
+                "api_server": server,
+            }
+        )
+        if not target.configured:
+            raise DemoError("Observed namespace/API identity is incomplete")
         self.save(
             "target-registry.json",
             {

@@ -1,7 +1,7 @@
 # Reviewed agent releases
 
-`src/market_explorer/resources/releases` selects three role-specific **1.0.1**
-manifests by default and retains the original **1.0.0** manifests unchanged for
+`src/market_explorer/resources/releases` selects three role-specific **2.0.0**
+manifests by default and retains **1.0.0/1.0.1** manifests unchanged for
 audit and rollback to their matching earlier image. They are packaged with prompts,
 discovered MCP input schemas, result
 schemas, rubric and policies. The loader checks all assets, actual implementation
@@ -52,7 +52,7 @@ Preparing a local proposal is separate from running or promoting it:
 
 ```sh
 # Prepare the next version in an isolated proposal directory.
-uv run python scripts/prepare-agent-release.py --version 1.0.2
+uv run python scripts/prepare-agent-release.py --version 2.0.1
 ```
 
 This writes an unpromoted copy under `.local/release-proposals/resources` and does
@@ -92,3 +92,13 @@ Pydantic objects and refuses dirty source, changed contracts, missing cases,
 unexpected skips, failure, invalid grades and old reports. Schema1 remains readable
 historical evidence; it cannot satisfy current acceptance. No UI widget starts
 paid evaluation, approves memory or activates a release.
+
+
+The 2.0.0 major release adds trusted local/dev/uat/prod target identity, result and
+tool schema v3, structured disclosure v2 and reviewed memory v2. Current evaluation
+schema3 binds the configured target separately from verified runtime observations.
+Cluster/namespace UID verification precedes evidence; memory additionally keys the
+observed Deployment lifetime. New fixed diagnostic tools include rollout, endpoint,
+termination and bound recovery proposal reads. They grant no execution permission.
+Historical1.0.x manifests/assets are audit/rollback resources for their matching
+images and cannot run against changed current contracts or implementation bytes.

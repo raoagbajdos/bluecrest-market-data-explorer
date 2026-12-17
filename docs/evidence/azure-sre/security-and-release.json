@@ -1,0 +1,135 @@
+{
+  "scanner": "checkov==3.4.15",
+  "outcome": "failed",
+  "exit_code": 1,
+  "summary": {
+    "passed": 82,
+    "failed": 15,
+    "skipped": 0,
+    "parsing_errors": 0,
+    "resource_count": 21,
+    "checkov_version": "3.4.15"
+  },
+  "findings": [
+    {
+      "check_id": "CKV_AZURE_33",
+      "name": "Ensure Storage logging is enabled for Queue service for read, write and delete requests",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV_AZURE_206",
+      "name": "Ensure that Storage Accounts use replication",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV_AZURE_233",
+      "name": "Ensure Azure Container Registry (ACR) is zone redundant",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_167",
+      "name": "Ensure a retention policy is set to cleanup untagged manifests.",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_164",
+      "name": "Ensures that ACR uses signed/trusted images",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_165",
+      "name": "Ensure geo-replicated container registries to match multi-region container deployments.",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_166",
+      "name": "Ensure container image quarantine, scan, and mark images verified",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_170",
+      "name": "Ensure that AKS use the Paid Sku for its SLA",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_172",
+      "name": "Ensure autorotation of Secrets Store CSI Driver secrets for AKS clusters",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_117",
+      "name": "Ensure that AKS uses disk encryption set",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_232",
+      "name": "Ensure that only critical system pods run on system nodes",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_226",
+      "name": "Ensure ephemeral disks are used for OS disks",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_4",
+      "name": "Ensure AKS logging to Azure Monitoring is Configured",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV2_AZURE_1",
+      "name": "Ensure storage for critical data are encrypted with Customer Managed Key",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV2_AZURE_21",
+      "name": "Ensure Storage logging is enabled for Blob service for read requests",
+      "resource": "azurerm_storage_container.state"
+    }
+  ],
+  "scope": "offline static Terraform; no live Azure resources",
+  "releases": {
+    "market": {
+      "role": "market",
+      "release_id": "market-2.0.0",
+      "version": "2.0.0",
+      "release_digest": "6e7af0a4088d4da3159ba13e8c660e04ff9ec742e4a4a4a3735728f8598f71f0",
+      "prompt_digest": "cd121cf6990d7b739addde6ab353ce2a28799b88517d6c5172531c3602d64625",
+      "tool_contract_digest": "9550f8b263a1f0914dd4d3c1ca79735abaaeb4d94a81a4f5dccd27a7c1bb4773",
+      "result_schema": "schemas/market-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": null
+    },
+    "operations": {
+      "role": "operations",
+      "release_id": "operations-2.0.0",
+      "version": "2.0.0",
+      "release_digest": "6464acca26656c171808648ef28de3b150acd91981ec73f3c8690246bbbbf7e1",
+      "prompt_digest": "2f5dfe3dc686647f9c112cb006612caaab4292186a358c8b14ac19242a44d725",
+      "tool_contract_digest": "654aaa175606ce674bdcec0af95d26133fc98ff1668b26db8901eb68659f58e1",
+      "result_schema": "schemas/operations-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": null
+    },
+    "judge": {
+      "role": "judge",
+      "release_id": "judge-2.0.0",
+      "version": "2.0.0",
+      "release_digest": "c9c696e866313685d28f7b280b9befbfebad1f5bb53ad420571b324faa00c37c",
+      "prompt_digest": "5c734167717cc36e37bc261ca394604827ebef0cc9fb98f54082750d35dc48a7",
+      "tool_contract_digest": "6599e27e3f86496583a44878964d35a0bfe33b083b7ed348de34eecabee467e3",
+      "result_schema": "schemas/judge-v3.json",
+      "data_release_policy_digest": "022c6ea76c3336164c1db78cfbe72f9f62a9220b34af468e3deb3a994c8716c8",
+      "memory_policy_digest": "f0074127767ed98aaa0afb09cdbf95ec7df9f9b148d350f96b063db87e274301",
+      "requested_model": "gpt-4.1-mini",
+      "resolved_model": null,
+      "rubric_digest": "5ce023eefbbb87c0aa53370f732825cb0d375385dc19f560d4b044cf2239c892"
+    }
+  }
+}

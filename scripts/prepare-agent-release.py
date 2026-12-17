@@ -29,7 +29,7 @@ def prepare(role: str, version: str, strategy: str, resource_root: Path) -> dict
     from market_explorer.judge import Grade
 
     schema = {"market": MarketAnalysis, "operations": IncidentReport, "judge": Grade}[role]
-    path = f"schemas/{role}-v2.json"
+    path = f"schemas/{role}-v3.json"
     schema_path = resource_root / path
     definition = schema.model_json_schema()
     if schema_path.exists():
@@ -52,7 +52,7 @@ def prepare(role: str, version: str, strategy: str, resource_root: Path) -> dict
         role=role,
         version=version,
         prompt=asset(f"prompts/{role}-v1.txt", "text"),
-        tool_contract=asset(f"contracts/{role}-v2.json"),
+        tool_contract=asset(f"contracts/{role}-v3.json"),
         result_schema=asset(path),
         provider={
             "provider": "openai",
@@ -62,8 +62,8 @@ def prepare(role: str, version: str, strategy: str, resource_root: Path) -> dict
             "max_output_tokens": 400 if role == "judge" else 600,
         },
         budget=vars(Limits()),
-        memory_policy=asset("policies/memory-v1.json"),
-        data_release_policy=asset("policies/data-release-v1.json"),
+        memory_policy=asset("policies/memory-v2.json"),
+        data_release_policy=asset("policies/data-release-v2.json"),
         capabilities=sorted(TOOLS[role]),
         implementation_digests=implementation_digests(role),
         strategy=strategy,
