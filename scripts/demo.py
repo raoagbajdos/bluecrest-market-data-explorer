@@ -712,38 +712,52 @@ class Demo:
         )
 
     def diagnostics(self):
-        """Only selected metadata. Never export Secrets, kubeconfigs or raw logs."""
+        """Selected Pod metadata, including CNI failures before app installation."""
         try:
             self.owned()
-            body = json.loads(self.kube("-n", "bluecrest", "get", "pods", "-o", "json"))
-            rows = [
-                {
-                    "name": p["metadata"]["name"],
-                    "phase": p.get("status", {}).get("phase"),
-                    "container_states": [
-                        {
-                            "ready": c.get("ready"),
-                            "restarts": c.get("restartCount"),
-                            "waiting_reason": c.get("state", {}).get("waiting", {}).get("reason"),
-                            "terminated_reason": c.get("state", {})
-                            .get("terminated", {})
-                            .get("reason"),
-                        }
-                        for c in p.get("status", {}).get("containerStatuses", [])
-                    ],
-                    "conditions": [
-                        {"type": c["type"], "status": c["status"]}
-                        for c in p.get("status", {}).get("conditions", [])
-                    ],
-                }
-                for p in body["items"]
-            ]
-            self.save("diagnostics.json", {"at": now(), "pods": rows})
         except (DemoError, ValueError, KeyError):
             self.save(
                 "diagnostics.json",
                 {"at": now(), "state": "unavailable; ownership/API not verified"},
             )
+            return
+        result = {
+            "at": now(),
+            "ownership": "verified",
+            "lifecycle_status": self.state().get("status"),
+            "namespaces": {},
+        }
+        for namespace in ["kube-system", "bluecrest"]:
+            try:
+                body = json.loads(self.kube("-n", namespace, "get", "pods", "-o", "json"))
+                rows = [
+                    {
+                        "name": p["metadata"]["name"],
+                        "phase": p.get("status", {}).get("phase"),
+                        "container_states": [
+                            {
+                                "ready": c.get("ready"),
+                                "restarts": c.get("restartCount"),
+                                "waiting_reason": c.get("state", {})
+                                .get("waiting", {})
+                                .get("reason"),
+                                "terminated_reason": c.get("state", {})
+                                .get("terminated", {})
+                                .get("reason"),
+                            }
+                            for c in p.get("status", {}).get("containerStatuses", [])
+                        ],
+                        "conditions": [
+                            {"type": c["type"], "status": c["status"]}
+                            for c in p.get("status", {}).get("conditions", [])
+                        ],
+                    }
+                    for p in body["items"]
+                ]
+                result["namespaces"][namespace] = {"pods": rows}
+            except (DemoError, ValueError, KeyError, TypeError):
+                result["namespaces"][namespace] = {"state": "collection unavailable"}
+        self.save("diagnostics.json", result)
 
 
 def main():

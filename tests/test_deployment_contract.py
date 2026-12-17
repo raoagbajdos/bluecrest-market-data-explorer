@@ -283,3 +283,50 @@ def test_healthy_wrong_image_does_not_pass_verification(tmp_path, monkeypatch):
     with pytest.raises(DemoError, match="differs from the recorded"):
         demo.verify("app")
     assert not json.loads((demo.directory / "verification.json").read_text())["passed"]
+
+
+def test_cni_diagnostics_survive_absent_application_namespace(tmp_path):
+    demo, commands = environment(tmp_path)
+    demo.create("app")
+    original = demo.run
+
+    def states(args, **kwargs):
+        if args[0] == "kubectl" and "pods" in args:
+            if "bluecrest" in args:
+                raise DemoError("namespace does not exist yet")
+            return json.dumps(
+                {
+                    "items": [
+                        {
+                            "metadata": {"name": "calico-node"},
+                            "status": {
+                                "phase": "Pending",
+                                "containerStatuses": [
+                                    {
+                                        "state": {
+                                            "waiting": {
+                                                "reason": "ImagePullBackOff",
+                                                "message": "private-text",
+                                            }
+                                        },
+                                        "env": "secret-value",
+                                    }
+                                ],
+                            },
+                        }
+                    ]
+                }
+            )
+        return original(args, **kwargs)
+
+    demo.run = states
+    demo.diagnostics()
+    text = (demo.directory / "diagnostics.json").read_text()
+    report = json.loads(text)
+    assert report["ownership"] == "verified"
+    assert (
+        report["namespaces"]["kube-system"]["pods"][0]["container_states"][0]["waiting_reason"]
+        == "ImagePullBackOff"
+    )
+    assert report["namespaces"]["bluecrest"]["state"] == "collection unavailable"
+    assert "private-text" not in text and "secret-value" not in text
