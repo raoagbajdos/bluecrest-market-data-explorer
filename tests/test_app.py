@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 
@@ -134,3 +135,42 @@ def test_incident_submit_only_and_scope(monkeypatch):
     app.selectbox[0].set_value("incident-demo").run(timeout=30)
     assert calls == ["market-explorer"]
     assert any("Workload changed" in item.value for item in app.info)
+
+
+@pytest.mark.parametrize("operations", [False, True])
+def test_failed_replacement_does_not_show_previous_answer(monkeypatch, operations):
+    calls = 0
+
+    async def investigate(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            raise RuntimeError("Provider unavailable")
+        return {"summary": "Earlier result", "explanation": "Earlier result", "status": "completed"}
+
+    module = "ops_agent" if operations else "agent"
+    monkeypatch.setattr(f"market_explorer.{module}.investigate", investigate)
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    if operations:
+        app.sidebar.radio[0].set_value("Investigate").run(timeout=30)
+    app.button[0].click().run(timeout=30)
+    assert any("Earlier result" in item.value for item in app.markdown)
+    app.button[0].click().run(timeout=30)
+    assert not app.exception
+    assert any("Provider unavailable" in item.value for item in app.error)
+    assert not any("Earlier result" in item.value for item in app.markdown)
+    assert ("ops_answer" if operations else "answer") not in app.session_state
+
+
+def test_numeric_overflow_is_visible_without_crashing_ui(monkeypatch, tmp_path):
+    path = tmp_path / "extreme.csv"
+    path.write_text(
+        "date,symbol,close,volume,currency\n"
+        "2025-01-01,TEST,1e-308,1,USD\n2025-01-02,TEST,1e308,1,USD\n"
+    )
+    monkeypatch.setenv("MARKET_DATA_PATH", str(path))
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    assert not app.exception
+    assert any("finite numeric range" in item.value for item in app.warning)
+    assert not app.get("plotly_chart")
+    assert not app.metric

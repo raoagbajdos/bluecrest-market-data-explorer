@@ -64,6 +64,29 @@ def test_identity_changes(tmp_path):
     assert first.dataset_id != second.dataset_id
 
 
+@pytest.mark.parametrize("prices", [(1e-308, 1e308), (1e-308, 1e308, 1e-308), (1, 1e200, 1)])
+def test_finite_input_overflow_is_not_successful_evidence(tmp_path, prices):
+    snapshot = fixture(tmp_path, prices)
+    with pytest.raises(ValueError, match="finite numeric range"):
+        calculate(snapshot, "TEST", "2025-01-01", "2025-01-03")
+
+
+def test_chart_transform_overflow_and_warmup():
+    with pytest.raises(ValueError, match="finite numeric range"):
+        rebased(pd.Series([1e-308, 1e308]))
+    assert moving_average(pd.Series([100.0, 110.0, 99.0]), 2).iloc[1:].tolist() == [105, 104.5]
+    assert math.isnan(moving_average(pd.Series([100.0]), 2).iloc[0])
+
+
+def test_chart_labels_validated_dataset_currency(tmp_path):
+    from market_explorer.charts import price_chart
+
+    frame = fixture(tmp_path).frame.copy()
+    frame["currency"] = "USD"
+    assert price_chart(frame, False, 2).layout.yaxis.title.text == "Price (USD)"
+    assert price_chart(frame, True, 2).layout.yaxis.title.text == "Index (first observation = 100)"
+
+
 @pytest.mark.parametrize(
     "change", ["duplicate", "missing", "currency", "volume", "date", "injection"]
 )

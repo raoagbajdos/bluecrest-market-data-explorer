@@ -240,6 +240,8 @@ def investigate():
         )
         submit = st.form_submit_button("Investigate incident")
     if submit:
+        # Failed replacement requests must not inherit a prior successful finding.
+        st.session_state.pop("ops_answer", None)
         from market_explorer.ops_agent import investigate as run
 
         try:

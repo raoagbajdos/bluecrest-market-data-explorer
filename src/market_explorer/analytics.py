@@ -12,22 +12,35 @@ from market_explorer.data import Snapshot
 METRICS = ("price_change", "max_drawdown", "volatility")
 
 
+def _finite(values: pd.Series) -> pd.Series:
+    """Finite CSV inputs can still overflow a ratio or variance in float64."""
+    if not np.isfinite(values).all():
+        raise ValueError("Calculation exceeds finite numeric range")
+    return values
+
+
 def returns(prices: pd.Series) -> pd.Series:
-    return prices.pct_change(fill_method=None).dropna()
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        return _finite(prices.pct_change(fill_method=None).iloc[1:])
 
 
 def rebased(prices: pd.Series) -> pd.Series:
-    return prices / prices.iloc[0] * 100 if len(prices) else prices.copy()
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        return _finite(prices / prices.iloc[0] * 100) if len(prices) else prices.copy()
 
 
 def moving_average(prices: pd.Series, window: int) -> pd.Series:
     if not 1 <= window <= 252:
         raise ValueError("Moving average window must be 1–252")
-    return prices.rolling(window, min_periods=window).mean()
+    result = prices.rolling(window, min_periods=window).mean()
+    # Leading missing values mean the window is not full; later NaN/inf is an error.
+    _finite(result.iloc[window - 1 :])
+    return result
 
 
 def drawdown(prices: pd.Series) -> pd.Series:
-    return prices / prices.cummax() - 1
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        return _finite(prices / prices.cummax() - 1)
 
 
 def describe(snapshot: Snapshot) -> dict:
@@ -77,13 +90,18 @@ def calculate(
     frame = selected(snapshot, symbol, start, end)
     prices = frame.close
     changes = returns(prices)
-    values = {
-        "price_change": float((prices.iloc[-1] / prices.iloc[0] - 1) * 100)
-        if len(prices) > 1
-        else None,
-        "max_drawdown": float(drawdown(prices).min() * 100) if len(prices) > 1 else None,
-        "volatility": float(changes.std(ddof=1) * np.sqrt(252) * 100) if len(changes) > 1 else None,
-    }
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        values = {
+            "price_change": float((prices.iloc[-1] / prices.iloc[0] - 1) * 100)
+            if len(prices) > 1
+            else None,
+            "max_drawdown": float(drawdown(prices).min() * 100) if len(prices) > 1 else None,
+            "volatility": float(changes.std(ddof=1) * np.sqrt(252) * 100)
+            if len(changes) > 1
+            else None,
+        }
+    if any(value is not None and not np.isfinite(value) for value in values.values()):
+        raise ValueError("Calculation exceeds finite numeric range")
     result: dict[str, Any] = {
         "dataset_id": snapshot.dataset_id,
         "symbol": symbol,
@@ -96,7 +114,9 @@ def calculate(
     }
     if any(values[key] is None for key in metrics):
         result["warnings"].append("Insufficient observations for some requested metrics.")
-    result["evidence_id"] = sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()[:20]
+    result["evidence_id"] = sha256(
+        json.dumps(result, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()[:20]
     return result
 
 

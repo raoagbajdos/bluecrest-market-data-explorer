@@ -60,7 +60,7 @@ with st.sidebar:
     )
     window = st.slider("Moving average (observations)", 1, 60, 20)
     st.caption(f"Selected moving average: {window} observations")
-    st.caption("Prices in GBP pounds, not pence. Daily fictional observations.")
+    st.caption(f"Prices in {info['currency']} currency units. Daily fictional observations.")
 if not symbols or len(dates) != 2:
     st.info("Choose at least one instrument and a complete date range.")
     st.stop()
@@ -90,9 +90,15 @@ with market:
         st.caption(
             f"{result['observation_count']} observations · {result['start']} to {result['end']} · Volatility: sample standard deviation, √252 annualisation"
         )
-    st.plotly_chart(price_chart(selection, False, window), width="stretch", key="prices")
-    st.subheader("Normalised comparison")
-    st.plotly_chart(price_chart(selection, True, window), width="stretch", key="normalised")
+    try:
+        prices_figure = price_chart(selection, False, window)
+        normalised_figure = price_chart(selection, True, window)
+    except ValueError as exc:
+        st.warning(f"Charts unavailable: {exc}")
+    else:
+        st.plotly_chart(prices_figure, width="stretch", key="prices")
+        st.subheader("Normalised comparison")
+        st.plotly_chart(normalised_figure, width="stretch", key="normalised")
     st.caption(
         "Each instrument starts at 100 on its first available selected observation. Price changes exclude dividends. No missing-price filling."
     )
@@ -122,6 +128,8 @@ with agent:
         submit = st.form_submit_button("Investigate")
     state_key = json.dumps([snapshot.dataset_id, symbols, start, end])
     if submit:
+        # A failed replacement must not display an earlier success as this answer.
+        st.session_state.pop("answer", None)
         from market_explorer.agent import investigate
 
         try:

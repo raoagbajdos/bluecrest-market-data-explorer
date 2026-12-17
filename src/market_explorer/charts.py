@@ -34,7 +34,9 @@ def price_chart(frame: pd.DataFrame, normalise: bool, window: int) -> go.Figure:
         paper_bgcolor="white",
         plot_bgcolor="white",
         height=430,
-        yaxis_title="Index (first observation = 100)" if normalise else "Price (GBP pounds)",
+        yaxis_title="Index (first observation = 100)"
+        if normalise
+        else f"Price ({frame.currency.iloc[0]})",
         xaxis_title="Observation date",
         legend={"orientation": "h"},
         margin={"t": 15, "b": 35},
