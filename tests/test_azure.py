@@ -137,3 +137,35 @@ def test_unsupported_tool_version(tmp_path):
 
     with pytest.raises(AzureError, match="Unsupported az"):
         Azure(tmp_path, command, ENV).doctor()
+
+
+def test_wrong_registry_resource_id_stops_check(tmp_path):
+    def foreign(args, **kwargs):
+        value = fake(args, **kwargs)
+        if args[:3] == ["az", "acr", "show"]:
+            data = json.loads(value)
+            data["id"] = "/subscriptions/foreign/resourceGroups/foreign/acr"
+            return json.dumps(data)
+        return value
+
+    with pytest.raises(AzureError, match="outside selected sandbox"):
+        Azure(tmp_path, foreign, ENV).check()
+
+
+def test_verify_rejects_wrong_cluster_endpoint_before_rollout(tmp_path, monkeypatch):
+    azure = Azure(tmp_path, fake, ENV)
+    azure.kubeconfig.touch()
+    monkeypatch.setattr(azure, "check", lambda: {})
+    monkeypatch.setattr(azure, "az", lambda *args: {"fqdn": "intended.example"})
+    monkeypatch.setattr(
+        azure,
+        "run",
+        lambda *args, **kwargs: json.dumps(
+            {"clusters": [{"cluster": {"server": "https://foreign.example"}}]}
+        ),
+    )
+    monkeypatch.setattr(
+        azure, "kube", lambda *args: pytest.fail("Foreign cluster must not be queried")
+    )
+    with pytest.raises(AzureError, match="endpoint differs"):
+        azure.verify()
