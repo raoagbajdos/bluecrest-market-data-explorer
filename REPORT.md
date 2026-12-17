@@ -1283,3 +1283,12 @@ findings in docs/evidence/azure-sre/security-and-release.json. Live Azure plan/a
 private DNS/Entra/backend authorization, image pull, deny-path CNI, live telemetry,
 Lens desktop and paid model/judge grading remain unverified. No cloud resources,
 paid calls or real notifications were created. Required failures remain failures.
+
+
+Fresh-runner prerequisite follow-up: the d3ba003 Python job correctly failed with
+584passed/1failed because the new PromQL evaluator test required promtool, while
+that job installed only kind/kubectl/Helm. The workspace bootstrap now includes
+checksum-verified Prometheus3.17.0 promtool on Linux/macOS amd64/arm64; no daemon or
+cluster is created. Its official Darwin archive checksum and executable version
+were actually verified locally, and the real query fixture passed after install.
+The test remains required; its initial missing-tool failure was not suppressed.

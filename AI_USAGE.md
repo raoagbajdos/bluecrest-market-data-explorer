@@ -494,3 +494,10 @@ errors. Fixed bounded labels/outcomes now have real production-loop, subprocess 
 cancellation and Prometheus query tests. Six scripted decisions are not paid LLM
 calls. Full suite585passed and focused24tool/metrics plus18worker checks passed.
 No published release manifests were overwritten;2.0.2 binds changed runtime bytes.
+
+
+Fresh CI exposed a missing promtool prerequisite (584tests passed,1missing-tool
+failure). Added a pinned checksum-verified workspace installer to the existing
+bootstrap and documented it before full pytest. The evaluator test remains active;
+no skip or continue-on-error was added. This changes developer tooling, preserving
+all published agent2.0.2 manifests and implementation bytes.

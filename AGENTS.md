@@ -14,3 +14,5 @@ The full observability profile is opt-in; local kind and explicitly configured A
 Keep evaluation categories separate. Reference contracts, controlled SDK transport, real MCP, scripted decisions, live-model results and development reviews establish different properties. No paid model calls in ordinary CI.
 Use the single evals catalogue/report schema and shared gate. Required omissions, empty collection, skips, process errors and invalid/missing reports fail. Preserve exit codes, case/source identity and sanitized evidence; historical reports are not current proof.
 Shared budgets cover model/tool/retry/concurrency/deadline/output limits. Final output schemas need semantic evidence/scope checks. Never export raw prompts, logs, credentials or hidden reasoning; simulated usage is not billed tokens and unknown cost stays unavailable.
+
+Before full pytest on a fresh host, run `bash scripts/install-demo-tools.sh` for workspace-only checksum-verified kind/kubectl/Helm/promtool. The installer creates no cluster or daemon; actual PromQL evaluation is required and must not skip when promtool is missing.

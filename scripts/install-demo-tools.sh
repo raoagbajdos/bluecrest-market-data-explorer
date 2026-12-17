@@ -21,4 +21,5 @@ tar xzf "$workspace/helm.tar.gz" -C "$workspace"
 install -m 755 "$workspace/kind" .local/bin/kind
 install -m 755 "$workspace/kubectl" .local/bin/kubectl
 install -m 755 "$workspace/$system-$arch/helm" .local/bin/helm
-echo 'Installed kind0.31.0 kubectl1.35.0 Helm3.19.0 under .local/bin only'
+bash scripts/install-promtool.sh
+echo 'Installed kind0.31.0 kubectl1.35.0 Helm3.19.0 promtool3.17.0 under .local/bin only'

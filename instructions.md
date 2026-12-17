@@ -212,6 +212,7 @@ Write meaningful tests rather than mirroring implementation. Run at least:
 
 ```sh
 uv sync --locked
+bash scripts/install-demo-tools.sh  # checksum-verified Helm/promtool prerequisites, no cluster
 uv run pytest
 uv run ruff check .
 uv run black --check .

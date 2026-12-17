@@ -17,9 +17,9 @@ jobs:
       # Black owns formatting. Ruff checks code/imports; mypy checks source types.
       # Keeping one formatter avoids editor/CI rewrites fighting each other.
       - run: uv run --locked black --check . && uv run --locked ruff check . && uv run --locked mypy src
-      - name: Install pinned Kubernetes render-test tools
-        # pytest renders the investigation chart. Do not rely on the runner's
-        # changing preinstalled Helm version or on binaries from another job.
+      - name: Install pinned render and PromQL test tools
+        # pytest renders Helm and evaluates PromQL with promtool. Do not rely
+        # on the runner or on binaries installed in a different job.
         run: |
           bash scripts/install-demo-tools.sh
           echo "$PWD/.local/bin" >> "$GITHUB_PATH"
