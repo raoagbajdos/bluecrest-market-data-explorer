@@ -1,11 +1,14 @@
 """Fixed local Python development checks; this server is not a sandbox."""
 
+import asyncio
 import os
 import platform
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
@@ -16,7 +19,7 @@ Check = Literal["lint", "format", "types", "tests", "startup"]
 ROOT = Path(__file__).resolve().parents[2]
 COMMANDS = {
     "lint": ("ruff", "check", "."),
-    "format": ("ruff", "format", "--check", "."),
+    "format": ("black", "--check", "."),
     "types": ("mypy", "src"),
     "tests": ("pytest",),
     "startup": ("market_explorer.startup",),
@@ -32,13 +35,12 @@ def python_environment() -> dict:
     return {
         "python": platform.python_version(),
         "packages": {
-            name: version(name) for name in ("streamlit", "mcp", "pytest", "ruff", "mypy")
+            name: version(name) for name in ("streamlit", "mcp", "pytest", "black", "ruff", "mypy")
         },
     }
 
 
-@mcp.tool()
-def run_python_check(check: Check) -> dict:
+def run_python_check(check: Check, *, cancel_event: threading.Event | None = None) -> dict:
     """Run one fixed repository check, bounded to sixty seconds and limited output.
 
     Checks execute trusted repository code with this process's privileges. Review
@@ -63,7 +65,23 @@ def run_python_check(check: Check) -> dict:
             start_new_session=True,
         ) as process:
             try:
-                exit_code = process.wait(timeout=TIMEOUT_SECONDS)
+                if cancel_event is None:
+                    exit_code = process.wait(timeout=TIMEOUT_SECONDS)
+                else:
+                    deadline = time.monotonic() + TIMEOUT_SECONDS
+                    while True:
+                        if cancel_event.is_set():
+                            os.killpg(process.pid, signal.SIGKILL)
+                            process.wait()
+                            raise InterruptedError("Development check cancelled")
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise subprocess.TimeoutExpired(command, TIMEOUT_SECONDS)
+                        try:
+                            exit_code = process.wait(timeout=min(0.1, remaining))
+                            break
+                        except subprocess.TimeoutExpired:
+                            continue
             except subprocess.TimeoutExpired:
                 timed_out = True
                 exit_code = None
@@ -86,6 +104,26 @@ def run_python_check(check: Check) -> dict:
         "untrusted_content": True,
         **output,
     }
+
+
+@mcp.tool(name="run_python_check")
+async def check_tool(check: Check) -> dict:
+    """Run a fixed development check; cancellation stops its process group.
+
+    A cancelled await does not stop a Python thread. The event explicitly tells
+    the polling worker to kill/reap the child and its descendants before returning.
+    """
+    cancelled = threading.Event()
+    task = asyncio.create_task(asyncio.to_thread(run_python_check, check, cancel_event=cancelled))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        cancelled.set()
+        try:
+            await task
+        except InterruptedError:
+            pass
+        raise
 
 
 def main() -> None:

@@ -127,6 +127,11 @@ async def test_real_python_tools_protocol():
         assert not environment.isError
         data = environment.structuredContent or json.loads(environment.content[0].text)
         assert data["python"].startswith("3.12.")
+        assert data["packages"]["black"] == "26.12.0"
+        formatting = await session.call_tool("run_python_check", {"check": "format"})
+        formatted = formatting.structuredContent or json.loads(formatting.content[0].text)
+        assert "Black" in formatted["stderr"] or "files" in formatted["stderr"]
+        assert "ruff format" not in formatted["stderr"]
         startup = await session.call_tool("run_python_check", {"check": "startup"})
         assert not startup.isError
         data = startup.structuredContent or json.loads(startup.content[0].text)
@@ -139,3 +144,48 @@ async def test_real_python_tools_protocol():
         ):
             result = await session.call_tool(name, arguments)
             assert result.isError
+
+
+def test_formatter_policy_is_black_independent_of_command_dispatch():
+    assert python_tools.COMMANDS["format"] == ("black", "--check", ".")
+
+
+@pytest.mark.asyncio
+async def test_protocol_cancellation_kills_descendants(tmp_path):
+    import asyncio
+
+    (tmp_path / "hang.py").write_text(
+        "import subprocess,sys,time\n"
+        "from pathlib import Path\n"
+        "subprocess.Popen([sys.executable,'-c',\"import time;from pathlib import Path;time.sleep(2);Path('escaped').write_text('bad')\"])\n"
+        "Path('started').write_text('yes')\n"
+        "time.sleep(30)\n"
+    )
+    bootstrap = tmp_path / "server.py"
+    bootstrap.write_text(
+        "from pathlib import Path\nfrom market_explorer import python_tools as t\n"
+        f"t.ROOT=Path({str(tmp_path)!r})\n"
+        "t.COMMANDS['startup']=('hang',)\nt.main()\n"
+    )
+    params = StdioServerParameters(command=sys.executable, args=[str(bootstrap)])
+    async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
+        await session.initialize()
+        request_id = session._request_id
+        running = asyncio.create_task(session.call_tool("run_python_check", {"check": "startup"}))
+        for _ in range(100):
+            if (tmp_path / "started").exists():
+                break
+            await asyncio.sleep(0.05)
+        assert (tmp_path / "started").exists()
+        from mcp.types import CancelledNotification, CancelledNotificationParams, ClientNotification
+
+        await session.send_notification(
+            ClientNotification(
+                CancelledNotification(params=CancelledNotificationParams(requestId=request_id))
+            )
+        )
+        running.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await running
+        await asyncio.sleep(2.3)
+        assert not (tmp_path / "escaped").exists()
