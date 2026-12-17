@@ -42,6 +42,8 @@ jobs:
           REPETITIONS: '${{ inputs.repetitions }}'
           MAX_REQUESTS: '${{ inputs.max_requests }}'
         run: uv run python -m market_explorer.evaluation --category live_agent --allow-live --model "$LIVE_MODEL" --repetitions "$REPETITIONS" --max-requests "$MAX_REQUESTS" --output .local/live-reports
+      - name: Validate live report identity and complete repetitions
+        run: uv run python -m market_explorer.evaluation_gate --reports .local/live-reports --categories live_agent --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

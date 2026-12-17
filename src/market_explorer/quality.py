@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from market_explorer.evaluation import source_identity
 from market_explorer.evaluation_cases import load_cases
 from market_explorer.evaluation_models import EvaluationReport
 
@@ -79,6 +80,14 @@ def render():
     directory = Path(os.environ.get("EVAL_REPORT_DIR", ".local/evals/reports"))
     reports, problems = read_evidence(directory)
     commit = current_commit()
+    try:
+        current_dirty = source_identity()["working_tree_dirty"]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        current_dirty = True
+    if current_dirty:
+        st.warning(
+            "Current executable source is modified or its identity is unavailable; no report is a clean current gate."
+        )
     st.caption(f"Current application commit: {commit or 'Unavailable'}")
     st.caption(
         "Report source: trusted EVAL_REPORT_DIR configuration; no evaluations run on this page."
@@ -120,6 +129,7 @@ def render():
                         report.successful
                         and all(currency.values())
                         and not report.working_tree_dirty
+                        and not current_dirty
                     ):
                         st.success("Current required contract cases passed for this category.")
                     elif not report.successful:

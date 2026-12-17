@@ -1,5 +1,19 @@
 import pytest
 
+
+def test_execution_identity_uses_trusted_build_sha_without_git(monkeypatch):
+    from market_explorer import execution
+    from market_explorer.execution import commit_identity
+
+    monkeypatch.setenv("APP_COMMIT_SHA", "a" * 40)
+    monkeypatch.setattr(
+        execution.subprocess,
+        "check_output",
+        lambda *a, **k: pytest.fail("Build identity must not need Git"),
+    )
+    assert commit_identity() == "a" * 40
+
+
 from market_explorer.ops_agent import findings
 from market_explorer.ops_service import envelope
 from market_explorer.result_models import validate_incident_output

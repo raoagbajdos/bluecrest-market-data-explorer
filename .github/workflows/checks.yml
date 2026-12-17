@@ -74,7 +74,7 @@ jobs:
           safe = ET.Element('testsuite', name='sdk-mcp', tests=str(len(cases)))
           failures = 0
           for original in cases:
-              case = ET.SubElement(safe, 'testcase', name=original.attrib.get('name', 'unknown'), time=original.attrib.get('time', '0'))
+              case = ET.SubElement(safe, 'testcase', name=original.attrib.get('name', 'unknown').split('[')[0], time=original.attrib.get('time', '0'))
               for status in ('failure', 'error', 'skipped'):
                   if original.find(status) is not None:
                       ET.SubElement(case, status, message='Required contract did not pass; raw payload omitted')

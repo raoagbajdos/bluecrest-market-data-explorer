@@ -30,8 +30,12 @@ jobs:
           mkdir -p .local/evidence
           kubectl --context kind-bluecrest-demo get pods -A -o wide > .local/evidence/pods.txt
           kubectl --context kind-bluecrest-demo get events -A --sort-by=.lastTimestamp > .local/evidence/events.txt
+      - name: Select safe integration metadata for upload
+        if: always()
+        env: {INTEGRATION_OUTCOME: '${{ job.status }}'}
+        run: uv run python scripts/sanitize-integration-evidence.py --job-status "$INTEGRATION_OUTCOME"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        with: {name: observability-evidence, path: .local/evidence, include-hidden-files: true}
+        with: {name: observability-evidence, path: .local/sanitized-integration, include-hidden-files: true, if-no-files-found: error}
       - if: always()
         run: kind delete cluster --name bluecrest-demo

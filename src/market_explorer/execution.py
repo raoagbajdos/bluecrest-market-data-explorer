@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import re
 import subprocess
 from datetime import UTC, datetime
 
@@ -10,11 +12,22 @@ def stamp():
     return datetime.now(UTC).isoformat()
 
 
-def record(role, mode, budget, case_id=None, parent_run_id=None):
+def commit_identity():
+    """A trusted build SHA works in an immutable image without a .git directory."""
+    configured = os.environ.get("APP_COMMIT_SHA", "")
+    if re.fullmatch(r"[0-9a-f]{40,64}", configured):
+        return configured
     try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=2).strip()
+        value = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, timeout=2, stderr=subprocess.DEVNULL
+        ).strip()
+        return value if re.fullmatch(r"[0-9a-f]{40,64}", value) else "unavailable"
     except (OSError, subprocess.SubprocessError):
-        commit = "unavailable"
+        return "unavailable"
+
+
+def record(role, mode, budget, case_id=None, parent_run_id=None):
+    commit = commit_identity()
     return {
         "run_id": budget.run_id,
         "parent_run_id": parent_run_id or budget.parent_run_id,
