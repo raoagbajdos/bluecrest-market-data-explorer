@@ -149,3 +149,44 @@ an actual sanitized model/rubric record exists.
 results, SDK/MCP/browser evidence, diagram renders and environment blockers. No live
 model quality, paid-token costs, remote CI success or live Kubernetes recovery is
 inferred from source code, fixtures or a successful development patch.
+
+## Proposed lifecycle features: truthful explanation before implementation
+
+The following answers describe the next design. Switch to past tense only after
+the corresponding implementation and evidence exist.
+
+**Why add LLM-as-judge?** “I would use a judge to assess whether an investigation
+selected relevant evidence and explained uncertainty clearly. Python checks would
+still decide whether values, scope and evidence are valid. A model's opinion cannot
+turn a forbidden tool call or an incorrect number into a pass.”
+
+**Does memory mean the model learns new weights?** “No. The proposed memory stores
+reviewed operational lessons that the agent can retrieve as context. For example,
+a previous failed rollout could suggest checking the latest ReplicaSet, but the
+agent must inspect current evidence before diagnosing today's incident.”
+
+**What is hill climbing here?** “It is a bounded offline experiment. I start with a
+versioned strategy, test a small set of permitted variations against development
+cases, then evaluate the selected candidate against a holdout. I preserve hard
+safety checks and require a person to promote a release. That gives us evidence
+for improvement without letting the agent rewrite production controls.”
+
+**Why a Kubernetes Job first?** “An investigation has a start, a deadline and an
+output. A Job can run that bounded task independently of the dashboard. I would
+reuse the existing operations loop and gateway, without giving the Job Kubernetes
+credentials. A continuously running alert consumer would need additional queue,
+deduplication and overload controls.”
+
+**Why not use Lens MCP for all agent access?** “Lens is useful for the operator,
+but its MCP can see the clusters the desktop knows about. The application already
+has a narrower operations gateway. I would keep that controlled boundary and use
+Lens separately for visual inspection, with an explicitly selected demo context.”
+
+**What would change for BlueCrest?** “I would first confirm the actual network,
+identity and data policies. Given the reported single live cluster, I would start
+with read-only shadow investigations. Sensitive logs would be minimised locally,
+not simply truncated. Any later remediation would use an independently authorised
+change path with rollback, audit evidence and a kill switch.”
+
+See [the implementation prompt](AGENT_LIFECYCLE_REQUEST.md),
+[the enterprise roadmap](PRODUCTION_ROADMAP.md) and [Lens guidance](LENS.md).

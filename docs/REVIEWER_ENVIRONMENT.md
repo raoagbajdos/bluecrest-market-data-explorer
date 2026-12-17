@@ -131,3 +131,15 @@ Sources: [kind release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.
 [Calico kind guidance](https://docs.tigera.io/calico/latest/getting-started/kubernetes/kind).
 See REPORT.md for actual results, which distinguish controlled contracts, static
 renders, configured CI and unexecuted live acceptance.
+
+## Optional Lens review and planned investigator
+
+Use [LENS.md](LENS.md) for the desktop setup and existing Prometheus service.
+Lens is optional and subject to its installation/licence. Import the dedicated
+kubeconfig only after the owned cluster passes verification; the normal kind
+operator credential is not read-only and must never be supplied to an agent.
+
+The [next implementation brief](AGENT_LIFECYCLE_REQUEST.md) proposes a one-shot
+investigation Job. No worker command, image execution, Lens GUI connection or
+model assessment is claimed by this documentation addition. Record those results
+separately when implemented; a rendered chart or passing SDK fixture is insufficient.

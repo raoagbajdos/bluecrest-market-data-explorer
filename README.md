@@ -288,6 +288,33 @@ scripted decisions, real SDK wire tests, real MCP calls, development assessments
 and optional LLM judging are separate categories. Missing usage/cost is unavailable,
 not zero. No judge or broad development-agent benchmark is implied by offline tests.
 
+## Planned agent lifecycle and SRE extension
+
+The next implementation brief is [AGENT_LIFECYCLE_REQUEST.md](docs/AGENT_LIFECYCLE_REQUEST.md).
+This is a **proposed extension**, not a claim that the features below have shipped.
+It builds on the existing application-owned agent loops, MCP gateway and common
+evaluation gate. It does not introduce a competing agent framework.
+
+| Capability | Current boundary | Proposed addition |
+| --- | --- | --- |
+| Agent releases | Source/configuration evidence exists; some prompt/tool versions are fixed strings. | Immutable release manifests covering prompts, tools, policies and model settings, bound to build provenance. |
+| Agent memory | Request-local evidence; no governed persistent knowledge store. | Reviewed, scoped and expiring operational lessons; fresh telemetry remains authoritative. |
+| LLM-as-judge | Category reserved; no judge runner or executed judge cases. | Optional calibrated assessment that cannot override deterministic failures. |
+| Hill climbing | No optimiser or automatic promotion. | Bounded offline strategy experiments with a separate holdout and human promotion. |
+| In-cluster investigator | UI investigations execute in the application process when deployed. | Optional one-shot Kubernetes Job reusing the operations loop and gateway. |
+| Lens | No Lens GUI acceptance evidence. | Optional [desktop reviewer workflow](docs/LENS.md), reusing the cluster and Prometheus. |
+
+First establish existing local/CI Kubernetes acceptance on a supported runtime;
+the historical test results in REPORT do not prove a successful deployment. The
+extension must also address two boundaries: bounded logs are not redacted logs,
+and the enforcing application NetworkPolicy does not currently allow hosted-model
+egress. Neither more agent instructions nor a judge resolves those issues.
+
+The [production roadmap](docs/PRODUCTION_ROADMAP.md) maps the reported hybrid,
+on-premises and single-live-cluster context to prerequisites and acceptance evidence.
+Microsoft Foundry and Azure SRE Agent are separately evaluated options; an AKS
+deployment is not automatically an integration with either service.
+
 ## Troubleshooting, evidence and limits
 
 - `make doctor` failing on Docker: start a supported daemon; a Podman-backed shim
