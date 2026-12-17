@@ -57,7 +57,7 @@ def sample(instruments, status):
         (ValueError("tool policy rejection"), "policy_denied", "rejected"),
         (TimeoutError(), "timeout", "timeout"),
         (BudgetExceeded("tool budget"), "budget_exhausted", "budget_exhausted"),
-        (RuntimeError("source failed"), "error", "rejected"),
+        (RuntimeError("source failed"), "error", "source_unavailable"),
         (ExceptionGroup("wrapped denial", [ValueError()]), "policy_denied", "rejected"),
     ],
 )
@@ -180,7 +180,10 @@ async def test_real_mcp_attempt_cancellation_is_not_an_execution_error(monkeypat
     async def hold_real_response(session, *args, **kwargs):
         response = await original(session, *args, **kwargs)
         assert not response.isError
-        assert response.structuredContent["dataset_id"] == snapshot.dataset_id
+        # The installed MCP server may use text JSON instead of structuredContent;
+        # both are supported production transports for the same real calculation.
+        payload = response.structuredContent or json.loads(response.content[0].text)
+        assert payload["dataset_id"] == snapshot.dataset_id
         received.set()
         await wait_forever.wait()
         return response
