@@ -77,3 +77,55 @@ async def test_specialist_deadline_cancels_and_no_hidden_retries():
     assert budget.snapshot()["active"] == 0
     with pytest.raises(BudgetExceeded):
         await budget.call("retry", slow)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "model_requests",
+        "tool_calls",
+        "retries",
+        "concurrency",
+        "context_bytes",
+        "result_bytes",
+        "output_bytes",
+        "generated_tokens",
+    ],
+)
+def test_discrete_limits_reject_fractional_values(field):
+    with pytest.raises(ValueError):
+        Limits(**{field: 0.5})
+
+
+@pytest.mark.asyncio
+async def test_real_runtime_children_jointly_exhaust_shared_parent():
+    from market_explorer.agent import run_loop
+    from market_explorer.analytics import describe
+    from market_explorer.data import load_dataset
+    from market_explorer.provider import ScriptedSteps
+
+    snapshot = load_dataset()
+    parent = ExecutionBudget(
+        Limits(model_requests=3, concurrency=2), scope={"symbols": ["CREST_A", "CREST_B"]}
+    )
+
+    async def work(symbol):
+        child = parent.child({"symbols": [symbol]})
+        provider = ScriptedSteps([{"tool": "describe_dataset", "arguments": {}}, {"final": True}])
+
+        async def call(name, args):
+            return describe(snapshot)
+
+        return await run_loop(
+            "Describe",
+            {"symbols": [symbol], "start": "2025-01-02", "end": "2025-12-31"},
+            call,
+            provider,
+            snapshot.dataset_id,
+            budget=child,
+        )
+
+    answers = await asyncio.gather(work("CREST_A"), work("CREST_B"))
+    assert {answer["status"] for answer in answers} == {"completed", "budget_exhausted"}
+    assert parent.snapshot()["model"] == 3
+    assert all(answer["execution"]["parent_run_id"] == parent.run_id for answer in answers)

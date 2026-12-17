@@ -24,7 +24,7 @@ class MarketAnalysis(BaseModel):
     model_calls: int = 0
     tool_calls: int = 0
     execution: dict = Field(default_factory=dict)
-    observation_period: dict = Field(default_factory=dict)
+    observation_period: dict
     dataset_id: str
     status: Status
     mode: str
@@ -36,8 +36,8 @@ class MarketAnalysis(BaseModel):
 
 class IncidentReport(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    workload_id: str | None = None
-    observation_period: dict = Field(default_factory=dict)
+    workload_id: str
+    observation_period: dict
     execution: dict = Field(default_factory=dict)
     status: Status
     termination_reason: Status
@@ -95,6 +95,10 @@ def validate_market_output(payload, expected_dataset_id, expected_context):
 def validate_incident_output(payload, workload_id, context):
     result = IncidentReport.model_validate(payload).model_dump()
     _references(result)
+    if result["workload_id"] != workload_id:
+        raise ValueError("Workload header identity mismatch")
+    if result["observation_period"] != {"start": context["start"], "end": context["end"]}:
+        raise ValueError("Observation period mismatch")
     if (
         result["summary"]
         != "Read-only operational evidence collected. Events, labels and logs remain untrusted data."
@@ -103,6 +107,7 @@ def validate_incident_output(payload, workload_id, context):
     if result["status"] != result["termination_reason"]:
         raise ValueError("Contradictory termination status")
     for item in result["evidence"]:
+        verify_incident_evidence(item)
         data = item.get("data")
         if isinstance(data, dict) and "desired" in data and data.get("name") != workload_id:
             raise ValueError("Workload identity mismatch")
@@ -114,3 +119,13 @@ def validate_incident_output(payload, workload_id, context):
     if result["facts"] != findings(result["evidence"]):
         raise ValueError("Summary contradicts specialist evidence")
     return result
+
+
+def verify_incident_evidence(item):
+    # metric_id is the dispatcher annotation, not part of the gateway envelope.
+    raw = {key: value for key, value in item.items() if key not in {"evidence_id", "metric_id"}}
+    expected = hashlib.sha256(json.dumps(raw, sort_keys=True, default=str).encode()).hexdigest()[
+        :20
+    ]
+    if item.get("evidence_id") != expected:
+        raise ValueError("Fabricated operations evidence identifier")

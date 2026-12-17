@@ -128,3 +128,108 @@ async def test_real_sdk_error_has_no_hidden_retry_and_usage_becomes_partial():
         assert provider.usage["state"] == "partial" and provider.usage["cost"] is None
     finally:
         await provider.client.close()
+
+
+def sse_chunk(content, usage=None):
+    return (
+        "data: "
+        + json.dumps(
+            {
+                "id": "test",
+                "object": "chat.completion.chunk",
+                "created": 1,
+                "model": "test-model",
+                "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": None}]
+                if content is not None
+                else [],
+                "usage": usage,
+            }
+        )
+        + "\n\n"
+    ).encode()
+
+
+@pytest.mark.asyncio
+async def test_actual_sdk_sse_production_pipeline_and_safe_progress():
+    payloads = []
+    progress = []
+
+    def handler(request):
+        payload = json.loads(request.content)
+        payloads.append(payload)
+        proposal = (
+            {"tool": "describe_dataset", "arguments": {}} if len(payloads) == 1 else {"final": True}
+        )
+        raw = json.dumps(proposal)
+        body = (
+            sse_chunk(raw[:8])
+            + sse_chunk(raw[8:])
+            + sse_chunk(None, {"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6})
+            + b"data: [DONE]\n\n"
+        )
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=body)
+
+    client = AsyncOpenAI(
+        api_key="test-only", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    provider = OpenAIProvider(client, stream=True, progress=progress.append)
+    snapshot = load_dataset()
+
+    async def call(name, args):
+        return describe(snapshot)
+
+    try:
+        result = await run_loop(
+            "PRIVATE QUESTION",
+            {"symbols": ["CREST_A"], "start": "2025-01-02", "end": "2025-12-31"},
+            call,
+            provider,
+            snapshot.dataset_id,
+        )
+        assert result["status"] == "completed" and len(payloads) == 2
+        assert all(p["stream"] and p["stream_options"]["include_usage"] for p in payloads)
+        assert result["execution"]["usage"]["input_tokens"] == 8
+        assert [p["event"] for p in progress] == ["model_started", "model_response_completed"] * 2
+        assert "PRIVATE" not in json.dumps(progress) and "describe_dataset" not in json.dumps(
+            progress
+        )
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+async def test_sdk_stream_cancellation_closes_response():
+    import asyncio
+
+    closed = asyncio.Event()
+    started = asyncio.Event()
+
+    class SlowStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield sse_chunk('{"tool":')
+            started.set()
+            await asyncio.Event().wait()
+
+        async def aclose(self):
+            closed.set()
+
+    client = AsyncOpenAI(
+        api_key="test-only",
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(
+                    200, headers={"content-type": "text/event-stream"}, stream=SlowStream()
+                )
+            )
+        ),
+    )
+    provider = OpenAIProvider(client, stream=True)
+    task = asyncio.create_task(provider.propose("private", {}, []))
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert closed.is_set() and provider.usage["state"] == "unavailable"
+    finally:
+        await provider.client.close()

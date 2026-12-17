@@ -1,18 +1,17 @@
 import pytest
 
 from market_explorer.ops_agent import findings
+from market_explorer.ops_service import envelope
 from market_explorer.result_models import validate_incident_output
 
+CONTEXT = {"start": "2026-01-01T00:00:00+00:00", "end": "2026-01-01T00:15:00+00:00"}
 
-def test_parent_cannot_misrepresent_specialist_or_hide_failure():
-    evidence = [
-        {
-            "evidence_id": "reference",
-            "state": "connected",
-            "data": {"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0},
-        }
-    ]
-    payload = {
+
+def valid_payload():
+    evidence = [envelope(data={"name": "market-explorer", "desired": 1, "ready": 0, "updated": 0})]
+    return {
+        "workload_id": "market-explorer",
+        "observation_period": CONTEXT,
         "status": "completed",
         "termination_reason": "completed",
         "mode": "scripted",
@@ -23,15 +22,70 @@ def test_parent_cannot_misrepresent_specialist_or_hide_failure():
         "evidence": evidence,
         "trace": [],
     }
-    assert validate_incident_output(payload, "market-explorer", {})["facts"]
+
+
+def test_parent_cannot_misrepresent_specialist_or_hide_failure():
+    payload = valid_payload()
+    assert validate_incident_output(payload, "market-explorer", CONTEXT)["facts"]
     with pytest.raises(ValueError):
         validate_incident_output(
-            {**payload, "facts": ["Everything healthy"]}, "market-explorer", {}
+            {**payload, "facts": ["Everything healthy"]}, "market-explorer", CONTEXT
         )
     with pytest.raises(ValueError):
         validate_incident_output(
-            {**payload, "summary": "Everything healthy"}, "market-explorer", {}
+            {**payload, "summary": "Everything healthy"}, "market-explorer", CONTEXT
         )
-    evidence[0]["state"] = "unavailable"
+    payload["evidence"] = [envelope(state="unavailable")]
     with pytest.raises(ValueError):
-        validate_incident_output(payload, "market-explorer", {})
+        validate_incident_output(payload, "market-explorer", CONTEXT)
+
+
+@pytest.mark.parametrize("change", ["workload", "period", "missing", "fabricated"])
+def test_identity_period_and_evidence_are_required(change):
+    payload = valid_payload()
+    if change == "workload":
+        payload["workload_id"] = "other"
+    elif change == "period":
+        payload["observation_period"] = {**CONTEXT, "end": "2099-01-01"}
+    elif change == "missing":
+        del payload["observation_period"]
+    else:
+        payload["evidence"][0]["evidence_id"] = "fabricated"
+    with pytest.raises(ValueError):
+        validate_incident_output(payload, "market-explorer", CONTEXT)
+
+
+def test_execution_events_sanitize_and_capture_actual_step_budget():
+    from market_explorer.budget import ExecutionBudget
+    from market_explorer.execution import finish, record, stamp, tool_event
+
+    budget = ExecutionBudget()
+    execution = record("market", "scripted", budget)
+    tool_event(
+        execution,
+        budget,
+        "describe_dataset",
+        {"symbol": "CREST_A", "token": "SECRET", "question": "PRIVATE", "logs": "UNRESTRICTED"},
+        stamp(),
+        "success",
+        "reference",
+    )
+    event = execution["events"][0]
+    assert event["start"] <= event["end"]
+    assert event["outcome"] == "success"
+    assert event["approved_arguments"] == {"symbol": "CREST_A"}
+    assert event["budget_consumption"]["model"] == 0
+
+    class Provider:
+        pass
+
+    output = finish(execution, {"status": "completed", "trace": []}, budget, Provider())
+    import json
+
+    serialized = json.dumps(output)
+    assert (
+        "SECRET" not in serialized
+        and "PRIVATE" not in serialized
+        and "UNRESTRICTED" not in serialized
+    )
+    assert output["execution"]["events"] == [event]

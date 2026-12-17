@@ -28,6 +28,8 @@ class Limits:
 
     def __post_init__(self):
         for key, value in vars(self).items():
+            if key not in {"deadline", "call_timeout"} and type(value) is not int:
+                raise ValueError("Count, size and token limits must be integers")
             if (
                 isinstance(value, bool)
                 or not isinstance(value, (int, float))
@@ -54,7 +56,11 @@ class ExecutionBudget:
             self._root = _parent._root
 
     def assert_scope(self, context):
+        if not isinstance(context, dict):
+            raise TypeError("Scope context must be an object")
         for key, allowed in self.scope.items():
+            if key in context and type(context[key]) is not type(allowed):
+                raise ValueError("Scope context type mismatch")
             if (
                 key in context
                 and context[key] != allowed
@@ -94,7 +100,9 @@ class ExecutionBudget:
     async def call(self, kind, factory, context=None):
         root = self._root
         if context is not None:
-            self.assert_scope(context.get("context", context) if isinstance(context, dict) else {})
+            self.assert_scope(
+                context.get("context", context) if isinstance(context, dict) else context
+            )
             self.check_size(context, self.limits.context_bytes)
         caps = {
             "model": self.limits.model_requests,

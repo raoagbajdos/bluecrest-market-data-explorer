@@ -47,12 +47,46 @@ def finish(execution, answer, budget, provider):
         termination_reason=answer["status"],
         budget=budget.snapshot(),
     )
-    execution["events"] = [
-        {k: item[k] for k in ("tool", "evidence_id") if k in item}
-        for item in answer.get("trace", [])
-        if "tool" in item
-    ]
     execution["usage"] = getattr(provider, "usage", execution["usage"])
     answer["execution"] = execution
     budget.check_size(answer, budget.limits.output_bytes)
     return answer
+
+
+APPROVED_ARGUMENTS = {
+    "symbol",
+    "symbols",
+    "start",
+    "end",
+    "metrics",
+    "workload_id",
+    "pod_id",
+    "container_id",
+    "max_lines",
+    "metric_id",
+}
+
+
+def tool_event(execution, budget, name, arguments, started, outcome, evidence_id=None):
+    """Record actual call boundaries, excluding questions, raw logs and credentials.
+
+    Arguments have already passed the runtime dispatcher. The second finite key
+    allowlist protects execution records even if a future tool grows extra fields.
+    """
+    safe = {key: value for key, value in arguments.items() if key in APPROVED_ARGUMENTS}
+    event = {
+        "run_id": execution["run_id"],
+        "parent_run_id": execution["parent_run_id"],
+        "role": execution["role"],
+        "case_id": execution["case_id"],
+        "mode": execution["mode"],
+        "tool": name,
+        "approved_arguments": safe,
+        "evidence_id": evidence_id,
+        "start": started,
+        "end": stamp(),
+        "outcome": outcome,
+        "budget_consumption": budget.snapshot(),
+    }
+    budget.check_size(event, budget.limits.result_bytes)
+    execution["events"].append(event)
