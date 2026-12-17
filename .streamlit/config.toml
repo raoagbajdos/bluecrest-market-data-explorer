@@ -11,7 +11,7 @@ borderColor = "#DCE3ED"
 backgroundColor = "#023B6A"
 secondaryBackgroundColor = "#243F74"
 textColor = "#FFFFFF"
-primaryColor = "#FFFFFF"
+primaryColor = "#243F74"
 
 [browser]
 gatherUsageStats = false

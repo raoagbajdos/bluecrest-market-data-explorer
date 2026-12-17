@@ -47,6 +47,7 @@ with st.sidebar:
         max_value=frame.date.max().date(),
     )
     window = st.slider("Moving average (observations)", 1, 60, 20)
+    st.caption(f"Selected moving average: {window} observations")
     st.caption("Prices in GBP pounds, not pence. Daily fictional observations.")
 if not symbols or len(dates) != 2:
     st.info("Choose at least one instrument and a complete date range.")

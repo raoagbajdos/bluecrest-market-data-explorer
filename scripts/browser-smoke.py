@@ -43,6 +43,25 @@ def main():
                     path=str(Path(args.screenshots) / "markets-desktop.png"), full_page=True
                 )
             expect(plots.first).to_contain_text("CREST_A 20-observation mean")
+            # Selected chips must remain readable against the navy sidebar.
+            chip = page.get_by_test_id("stMultiSelect").get_by_text("CREST_A", exact=True)
+            contrast = chip.evaluate(r"""el => {
+                const rgb = text => (text.match(/[\d.]+/g) || []).map(Number);
+                const luminance = channels => channels.slice(0,3).map(v => {
+                    v /= 255; return v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4;
+                }).reduce((sum,v,i) => sum+v*[.2126,.7152,.0722][i],0);
+                const foreground = rgb(getComputedStyle(el).color);
+                let ancestor = el, background;
+                while (ancestor) {
+                    const colour = rgb(getComputedStyle(ancestor).backgroundColor);
+                    if (colour.length >= 3 && (colour.length < 4 || colour[3] > 0)) { background=colour; break; }
+                    ancestor = ancestor.parentElement;
+                }
+                if (!background) return 0;
+                const a=luminance(foreground), b=luminance(background);
+                return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            }""")
+            assert contrast >= 4.5, f"Instrument chip text contrast is {contrast:.2f}:1"
 
             # Change the actual widget and wait for updated Plotly trace names.
             slider = page.get_by_role("slider")

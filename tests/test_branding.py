@@ -17,3 +17,4 @@ def test_local_original_logo_and_theme():
     assert theme["primaryColor"] == BLUE
     assert theme["sidebar"]["backgroundColor"] == NAVY
     assert theme["sidebar"]["textColor"] == "#FFFFFF"
+    assert theme["sidebar"]["primaryColor"] == BLUE
