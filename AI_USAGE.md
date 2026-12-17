@@ -397,7 +397,7 @@ The final evidence-only commit triggered a generic-key false positive on the
 public-derived holdout identity. Coordinator and an independent development agent
 recomputed it from public case/memory/partition inputs and matched the sole scanner
 fingerprint. A single immutable commit/file/rule/line exception was added; full
-history/redaction and all other detections remain enabled. The original run stays
-failed. Actual re-scan covered116 commits with0 unignored findings; locked dependency
+history/redaction and all other detections remain enabled. The original source-security job remains failed; its superseded workflow was
+cancelled. Actual re-scan covered116 commits with0 unignored findings; locked dependency
 auditing reported0 known advisories. No credential was rotated or invented, and no
 broad allowlist or history rewrite was used.
