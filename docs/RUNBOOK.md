@@ -184,11 +184,11 @@ external approval; writing a report does not page anyone or verify recovery.
 
 ### Opt-in scheduled SRE collection
 
-The existing investigation worker has a fixed four-observation SRE plan:
+The existing investigation worker has a fixed five-observation SRE plan:
 Deployment details → owned Service endpoints → owned Pod termination summaries →
-reset-aware five-minute restart increase. It uses the existing operations MCP,
-release checks, disclosure policy and shared budget (five scripted decisions,
-four tool calls, zero model API calls). Run it once with:
+reset-aware five-minute restart increase → review-only recovery proposal. It uses the existing operations MCP,
+release checks, disclosure policy and shared budget (six scripted decisions,
+five tool calls, zero model API calls). Run it once with:
 
 ```sh
 uv run python -m market_explorer.investigation_job --workload incident-demo --overnight --stdout

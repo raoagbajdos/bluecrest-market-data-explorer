@@ -315,7 +315,7 @@ flowchart TD
     Config["Explicit opt-in; CronJob initially suspended"] --> Schedule["Bounded schedule; concurrency Forbid; zero retries"]
     Schedule --> Job["Existing investigator worker; no Kubernetes API token"]
     Job --> Guard["Private PVC state: lock, dedup key, cooldown, retention"]
-    Guard --> Loop["Existing operations loop: 5 scripted decisions / 4 tools"]
+    Guard --> Loop["Existing operations loop: 6 scripted decisions / 5 tools"]
     Loop --> Evidence["Fresh verified target-bound observations"]
     Evidence --> Memory["Reviewed lessons partitioned by environment + cluster_ref + workload_ref"]
     Memory --> Advice["Advisory historical check codes only"]
@@ -327,8 +327,9 @@ flowchart TD
     Block -. "production work" .-> External["Authenticated external human approval and scoped executor"]
 ```
 
-The worker's four fixed reads are deployment details, Service endpoints,
-termination summaries and reset-aware restart increase. Gateway/DNS routing is
+The worker's five fixed reads are deployment details, Service endpoints,
+termination summaries, reset-aware restart increase and a review-only recovery
+proposal. Proposals contribute no current workload-health facts. Gateway/DNS routing is
 explicit in the network profile, and hosted model egress is disabled. PVC and
 rendered NetworkPolicy objects do not establish storage availability or network
 enforcement. Static tests, actual Job execution, scrape evidence and connectivity
