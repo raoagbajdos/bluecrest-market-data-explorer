@@ -55,3 +55,97 @@ curl Pod (must time out), and an app-network egress test (must fail). This profi
 Cleanup: `kind delete cluster --name bluecrest-demo` only. Remove .local credentials separately.
 
 `bash scripts/failure-exercises.sh` automates these exercises with explicit rollback cleanup. It is implemented but unverified locally because the Podman VM stops immediately. Run only after a healthy demo installation.
+
+## Full observability profile
+
+The current profile is described in [OBSERVABILITY](OBSERVABILITY.md) and
+[DEMO](DEMO.md). `bash scripts/deploy-observability.sh` installs the pinned community
+stack and gateway only in the named local kind demo. `scripts/port-forward.sh`
+accepts `app`, `gateway`, `prometheus`, `grafana` or `alertmanager`; all listen only
+on loopback. Grafana credentials live in ignored local files/Secrets, never URLs.
+
+The app retains `automountServiceAccountToken: false`. Gateway SA `ops-gateway`
+can read namespaced Deployments, ReplicaSets, Pods, events and logs, with no Node,
+Secrets, exec, attach, proxy, mutation or impersonation permission. The verifier
+mints a short-lived token for this actual identity to test allowed and denied
+operations; administrative impersonation is not accepted as equivalent evidence.
+
+For a host-run gateway, set only its restricted `DIAGNOSTIC_KUBECONFIG`, trusted
+`OPS_NAMESPACE`/`OPS_KUBE_CONTEXT=kind-bluecrest-demo`, `OPS_PROMETHEUS_URL` and
+`OPS_GATEWAY_TOKEN`. Run `uv run uvicorn market_explorer.ops_gateway:app --host
+127.0.0.1 --port 8080`, with `OPS_METRICS_PORT=9101` if the host app already owns
+9100. The Streamlit process needs only `OPS_GATEWAY_URL` and the shared token,
+never the kubeconfig. In-cluster gateway uses its dedicated SA instead.
+
+Gateway operation workers have an eight-second wall-clock deadline and bounded
+cleanup, one worker at a time. Busy/timeout/configuration failure returns unavailable;
+do not retry by giving it admin credentials. Authentication failures and oversized
+requests are counted as actual rejected requests. Local tokens are service-level
+authentication, not enterprise user identity or tenant isolation.
+
+The older optional policy description above is superseded by the current chart:
+it permits app → gateway/DNS, gateway → monitoring/API, and monitoring → metrics.
+It defaults off because CNI enforcement is unverified. Default kind therefore does
+not establish network prevention of the app reaching raw Prometheus. Validate an
+enforcing CNI with allowed/denied connectivity before claiming this boundary.
+
+## ApplicationScrapeUnavailable
+
+Inspect `up{namespace="bluecrest",service="market-explorer"}` and target discovery.
+The rule includes absence as well as a discovered down target. Check the metrics
+listener, named Service port, endpoints, ServiceMonitor label/namespace selection
+and generated Prometheus configuration. A healthy Streamlit `/_stcore/health` does
+not prove a metrics scrape. The verifier requires an actual changed operation
+Counter and dataset Gauge in stored samples. Never disable application monitoring
+to hide a broken target.
+
+## DeploymentRolloutStalled
+
+Inspect observed generation, updated/ready/available replicas and `Progressing`
+conditions. Follow actual ReplicaSet/Pod owner references and waiting reasons.
+An unavailable new image can leave the previous replica healthy; an availability
+alert need not fire. Use the operator-only `incident-demo.sh image` exercise, inspect
+its evidence, and let it restore/verify the known-good revision. The agent cannot
+restart, scale, patch or roll back anything.
+
+## ContainerRepeatedlyRestarting
+
+Compare the cumulative restart count with a windowed `increase` estimate, container
+state and timestamps. Read bounded approved-container logs only when relevant.
+Restart counts do not themselves prove the cause; a replacement Pod may reset them.
+The gateway does not gain Node or Secrets reads to fill an optional information card.
+
+## DeploymentReadinessSustained
+
+Compare desired and available replicas, Pod Ready condition and EndpointSlices.
+“Running” is not sufficient. A failed readiness probe removes traffic eligibility;
+liveness asks whether to restart a process. `incident-demo.sh readiness` changes a
+disposable probe path, observes the result, restores it and checks recovery.
+
+## GatewayElevatedErrors
+
+Inspect controlled `error|rejected|unavailable|timeout` request statuses, traffic
+counts and durations. The rule waits for sufficient traffic and sustained duration;
+a few low-traffic failures must not produce an unsupported rate alert. Confirm
+token configuration, approved operation/argument shape and actual upstream health.
+`incident-demo.sh gateway-errors` generates a bounded set of real invalid requests
+then a valid health request. It does not assert alert firing without observing it.
+
+## Warming up, stale or unavailable metrics
+
+Warming up means missing usable observations, not zero usage. Stale refers to the
+latest raw source scrape being older than 120 seconds, separately from query/fetch
+time. An unset resource limit is not zero; a low-count Histogram cannot establish
+meaningful p95. Node measurements describe kind's container/VM environment.
+Monitoring failure must leave Markets usable and must not launch a model request.
+
+Useful local checks, once the daemon/tools work:
+
+```sh
+bash scripts/verify-observability.sh
+kubectl --context kind-bluecrest-demo -n monitoring get pods,servicemonitors,prometheusrules
+kubectl --context kind-bluecrest-demo -n bluecrest get deployments,pods,services,endpointslices
+```
+
+No Metrics Server/HPA, external notifications, persistent storage or live model
+quality has been verified. See REPORT for exact executed results and runtime blockers.

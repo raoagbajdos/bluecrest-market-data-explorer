@@ -13,9 +13,10 @@
     "kubernetesDiagnostics": {
       "type": "stdio",
       "command": "uv",
-      "args": ["run", "--locked", "python", "-m", "market_explorer.diagnostics"],
+      "args": ["run", "--locked", "python", "-m", "market_explorer.ops_mcp"],
       "env": {
-        "DIAGNOSTIC_KUBECONFIG": ".local/diagnostics.kubeconfig"
+        "OPS_GATEWAY_URL": "http://127.0.0.1:8080",
+        "OPS_GATEWAY_TOKEN": "${OPS_GATEWAY_TOKEN}"
       }
     },
     "openaiDocs": {

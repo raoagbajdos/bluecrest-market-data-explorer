@@ -1,5 +1,125 @@
 # Implementation and verification report
 
+## Branded observability milestone — 2026-12-17
+
+### Implemented and verified locally
+
+- Original validated synthetic CSV, pure analytics, market MCP and restricted market
+  agent retained. The existing market agent gained no infrastructure tools.
+- Public original 173×52 GIF retrieved locally, observed website navy/blue/white
+  rechecked and documented in `docs/BRANDING.md`. Supported sidebar theme, local
+  logo, central chart tokens and “Technical assessment prototype” subtitle.
+- Markets/Kubernetes/Performance/Investigate/Architecture navigation, explicit data
+  and provider sources, honest operational unavailable states, Pod readiness distinct
+  from Running, pause/manual fragment refresh and submit-only investigations.
+- Process-level Prometheus registry/listener, actual CSV/cached-calculation/agent/
+  tool/gateway instrumentation and controlled labels. Actual metrics HTTP endpoint
+  and registry lifecycle tested. Direct local endpoint inspection returned 520 rows
+  and real load/run Counters; this was **not** a Prometheus-collected scrape claim.
+- Authenticated gateway with one killable spawned worker, an eight-second operation
+  deadline, bounded cleanup/body/output/log/list/query budgets, client closure,
+  ownership UID chains, named PromQL and separate fetch/raw-source freshness.
+- Separate strict operations MCP and scripted/live provider implementations. Tests
+  include real stdio calls and actual local Uvicorn HTTP authentication/unavailable
+  behaviour. Fixtures cover scope, NaN/stale/missing values, timezone offsets,
+  process cleanup, untrusted data, matched memory/request comparisons and refusal
+  to compare ambiguous/missing containers. No live model request was made.
+- Pinned chart 96.5.0 local values, Operator/Prometheus/Grafana/Alertmanager,
+  versioned dashboards, named metrics Services, CRD guard, selector configuration,
+  gateway RBAC, five alert rules, guarded verification/incident/recovery scripts,
+  deterministic browser CI and a manual full-profile kind/incident workflow.
+- Focused project skills validated; monitoring skill independently forward-read
+  against the actual unavailable-container environment. Optional official Microsoft
+  Playwright MCP 0.0.87 initialized/discovered 25 tools, navigated the local app,
+  waited for its rendered branded UI, captured an accessibility snapshot and
+  resized to a narrow viewport. This proves direct protocol use, not native editor
+  auto-registration. No global configuration was overwritten.
+
+### Final executed checks
+
+| Check | Actual result |
+| --- | --- |
+| `uv sync --locked` | Passed with resolved updated lockfile. |
+| `uv run pytest` | **90 passed in 25.51 seconds**. |
+| `uv run ruff check .` | All checks passed. |
+| `uv run ruff format --check .` | 56 files already formatted. |
+| `uv run mypy src` | No issues in 19 source files; third-party follow-imports limitation remains documented. |
+| `uv run python -m market_explorer.startup` | Passed, 520 rows and original committed dataset identity. |
+| Chrome deterministic browser script | Passed market charts/controls/zoom/legend/CSV/provenance/scripted MCP/filter scoping, all five pages, monitoring outages and genuine 390px Markets/chart layout; no page errors. |
+| Helm 3.19.0 app and actual downloaded monitoring chart lint/render | Passed, including gateway/monitoring/optional-policy profile. Actual rendered Prometheus selectors, six-hour retention and one replica asserted. |
+| kubeconform 0.7.0, Kubernetes 1.35 schema | 11 standard resources valid, zero invalid/errors; **one ServiceMonitor custom schema skipped**, not claimed validated. |
+| promtool 3.17.0 rule syntax/timing | Five rules passed; versioned timing/healthy/absence/traffic fixture passed. |
+| Actual decoded Grafana queries | Eight expressions parsed by promtool; raw nested JSON decoded before checking. |
+| Actual scoped catalogue/freshness queries | All 24 generated PromQL expressions parsed by promtool using explicit test-owned Pod metadata; not live query/sample evaluation. |
+| Shell syntax and skills | Shell syntax passed; three skill validators passed. |
+| `git diff --check` | Passed. |
+
+Browser command used the locked Playwright dependency and installed local Chrome:
+
+```sh
+MARKET_AGENT_MODE=scripted OPS_AGENT_MODE=scripted uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=8501 --server.headless=true --server.fileWatcherType=none --browser.gatherUsageStats=false
+uv run python scripts/browser-smoke.py --url http://127.0.0.1:8501 --browser-executable '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --expect-unavailable --screenshots .local/ui-delivery
+```
+
+Real copied captures are versioned under `docs/screenshots/`: desktop Markets,
+unobstructed narrow Markets/chart, Kubernetes unavailable and Performance unavailable.
+The local app is left running on loopback port 8501 for user inspection.
+
+### Live acceptance still blocked, not a passing gate
+
+`docker` is a Podman 5.1.2 wrapper. The existing VM is configured for four CPUs,
+4 GiB RAM and 50 GiB disk on an eight-CPU/16 GiB host. A new `podman machine start`
+reported success, but immediate inspection showed it stopped and the socket refused
+connections. These are configuration observations, not measured stack resource use
+or a tested minimum. `docker build -t bluecrest-market-explorer:observability-check .`
+failed with exit **125**. `bash scripts/deploy-observability.sh` failed with exit
+**127**, explicitly reporting missing `kind`. No VM reset, paid infrastructure,
+company/production-cluster connection or deployment to another context occurred.
+
+Accordingly, image build/run, actual full profile, generated live scrape config,
+healthy discovered targets, actual Prometheus-collected changed application samples,
+live CPU/memory, effective gateway RBAC, deployed rule discovery/state, controlled
+incident observation/investigation/recovery and CNI enforcement are **unverified**.
+Scripts require these real observations and fail rather than replacing them with
+fixtures. The incident gateway-error exercise now requires a collected Counter
+change and real successful recovery request. GitHub workflows are implemented,
+pinned and unexecuted remotely; nothing was pushed or publicly published.
+
+The default optional NetworkPolicy remains off and its enforcement unverified.
+Therefore the default profile does **not** establish network blocking of app access
+to raw Prometheus. Kubernetes credentials stay out of Streamlit, queries use the
+gateway and a local bearer token, but this is not enterprise identity/tenant isolation.
+Metric history and Grafana storage are ephemeral; persistent storage, Metrics Server,
+HPA and enterprise controls remain outside verified scope. Notifications are local.
+
+Priorities: restore a working local daemon/install kind, run the full scrape/RBAC/
+incident gates, then validate a policy-capable CNI and real connectivity. Live-model
+quality evaluation remains a separately credentialed opt-in; no paid calls are
+needed for deterministic acceptance. Two unsuppressed upstream deprecation warnings
+remain (Starlette TestClient/httpx and Streamlit's NumPy timedelta handling).
+
+### Corrections made during verification
+
+Independent review found lexical ISO-offset scope comparison, non-wall-clock source
+timeouts, API-client cleanup gaps, alert scope/metric-label mismatches and insufficient
+market before/after evidence. These were corrected with regressions. Dashboard
+escaping concern was resolved by validating actual decoded deployed JSON and PromQL.
+Visual inspection found white-on-white instrument chips and an obscuring mobile
+sidebar; final browser tests check text contrast, actual Markets content, sidebar
+collapse, chart bounds and no horizontal overflow. The original logo's transparent
+white lettering now has a navy toolbar backing without changing the source GIF.
+
+An initial integrated run failed because a gateway test tried to bind the same
+metrics port as the AppTest/app process; the subprocess test now uses an isolated
+ephemeral metrics port, and the full suite passed. Early exploratory MCP snapshot
+asserted before Streamlit rendered; waiting for the actual title fixed the test.
+A coordinator Helm rerun first used the wrong ignored chart directory; rerunning
+against `.local/charts/kube-prometheus-stack` passed. None of these failures was
+silently reported as a passing check. The preserved milestone request and actual
+delegation/review/tool record are in AI_USAGE.md and docs/MILESTONE_REQUEST.md.
+
+The earlier sections below are historical records of preceding milestones.
+
 ## UI preview follow-up — 2026-12-17
 
 Started the dashboard in explicitly scripted mode on `127.0.0.1:8501`, opened

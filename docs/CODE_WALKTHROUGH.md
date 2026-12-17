@@ -11,8 +11,65 @@ A dictionary maps metric names to value/unit dictionaries, for example `{"price_
 
 In market_mcp.py, typed request models reject extra keys. Validation occurs before dispatch; a key like `path` cannot select another file. The server takes its snapshot from trusted startup configuration. In agent.py, `models` and `tools` count attempted calls and loops stop when limits are reached. `asyncio.wait_for` bounds individual provider/tool waits. The outer timeout includes MCP connection startup. `async with` opens the protocol stream and session and closes them even when exceptions occur; cleanup avoids orphaned subprocesses. A tool error flag is checked before its content is used. Only validated structured evidence is displayed; arbitrary model prose and fabricated numerical claims are rejected.
 
-The scripted provider makes a comparison request then requests completion. It does not understand a question. The live provider proposes JSON using an external SDK, with retries disabled so hidden SDK retries do not exceed budgets. These modes share the dispatcher and evidence renderer. No tool can run shell, trade, mutate a dataset or contact Kubernetes.
+The scripted provider makes a comparison request then requests completion. It does not understand a question. The live provider proposes JSON using an external SDK, with retries disabled so hidden SDK retries do not exceed budgets. These modes share the dispatcher and evidence renderer. No market tool can run shell, trade, mutate a dataset or contact Kubernetes.
 
 In app.py, a form submit explicitly starts investigation. The result is stored in session state with dataset and selected-filter identity; ordinary reruns do not repeat the paid request. A changed data hash or filter does not inherit a stale answer. Data reload on rerun avoids unkeyed stale caches. Plotly construction lives in charts.py. Framework AppTest inspects outputs and session behaviour; it does not prove chart interactions in a browser.
 
 Startup validates before execing Streamlit. `os.execvp` replaces the preflight process so termination signals reach Streamlit directly. A raised exception is useful evidence: invalid required input must stop startup rather than advertise a healthy dashboard. Probes check server responsiveness, while startup preflight checks dataset validity; neither alone proves the visual interface.
+
+## Following the observability path
+
+`metrics.py` constructs one `Instruments` object at module import, with a dedicated
+Prometheus registry. A lock protects listener creation, so eight concurrent calls
+still get one HTTP server. Collector updates are thread-safe. A Counter tracks
+events, a Gauge describes a current value and a Histogram records durations.
+Actual operation tests scrape its real HTTP endpoint, rather than only inspecting
+Python objects. [OBSERVABILITY](OBSERVABILITY.md) lists each instrument and query.
+
+`market_service.calculate` builds a hashable input using the CSV content identity
+and immutable selection. Its bounded cache stores the pure analytics result;
+deep-copying prevents a caller changing another session's cached answer. Only the
+cache-miss body times a new calculation. Example: calculating CREST_A for the same
+window twice adds one histogram observation; changing the date window adds another.
+Raw `analytics.calculate` stays pure for fixtures and deterministic reuse.
+
+`ops_client.py` contains no Kubernetes credential loading. It posts a named operation
+and bounded arguments to the authenticated gateway. Missing token, timeout and HTTP
+failure produce explicit unavailable evidence, never fictional telemetry.
+
+`ops_gateway.py` validates bearer auth and argument shape, permits one worker,
+and enforces a wall-clock deadline by terminating/reaping its spawned process.
+This matters because an HTTP library's per-read timeout alone can be extended by
+a slow trickle of bytes. Response sizes and operation counts are also bounded.
+Each worker uses and closes an `Operations` instance.
+
+In `Operations.workload`, first read the approved Deployment. Collect ReplicaSet
+UIDs whose owner references contain that Deployment UID. Then retain only Pods
+whose ReplicaSet owner UID belongs to that set. A Pod called
+`market-explorer-impostor` does not gain access from its name. The same owned Pod
+set constrains PromQL, not just the UI. Container identifiers are checked against
+the actual Pod spec before logs are read.
+
+`get_metric_series` expands a catalogue template with trusted namespace and owned
+Pod selectors. For a 30-minute range and 240-point budget, `ceil(1800/240)` is eight
+seconds, but the minimum step is 15 seconds. CPU counter rate gives cores; multiply
+by 1000 for millicores. Memory bytes divide by 1048576 for MiB. Nonfinite values
+become missing values and an all-null result does not become connected/healthy.
+Separate raw `timestamp(metric)` queries establish current source scrape freshness;
+the historical plotted point's evaluation timestamp does not establish it.
+
+`ops_agent.py` first gathers Deployment evidence to establish Pod/container scope.
+The scripted demonstration gathers status/events and named memory/request/restart
+metrics; it reads logs only for observed unready/restarting containers. The optional
+live provider proposes the same finite tool operations. Every proposal is checked
+against schemas and the approved timezone-aware time window. Offset-aware instant
+comparison prevents an apparently similar ISO string from querying outside scope.
+Facts are assembled from structured fields; event/log instructions are never run.
+Provider prose and invented numeric claims are rejected. Suggested remediation is
+a separate operator decision, not a diagnostic tool.
+
+In `ops_views.py`, only the monitoring fragment refreshes every 15 seconds. Pausing
+removes automatic refresh; manual refresh queries telemetry, never a model. An
+investigation form submit alone starts an agent. Source observation, fetch time,
+state and evidence identity are displayed separately. See the walkthrough command
+sequence in [DEMO](DEMO.md) and actual executed evidence in REPORT.

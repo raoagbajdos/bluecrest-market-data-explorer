@@ -12,3 +12,24 @@ Official references checked during implementation:
 Start Codex from the repository root after reviewing and trusting it. Ask the coordinator to delegate to application-engineer, platform-engineer and quality-reviewer, explicitly assigning disjoint paths. Custom roles are instructions, not permission isolation. The implementation session used native task agents with those responsibilities; it did not launch the committed TOML roles themselves.
 
 Type checking targets all project source modules with check_untyped_defs enabled and follow_imports=skip, avoiding analysis of third-party implementation trees. This still checks supplied source bodies but imported library internals are Any; it is deliberately weaker than full dependency typing. Concurrent initial mypy runs encountered cache/internal-error behaviour; the final source check uses --no-incremental. No typing failure was suppressed as a passing check.
+
+## Observability milestone workflow
+
+The original role/config discussion above is historical; no role TOML/global editor
+configuration was installed by this extension. Actual native tasks had disjoint
+ownership: UI/branding, platform/monitoring, and operations service/agent. The
+coordinator owned packaging, instruments, integration, skills and evidence/docs.
+Typed operation names, HTTP envelope, token handling, metric names and ports were
+agreed before editing. Workers committed only their assigned paths.
+
+Independent cross-review inspected query scope/time semantics, killable gateway
+deadlines, process cleanup, visual accessibility and actual decoded dashboard
+expressions. Review findings were treated as defects to fix/test rather than
+papered over with configuration. REPORT records the resulting changes and limits.
+
+Three discoverable project skills now exist under `.agents/skills`: `review-streamlit`,
+`verify-monitoring`, `investigate-local-incident`. They passed skill frontmatter
+validation; the monitoring skill also received an independent bounded forward-read
+against this unavailable-container environment. That establishes procedure clarity,
+not a live monitoring success. `mcp.playwright.json` is optional isolated development
+tooling; active native client registration remains a separate check.

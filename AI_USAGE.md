@@ -25,3 +25,53 @@ the first Python check timeout only killed its direct process; process-group
 cleanup and a regression check were then requested. No live model request,
 external message, cluster deployment or public publishing was performed. See the
 current verification section in REPORT.md for executed evidence and limitations.
+
+## Branded observability milestone — 2026-12-17
+
+The user provided the detailed extension request preserved in
+[MILESTONE_REQUEST](docs/MILESTONE_REQUEST.md). Its actual milestone was
+“BlueCrest-branded market dashboard with live local Kubernetes observability and
+bounded agent-assisted incident investigation.” The coordinator first read the
+existing source, tests, instructions, chart/scripts and documentation. The original
+market data/analytics/MCP interfaces were retained.
+
+Actual delegation used native task agents with disjoint paths:
+
+1. Application/UI: public asset retrieval, supported theme, chart tokens, navigation,
+   operational screens, AppTest/browser tests and real screenshots.
+2. Platform: app/gateway Helm, pinned monitoring, RBAC, provisioned dashboards/rules,
+   scrape/incident scripts and GitHub workflows.
+3. Operations: shared scoped API/metric service, authenticated gateway, HTTP client,
+   strict operations MCP and separate scripted/live incident loop.
+
+The coordinator owned locked packaging, process metrics and cached operation
+boundaries, integration fixes, project skills, documentation and verification.
+Key interface instructions specified named operations, a common evidence envelope,
+ports 8501/9100/8080, default demo scope, bearer-token handling and no Kubernetes
+credentials in Streamlit. Key review instruction was to report query/freshness,
+ownership, failure and boundary findings independently without editing owned code.
+These are task summaries, not invented verbatim transcripts.
+
+Actual review-driven corrections included timezone-aware instant comparison,
+killable service workers instead of a merely per-read HTTP timeout, API-client
+closure, metric mode/status correctness, auth/body-failure instrumentation, scope
+preservation for aggregated alerts, real decoded Grafana query validation, an actual
+market Counter before/after scrape gate and selected-chip contrast. Browser review
+found that an open sidebar obscured the initial narrow screenshot; the final test
+uses a fresh narrow session and checks visible Markets content and overflow.
+
+The coordinator consulted official Streamlit/MCP/Prometheus-chart/Playwright docs
+and package metadata, used the skill-creator guidance to write focused project
+skills, ran actual SDK protocol/HTTP calls and inspected screenshots. Microsoft's
+official pinned Playwright MCP was launched in an isolated profile through an SDK
+client: discovery, local navigation, rendered-page snapshot and narrow resize were
+verified. Native editor registration was not inferred. Deterministic Python
+Playwright remains the CI gate.
+
+No live model request was made. Scripted operations decisions can query live local
+telemetry when available; tests used explicit fixtures or real unavailable-source
+HTTP/MCP paths, never fixture telemetry labelled live. Docker/Podman was inspected
+and a VM start attempted; it immediately stopped. Image build/full deployment
+failed and are recorded as failures. No paid infrastructure, company cluster,
+external notification, global configuration change, push or public publishing
+occurred. CI files were implemented but not executed on GitHub.

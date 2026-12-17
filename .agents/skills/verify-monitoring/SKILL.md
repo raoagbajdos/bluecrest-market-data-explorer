@@ -1,0 +1,21 @@
+---
+name: verify-monitoring
+description: Verify the local demo's Prometheus scrape chain, metric meaning, query scope and alert rules without claiming configuration proves live collection.
+---
+
+Read `docs/OBSERVABILITY.md`, `infra/monitoring/values.yaml` and the fixed query
+catalogue in `src/market_explorer/ops_service.py`. Target only `kind-bluecrest-demo`.
+Use the pinned chart and explicit namespace/release labels; empty selectors and
+existing CRDs are not evidence that a target is selected.
+
+Trace metric → named metrics port → Service → ServiceMonitor → generated Prometheus
+configuration → discovered healthy target → stored sample → approved query.
+`scripts/verify-observability.sh` verifies these with real gateway actions and a
+rendered app; it must fail if samples do not change. Keep source observation time
+separate from API fetch/query evaluation time. Nonfinite/empty samples are missing.
+
+Run promtool validation and timing tests, Helm rendering, and actual allowed/denied
+requests using the gateway identity where a cluster is available. Check CPU cores
+versus millicores, working-set bytes versus MiB, unset limits and low-sample latency.
+Report unavailable Docker, untested CNI enforcement and unexecuted live checks
+explicitly. Do not substitute fixture telemetry for a failed integration gate.

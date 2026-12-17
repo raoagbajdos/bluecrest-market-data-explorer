@@ -1,6 +1,58 @@
 # BlueCrest Market Explorer
 An educational technical assignment using fictional daily prices. It does not represent BlueCrest architecture. Streamlit and Plotly expose validated CSV data and deterministic analytics; a bounded market agent uses real MCP tools. Offline mode is labelled **Scripted demonstration — no LLM used.**
 
+## Branded dashboard and local observability
+
+The extension adds a locally sourced logo, observed company colours, five pages,
+process metrics, a restricted operations gateway and a separate incident agent.
+Synthetic market data, live local telemetry and scripted/live providers are labelled
+separately. An unavailable source never becomes fictional healthy telemetry.
+
+Basic local start requires no cluster:
+
+```sh
+uv sync --locked
+MARKET_AGENT_MODE=scripted OPS_AGENT_MODE=scripted uv run python -m market_explorer.startup --serve
+```
+
+For the full profile, install a working Docker-compatible daemon, kind, kubectl,
+Helm and openssl. Only cluster `bluecrest-demo`/context `kind-bluecrest-demo` is used:
+
+```sh
+bash scripts/deploy-observability.sh
+# Separate terminals, loopback access only:
+bash scripts/port-forward.sh app          # http://localhost:8501
+bash scripts/port-forward.sh gateway      # http://localhost:8080
+bash scripts/port-forward.sh prometheus   # http://localhost:9090
+bash scripts/port-forward.sh grafana      # http://localhost:3000
+bash scripts/port-forward.sh alertmanager # http://localhost:9093
+```
+
+Pinned chart: community `kube-prometheus-stack` **96.5.0**. App namespace: `bluecrest`;
+monitoring: `monitoring`. Deployment generates ignored local credentials; Grafana
+uses `admin` and `.local/grafana-password`. History is ephemeral; notifications
+stay local. The app gets no Kubernetes credentials. Metrics Server/HPA are disabled.
+
+```sh
+bash scripts/verify-observability.sh
+bash scripts/incident-demo.sh image
+# Alternatives: readiness, gateway-errors, startup-delay
+```
+
+The verifier requires target discovery and real sample changes. The incident CLI
+observes/restores disposable resources; agents have no mutation tools. Live stack
+success is unverified here: the Podman VM stops immediately and kind is missing.
+NetworkPolicy defaults off; the default profile does not enforce prevention of app
+access to raw Prometheus. See [REPORT](REPORT.md), [Observability](docs/OBSERVABILITY.md),
+[Demo](docs/DEMO.md), [Branding](docs/BRANDING.md) and [Runbook](docs/RUNBOOK.md).
+
+Important extension files: `metrics.py`/`market_service.py` own real instruments and
+bounded caches; `ops_service.py`/`ops_gateway.py`/`ops_client.py` own scoped reads and
+the authenticated boundary; `ops_mcp.py`/`ops_agent.py` own incident tools/decisions;
+`design.py`/`ops_views.py` own brand tokens/screens. `.agents/skills` contains focused
+UI/monitoring/incident skills. [mcp.playwright.json](mcp.playwright.json) is optional
+isolated development-browser tooling, separate from runtime agent capabilities.
+
 ## Run
 ```sh
 uv sync --locked
@@ -21,9 +73,9 @@ Optional browser smoke test, with the app running locally in scripted mode:
 ```sh
 # Terminal 1
 MARKET_AGENT_MODE=scripted uv run streamlit run src/market_explorer/app.py --server.address=127.0.0.1 --server.port=18501 --server.headless=true --browser.gatherUsageStats=false
-# Terminal 2 (Playwright is temporary tooling; it does not change uv.lock)
-uv run --with playwright python -m playwright install chromium
-uv run --with playwright python scripts/browser-smoke.py
+# Terminal 2 (Playwright is pinned in the locked development dependencies)
+uv run python -m playwright install chromium
+uv run python scripts/browser-smoke.py --expect-unavailable --screenshots .local/ui-branded
 ```
 
 An existing Chrome/Chromium installation can be selected with
@@ -42,9 +94,16 @@ See infra and RUNBOOK for explicit cluster selection, diagnostics and cleanup. D
 Select both instruments and a date interval. Compare price and rebased charts, change the moving-average window, inspect metric units and effective dates. Open provenance and download the selected rows. Submit “Compare these instruments” in Ask about this dataset; inspect evidence and execution trace. Repeat a normal widget interaction and confirm no additional submitted agent call occurs. Try an unknown symbol through MCP tests to see bounded rejection.
 
 ## Agents and MCP
-Start with [mcp.json](mcp.json) for bounded Python development checks, market analytics, restricted local Kubernetes diagnostics and official OpenAI documentation. See [MCP setup](docs/MCP_SETUP.md) for client-specific import, working-directory requirements and the optional diagnostic identity. `uv run pytest tests/test_mcp.py tests/test_diagnostics.py tests/test_python_tools.py` establishes actual local protocol calls; client registration and live cluster permissions require separate verification. The market agent only receives its analytics allowlist.
+Start with [mcp.json](mcp.json) for bounded Python checks, market analytics,
+gateway-backed operations and official OpenAI documentation. See [MCP setup](docs/MCP_SETUP.md)
+for client imports, working-directory requirements and local token handling.
+`uv run pytest tests/test_mcp.py tests/test_ops.py tests/test_python_tools.py`
+establishes actual local protocol calls; registration and live cluster permissions
+are separate verification gates. The market agent only receives its analytics allowlist.
 
-To recreate the project from a single build request, give a coding agent [instructions.md](instructions.md). It specifies the architecture, data contracts, UI behaviour, deployment boundaries and acceptance checks. See also [AI workflow](docs/AI_WORKFLOW.md) for the original design workflow; its described project roles/skills are not present in this checkout.
+To recreate the project, give a coding agent [instructions.md](instructions.md).
+[AI workflow](docs/AI_WORKFLOW.md) distinguishes the original workflow from the
+extension's actual delegated responsibilities and project skills.
 
 Live mode is opt-in with environment credentials; see agent.py for mode/model settings. Runtime API billing is separate from assistant subscriptions. Scripted tests establish arithmetic, protocol and boundaries, not live answer quality.
 
@@ -58,3 +117,13 @@ Live mode is opt-in with environment credentials; see agent.py for mode/model se
 - [Architecture](docs/ARCHITECTURE.md), [Data contract](docs/DATA_CONTRACT.md), [Runbook](docs/RUNBOOK.md), [Walkthrough](docs/CODE_WALKTHROUGH.md), [Interview notes](docs/INTERVIEW_DEFENCE.md).
 
 No enterprise integration mock is needed for the core. HPA, production monitoring, enterprise auth and sensitive live market feeds remain planned extensions. Read REPORT before treating a feature as verified.
+
+
+## Real UI captures
+
+[Desktop Markets](docs/screenshots/markets-desktop.png),
+[narrow Markets](docs/screenshots/markets-narrow.png),
+[narrow chart](docs/screenshots/markets-narrow-chart.png),
+[Kubernetes unavailable](docs/screenshots/kubernetes.png), and
+[Performance unavailable](docs/screenshots/performance.png) were captured from the
+running local app. They demonstrate UI behaviour, not a connected cluster.

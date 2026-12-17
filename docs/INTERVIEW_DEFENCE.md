@@ -55,3 +55,38 @@ Use REPORT.md for commands and observed results. Framework tests, protocol tests
 **What would I improve in another week?**
 
 First unblock local runtime verification and run failure/RBAC exercises; add browser Plotly interaction coverage, then live-model quality evaluation with approved credentials. Add production auth and operational controls only against concrete requirements.
+
+**Why a separate gateway rather than Kubernetes credentials in Streamlit?**
+
+It keeps one scoped read/query implementation behind authentication and resource
+budgets. UI and operations MCP share the same HTTP/service boundary. The app gets
+no API token. This is a local service boundary, not enterprise tenant isolation.
+
+**How do you prove a scrape works?**
+
+Follow the named port, Service labels, ServiceMonitor selectors, generated config,
+discovered target and actual stored samples. Trigger a real operation and observe
+its Counter change in Prometheus. YAML rendering and a ServiceMonitor object alone
+are insufficient. This machine's daemon blocker prevents claiming that live proof.
+
+**What prevents an agent querying another namespace?**
+
+No namespace, context, URL or raw PromQL is an accepted tool argument. Trusted
+gateway settings and Deployment/ReplicaSet owner UIDs constrain named operations
+and every relevant metric selector. Kubernetes RBAC does not constrain Prometheus
+HTTP, so those query constraints are separately necessary. NetworkPolicy enforcement
+is not claimed in default kind; raw network bypass remains a documented limitation.
+
+**What does stale mean?**
+
+The latest raw metric scrape is too old, separately from when an API response was
+fetched. A successful empty query is not zero usage. Historical derived points have
+evaluation timestamps, which do not establish their original source scrape times.
+
+**How do live and scripted investigations differ?**
+
+Scripted decisions are deterministic and labelled; their evidence still comes from
+actual local API/metric calls when connected. Live decisions require opt-in API
+credentials and remain unverified here. Both have separate operations allowlists,
+deadlines, output caps and evidence-based facts. The market agent gained no
+infrastructure permissions. Operator scripts, not agents, inject/recover incidents.

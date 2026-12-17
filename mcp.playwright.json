@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "playwrightReview": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "--yes", "@playwright/mcp@0.0.87", "--isolated", "--headless",
+        "--browser", "chrome", "--no-webmcp",
+        "--allowed-origins", "http://localhost:8501;http://127.0.0.1:8501;http://127.0.0.1:18501;http://127.0.0.1:18502;http://localhost:3000",
+        "--output-dir", ".local/playwright", "--output-max-size", "20000000"
+      ]
+    }
+  }
+}

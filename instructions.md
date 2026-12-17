@@ -91,7 +91,122 @@ Provide namespace-scoped read-only diagnostic RBAC, a script to generate its ign
 
 If CI is included, run locked Python checks and Helm validation with least permissions and reviewed action version pins. Keep local/container integration evidence distinct from remotely executed CI. No fabricated enterprise gate or successful placeholder.
 
-## Acceptance and evidence
+## Required branded observability extension
+
+The completed recreation must also include this milestone in the same application:
+**BlueCrest-branded market dashboard with live local Kubernetes observability and
+bounded agent-assisted incident investigation.** Preserve all preceding market
+contracts. These requirements extend the original architecture, not a second app.
+
+Fetch the original public GIF from
+`https://www.bluecrestcapital.com/images/logo_whitetext%20bluebackground.gif` into
+`assets/branding/bluecrest-logo.gif`, recheck the public stylesheet
+`https://www.bluecrestcapital.com/css/redress-secure.css`, preserve raster proportions
+and record URL/date/provenance in `docs/BRANDING.md`. Observed navy `#023B6A`, blue
+`#243F74`, white `#FFFFFF` are website observations, not a brand manual. Use supported
+Streamlit theme/sidebar configuration and `st.logo`, a light readable main surface,
+central Plotly tokens, and the subtitle “Technical assessment prototype”. No runtime
+hotlink or exaggerated raster upscaling. Verify real selected-chip contrast; white
+sidebar accents can create invisible white-on-white instrument labels.
+
+Five navigation pages: Markets, Kubernetes, Performance, Investigate, Architecture
+and Runbooks. Markets retains all original controls/tabs/evidence. Clearly identify
+configured cluster/namespace, synthetic market source, monitoring source and
+connection state, model/scripted mode and observation/fetch times. Current API
+status is distinct from historical samples. Monitoring outage never stops market
+charts or silently switches to recorded telemetry. Show deployment desired/updated/
+ready/available/images/conditions, actual owned Pods, readiness/restarts/waiting/
+termination/node/age fields, events and bounded logs. “Running” is not ready.
+
+Add `metrics.py` using official prometheus-client, a process registry, locked
+rerun-idempotent listener on named port 9100 and finite controlled labels. Add
+`market_service.py` with bounded content-hash/selection caches and copied outputs;
+only newly executed calculations enter latency histograms. Count real CSV attempts,
+rows/latest success, submitted agent runs, tools and gateway requests/durations.
+No question/request ID/exception/path labels. Keep analytics pure. Repeated UI/answer
+rendering is not a new agent run. Failed preflight before endpoint availability
+is evidenced by logs/state, not a successful scrape. Test actual endpoint/lifecycle
+and one real operation's exactly-once metric increment.
+
+Add `ops_service.py`, `ops_gateway.py`, `ops_client.py`, `ops_mcp.py`, `ops_agent.py`
+and `ops_views.py`, with tests. Streamlit/MCP call authenticated HTTP gateway only;
+the app has no Kubernetes credentials. Gateway uses a dedicated namespace-read SA
+with no Secrets, exec, attach, proxy, mutation, impersonation or Node reads. Default
+context remains `kind-bluecrest-demo`, namespace `bluecrest`, approved workloads
+`market-explorer` and disposable `incident-demo`, selected through trusted settings.
+Local access requires a restricted explicit kubeconfig; in-cluster uses the gateway
+SA only. Resolve Deployment UID → ReplicaSet owner UID → Pod owner UID, never Pod
+prefixes. A local shared bearer token is not enterprise identity/tenant isolation.
+
+Use `/healthz` and authenticated `POST /v1/{operation}` with argument dictionaries.
+Named operations: workload health, Deployment/Pod details, metric series, events,
+logs and active alerts. Bound request body/response bytes, list counts, log lines
+and bytes, time windows, result series/points and concurrent work. Use killable
+spawned workers with a real eight-second service deadline, one concurrent worker,
+bounded cleanup and client closure; a per-read HTTP timeout alone is insufficient.
+Return explicit unavailable/warming/stale/connected states with evidence IDs,
+source observation and API fetch times. Unauthorized/oversized requests count once.
+
+The executable metric catalogue selects only fixed server-side PromQL: CPU cores
+converted to millicores, memory working set to MiB, requests/limits, cumulative
+restarts, observed mean calculation/agent duration, agent errors and tool counts/
+failures. Scope every selector to trusted namespace and actually owned Pods;
+exclude cAdvisor empty/POD sandbox containers. At most one hour, 32 series and
+241 points/series; increase step as needed. No arbitrary PromQL/URL/namespace/context
+arguments. Unset limits, empty/NaN/all-null results and failures are never healthy
+zeroes. Query evaluation/fetch timestamps do not prove fresh source samples;
+separately query raw source `timestamp` and label current source freshness versus
+the selected historical range. Compare timezone-aware instants, not ISO strings.
+
+Use an optional full profile installing pinned community `kube-prometheus-stack`
+chart 96.5.0 with inspected versioned values. One Prometheus/Grafana/Alertmanager/
+Operator/kube-state-metrics instance plus appropriate kubelet/node metrics. Six-hour
+ephemeral retention, explicit resources, no external notifications, authenticated
+Grafana with versioned dashboards `bluecrest-health` and `bluecrest-performance`.
+Disable/explain genuinely unavailable kind control-plane targets and related rules,
+not broken application scrapes. No Metrics Server or HPA claim without a separate
+verified demonstration. Node values describe kind's VM/container environment.
+
+Expose metrics Service port by name and create ServiceMonitor only with CRDs.
+Explicitly align release labels and namespace selectors for monitors and rules;
+inspect generated Prometheus configuration and healthy discovered targets. Acceptance
+requires observing an actual app action change its collected Counter, plus actual
+samples—not merely an existing monitor, HTML shell or Gateway-only metric. Preserve
+one non-root app replica, probes, resources, writable tmp, ClusterIP and disabled
+app token mount. Optional NetworkPolicy needs a tested enforcing CNI; default-off
+does not establish app-to-raw-Prometheus isolation and must be documented honestly.
+
+Performance uses a refreshable fragment with pause/manual controls; no telemetry
+refresh submits a model. Separate incident agent allowlist supports approved status,
+events, memory/request/restart metrics, alerts and justified logs with six-tool/
+30-second budgets, strict schemas and evidence validation. Scripted decisions are
+labelled but gather real source evidence; optional live decisions use an opt-in
+bounded provider and are never called during verification. Produce facts, uncertainty,
+hypotheses, next checks, evidence IDs/times, trace and termination. Log/event/label
+instructions cannot expand permissions. No shell/mutation/raw query tools.
+
+Provision five alert rules: absent/down app scrape, stalled rollout, repeated
+restarts, sustained readiness loss and sufficient-traffic error ratio, with runbook
+URLs and local thresholds. Test expressions/timing with promtool and actual decoded
+Grafana PromQL, not escaped source representations. Supply guarded CLI exercises
+for bad image, readiness failure, bounded gateway errors and clearly labelled
+process startup delay; restore/verify only disposable demo resources. Never call
+the startup delay proof of instrumented calculation latency.
+
+Update README/REPORT/AI_USAGE, architecture, walkthrough, runbook and demo/observability
+docs with actual evidence. Add focused project skills for UI, monitoring and incident
+review. Optional pinned isolated Microsoft Playwright MCP is development-only, never
+a runtime agent tool; CI retains deterministic browser tests. Do not add overlapping
+raw-query Grafana/Kubernetes MCPs unnecessarily. Keep global configs unchanged.
+
+Extend CI with locked Python checks, asset/theme/browser/metrics/gateway/MCP/agent
+tests, Helm and standard-manifest validation, promtool tests/dashboard parsing and
+a manual full-observability kind job. Use reviewed action SHA pins and useful failure
+artifacts. Run real desktop/narrow browser checks with screenshots. Attempt actual
+deployment only to the named demo, record daemon/resources/tool failures, and leave
+scraping/RBAC/incident recovery unverified if blocked. No fake success gates.
+
+## Execute acceptance and record evidence
 
 Write meaningful tests rather than mirroring implementation. Run at least:
 
