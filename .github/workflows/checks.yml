@@ -180,6 +180,7 @@ jobs:
             .local/demo/verification.json
             .local/demo/diagnostics.json
             .local/demo/screenshots/*.png
+            .local/demo/screenshots/failure.json
   required-results:
     if: always()
     needs: [python-browser, yaml-workflows, manifests-rules, sdk-mcp, evaluation-contracts, source-security, local-kind]

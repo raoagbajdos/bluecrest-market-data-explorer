@@ -3,6 +3,7 @@
 import argparse
 import csv
 import io
+import json
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -27,9 +28,13 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.set_default_timeout(30000)
+        stage = "health"
+        health_status = None
         try:
             health = page.request.get(f"{args.url}/_stcore/health")
+            health_status = health.status
             assert health.ok and health.text() == "ok"
+            stage = "initial charts"
             page.goto(args.url)
             expect(
                 page.get_by_role("heading", name="BlueCrest Market Explorer", exact=True)
@@ -42,6 +47,7 @@ def main():
                 page.screenshot(
                     path=str(Path(args.screenshots) / "markets-desktop.png"), full_page=True
                 )
+            stage = "market controls"
             expect(plots.first).to_contain_text("CREST_A 20-observation mean")
             # Selected chips must remain readable against the navy sidebar.
             chip = page.get_by_test_id("stMultiSelect").get_by_text("CREST_A", exact=True)
@@ -119,6 +125,7 @@ def main():
             expect(page.get_by_text("Filters or dataset changed.", exact=False)).to_be_visible()
             page.get_by_role("tab", name="Market dashboard", exact=True).click()
             expect(page.get_by_test_id("stMetric")).to_have_count(3)
+            stage = "navigation"
             for screen in (
                 "Kubernetes",
                 "Performance",
@@ -148,6 +155,7 @@ def main():
             expect(page.get_by_test_id("stMetric").first).to_be_visible()
             # A fresh narrow session starts with the mobile sidebar collapsed;
             # resizing a desktop session can preserve an obstructing sidebar.
+            stage = "narrow layout"
             narrow = browser.new_page(viewport={"width": 390, "height": 844})
             narrow.on("pageerror", lambda error: errors.append(str(error)))
             narrow.goto(args.url)
@@ -181,6 +189,28 @@ def main():
             print(
                 "PASS: health, charts, slider, zoom/legend, CSV, provenance, scripted MCP, filters, navigation, narrow layout; no page errors"
             )
+        except Exception as exc:
+            # Only fixed stage/type/count metadata, never DOM text or raw logs.
+            if args.screenshots:
+                directory = Path(args.screenshots)
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / "failure.json").write_text(
+                    json.dumps(
+                        {
+                            "stage": stage,
+                            "error_type": type(exc).__name__,
+                            "health_status": health_status,
+                            "page_error_count": len(errors),
+                        },
+                        indent=2,
+                    )
+                    + "\n"
+                )
+                try:
+                    page.screenshot(path=str(directory / "failure.png"), full_page=True)
+                except Exception:
+                    pass  # Original assertion still fails; capture cannot make it pass.
+            raise
         finally:
             browser.close()
 
