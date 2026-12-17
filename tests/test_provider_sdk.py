@@ -233,3 +233,224 @@ async def test_sdk_stream_cancellation_closes_response():
         assert closed.is_set() and provider.usage["state"] == "unavailable"
     finally:
         await provider.client.close()
+
+
+def test_missing_credentials_and_invalid_model_fail_before_activity(monkeypatch):
+    from openai import OpenAIError
+
+    from market_explorer.provider import SDKProvider
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(OpenAIError, match="api_key"):
+        SDKProvider("No credentials")
+    monkeypatch.setenv("OPENAI_MODEL", "   ")
+    with pytest.raises(ValueError, match="OPENAI_MODEL"):
+        SDKProvider("Invalid model")
+
+
+@pytest.mark.asyncio
+async def test_sdk_environment_endpoint_auth_and_model_request(monkeypatch):
+    monkeypatch.setenv("OPENAI_MODEL", "configured-model")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://controlled.example/v1")
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, json=completion('{"final":true}'))
+
+    client = AsyncOpenAI(
+        api_key="fixture-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    provider = OpenAIProvider(client)
+    try:
+        assert provider.client.max_retries == 0 and provider.client.timeout == 8
+        assert await provider.propose("test", {}, []) == {"final": True}
+        assert str(requests[0].url) == "https://controlled.example/v1/chat/completions"
+        assert requests[0].headers["Authorization"] == "Bearer fixture-key"
+        body = json.loads(requests[0].content)
+        assert body["model"] == "configured-model"
+        assert body["response_format"] == {"type": "json_object"}
+    finally:
+        await provider.client.close()
+    assert client.is_closed()
+
+
+def completion(content):
+    return {
+        "id": "fixture",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "fixture-model",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": content},
+            }
+        ],
+        "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [401, 403, 429, 503])
+async def test_real_sdk_failures_never_retry_or_fabricate_usage(status):
+    from openai import APIStatusError
+
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(
+            status,
+            json={"error": {"message": "controlled failure", "type": "test"}},
+            headers={"retry-after": "0"},
+        )
+
+    client = AsyncOpenAI(
+        api_key="fixture", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    provider = OpenAIProvider(client)
+    try:
+        with pytest.raises(APIStatusError) as error:
+            await provider.propose("test", {}, [])
+        assert error.value.status_code == status and len(requests) == 1
+        assert provider.usage == {
+            "state": "unavailable",
+            "input_tokens": None,
+            "output_tokens": None,
+            "cost": None,
+        }
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+async def test_sdk_transport_timeout_has_one_attempt():
+    from openai import APITimeoutError
+
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        raise httpx.ReadTimeout("controlled timeout", request=request)
+
+    client = AsyncOpenAI(
+        api_key="fixture", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    provider = OpenAIProvider(client)
+    try:
+        with pytest.raises(APITimeoutError):
+            await provider.propose("test", {}, [])
+        assert len(requests) == 1
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content",
+    ["not json", '{"final":1}', '{"tool":"describe_dataset","arguments":[],"extra":true}'],
+)
+async def test_sdk_malformed_decisions_rejected_but_reported_usage_retained(content):
+    client = AsyncOpenAI(
+        api_key="fixture",
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda _: httpx.Response(200, json=completion(content)))
+        ),
+    )
+    provider = OpenAIProvider(client)
+    try:
+        with pytest.raises(ValueError):
+            await provider.propose("test", {}, [])
+        assert provider.usage["input_tokens"] == 2
+        assert provider.usage["cost"] is None
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+async def test_stream_usage_received_before_cancellation_is_partial():
+    import asyncio
+
+    received = asyncio.Event()
+    closed = asyncio.Event()
+
+    class Stream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield sse_chunk('{"final":true}')
+            yield sse_chunk(None, {"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6})
+            received.set()
+            await asyncio.Event().wait()
+
+        async def aclose(self):
+            closed.set()
+
+    client = AsyncOpenAI(
+        api_key="fixture",
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200, headers={"content-type": "text/event-stream"}, stream=Stream()
+                )
+            )
+        ),
+    )
+    provider = OpenAIProvider(client, stream=True)
+    task = asyncio.create_task(provider.propose("test", {}, []))
+    try:
+        await asyncio.wait_for(received.wait(), 2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert closed.is_set()
+        assert provider.usage == {
+            "state": "partial",
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "cost": None,
+        }
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+async def test_progress_callback_failure_keeps_known_usage():
+    def progress(event):
+        if event["event"] == "model_response_completed":
+            raise RuntimeError("Progress consumer failed")
+
+    client = AsyncOpenAI(
+        api_key="fixture",
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(200, json=completion('{"final":true}'))
+            )
+        ),
+    )
+    provider = OpenAIProvider(client, progress=progress)
+    try:
+        with pytest.raises(RuntimeError, match="Progress consumer"):
+            await provider.propose("test", {}, [])
+        assert provider.usage["input_tokens"] == 2
+    finally:
+        await provider.client.close()
+
+
+@pytest.mark.asyncio
+async def test_invalid_usage_is_unavailable_and_not_zero_cost():
+    body = completion('{"final":true}')
+    body["usage"]["prompt_tokens"] = None
+    client = AsyncOpenAI(
+        api_key="fixture",
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda _: httpx.Response(200, json=body))
+        ),
+    )
+    provider = OpenAIProvider(client)
+    try:
+        assert await provider.propose("test", {}, []) == {"final": True}
+        assert provider.usage["state"] == "unavailable"
+        assert provider.usage["input_tokens"] is None and provider.usage["cost"] is None
+    finally:
+        await provider.client.close()
