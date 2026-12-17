@@ -16,6 +16,10 @@ run "dev" {
   }
   variables { environment = "dev" }
   assert {
+    condition     = azurerm_container_registry.application.zone_redundancy_enabled && azurerm_container_registry.application.sku == "Premium"
+    error_message = "Dev must explicitly retain Premium ACR zone redundancy."
+  }
+  assert {
     condition     = azurerm_resource_group.environment.name == "bluecrest-dev" && azurerm_virtual_network.environment.address_space == toset(["10.40.0.0/16"])
     error_message = "Dev resource/network identity changed."
   }
@@ -41,6 +45,10 @@ run "uat" {
   }
   variables { environment = "uat" }
   assert {
+    condition     = azurerm_container_registry.application.zone_redundancy_enabled && azurerm_container_registry.application.sku == "Premium"
+    error_message = "UAT must explicitly retain Premium ACR zone redundancy."
+  }
+  assert {
     condition     = azurerm_resource_group.environment.name == "bluecrest-uat" && azurerm_virtual_network.environment.address_space == toset(["10.41.0.0/16"])
     error_message = "UAT must be a separate platform and network."
   }
@@ -53,6 +61,10 @@ run "prod" {
     target = [azurerm_kubernetes_cluster.environment, azurerm_container_registry.application, azurerm_virtual_network.environment]
   }
   variables { environment = "prod" }
+  assert {
+    condition     = azurerm_container_registry.application.zone_redundancy_enabled && azurerm_container_registry.application.sku == "Premium"
+    error_message = "Prod must explicitly retain Premium ACR zone redundancy."
+  }
   assert {
     condition     = azurerm_resource_group.environment.name == "bluecrest-prod" && azurerm_virtual_network.environment.address_space == toset(["10.42.0.0/16"])
     error_message = "Prod must be a separate platform and network."

@@ -1,0 +1,108 @@
+{
+  "scope": "offline static Terraform only; no cloud plan/apply",
+  "source_parent": "29f137f0b2d03dee1f322ad03dc208fe2987b5a1",
+  "source_sha256": {
+    "infra/terraform/modules/platform/main.tf": "204a67b171f25b4864a3e87ec5ac1f0141e7f2dea1148dec388609f9081f9f9e",
+    "infra/terraform/modules/platform/tests/environments.tftest.hcl": "5158df086a0f69bab6b7eb636b2f4868690ed662eaf4213d15ecc31e2e6c8b8a"
+  },
+  "scanner": "checkov==3.4.15",
+  "exit_code": 1,
+  "summary": {
+    "passed": 83,
+    "failed": 14,
+    "skipped": 0,
+    "parsing_errors": 0,
+    "resource_count": 21,
+    "checkov_version": "3.4.15"
+  },
+  "resolved_check": "CKV_AZURE_233",
+  "findings": [
+    {
+      "check_id": "CKV_AZURE_33",
+      "name": "Ensure Storage logging is enabled for Queue service for read, write and delete requests",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV_AZURE_206",
+      "name": "Ensure that Storage Accounts use replication",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV_AZURE_167",
+      "name": "Ensure a retention policy is set to cleanup untagged manifests.",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_164",
+      "name": "Ensures that ACR uses signed/trusted images",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_165",
+      "name": "Ensure geo-replicated container registries to match multi-region container deployments.",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_166",
+      "name": "Ensure container image quarantine, scan, and mark images verified",
+      "resource": "module.platform.azurerm_container_registry.application"
+    },
+    {
+      "check_id": "CKV_AZURE_170",
+      "name": "Ensure that AKS use the Paid Sku for its SLA",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_172",
+      "name": "Ensure autorotation of Secrets Store CSI Driver secrets for AKS clusters",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_117",
+      "name": "Ensure that AKS uses disk encryption set",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_232",
+      "name": "Ensure that only critical system pods run on system nodes",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_226",
+      "name": "Ensure ephemeral disks are used for OS disks",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV_AZURE_4",
+      "name": "Ensure AKS logging to Azure Monitoring is Configured",
+      "resource": "module.platform.azurerm_kubernetes_cluster.environment"
+    },
+    {
+      "check_id": "CKV2_AZURE_1",
+      "name": "Ensure storage for critical data are encrypted with Customer Managed Key",
+      "resource": "azurerm_storage_account.state"
+    },
+    {
+      "check_id": "CKV2_AZURE_21",
+      "name": "Ensure Storage logging is enabled for Blob service for read requests",
+      "resource": "azurerm_storage_container.state"
+    }
+  ],
+  "validation": {
+    "terraform_fmt": "passed",
+    "root_provider_validate": "passed",
+    "targeted_provider_mocked_plans": {
+      "passed": 3,
+      "failed": 0,
+      "environments": [
+        "dev",
+        "uat",
+        "prod"
+      ]
+    },
+    "live_Azure": "not executed"
+  },
+  "migration_risk": "Pinned AzureRM4.78.0 may replace an existing ACR when the zone flag changes; review saved plan and preserve promoted digests before any existing-registry migration. No ACR has been provisioned by this work.",
+  "decisions_and_acceptance": "docs/AZURE.md#retained-iac-findings-and-closure-requirements",
+  "suppression": "none; remaining14 findings remain failures"
+}

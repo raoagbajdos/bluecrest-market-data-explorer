@@ -530,3 +530,13 @@ failed by the 15 retained Azure security findings. Scripted decisions are not pa
 model grading; no Azure resources, notifications or agent repairs were performed.
 Earlier failed workflows and their evidence remain intact. This final documentation
 commit changes no evaluated executable bytes or immutable agent release manifests.
+
+
+A final independent Azure review identified one bounded offline correction:
+explicit Premium ACR zone flag plus three native profile assertions. Actual static
+scan improved from82/15to83/14 (exit1, no suppressions). Provider validation and three
+targeted mocked plans passed. Remaining findings were mapped to concrete missing
+key/identity/region/logging/promotion designs rather than enabling unsafe retention,
+legacy Shared Key logging, quarantine without a scanner, or paid capacity. Documented
+the pinned provider's existing-registry replacement risk. No cloud apply, feature
+activation or paid provisioning was performed; earlier scan evidence is preserved.

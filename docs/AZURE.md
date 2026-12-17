@@ -166,9 +166,10 @@ capacity; validate a real plan and actual allocatable/requested memory before
 provisioning. Premium ACR, private endpoints, the node, backend storage and
 monitoring all incur costs. No estimate or budget authorisation is invented.
 
-External lint still identifies enterprise controls that are not implemented:
-customer-managed disk/state keys, managed audit logging, dedicated system nodes,
-AKS SLA, ACR geo/zone redundancy, signature/quarantine policy and retention.
+External lint still identifies controls that are not implemented or need a
+reviewed compatibility decision: customer-managed disk/state keys, managed audit
+logging, dedicated system nodes, AKS SLA, ACR geo replication,
+signature/quarantine policy and retention.
 These are unresolved findings, not accepted exceptions. Automatically enabling
 ACR quarantine without a reviewed scanning/promotion path would prevent the
 promoted image from being pulled; a retention policy can also remove untagged
@@ -176,8 +177,10 @@ promoted digests. Resolve those release controls together before paid use. Addin
 paid enterprise features merely to clear a scanner is not evidence of working
 operations. See the final scan summary in the implementation report.
 
-Latest executed Checkov result: 82 passed, 15 failed, 0 skipped and 0 parsing
-errors; exit 1. Python controller/chart checks: 53 passed. Offline controller validation
+The initial Checkov result was 82 passed, 15 failed, 0 skipped and 0 parsing
+errors; exit 1. Its immutable evidence remains in the implementation report. The subsequent
+explicit zone-flag correction passed 83 checks and retained 14 failures, no skips
+or parsing errors, exit 1; see [the current scan](evidence/azure-sre/iac-zone-review.json). Python controller/chart checks: 53 passed. Offline controller validation
 passed; native targeted mocked plans: 3 passed, 0 failed. All these checks ran
 without an Azure login, authenticated plan or paid resources.
 
@@ -208,3 +211,42 @@ A dev state containing imported prod resources, shared backend resources, unknow
 addresses or unidentified existing resources fails even if its saved-plan digest
 has been approved. Infrastructure renames/imports or new resource types require
 a reviewed change to this ownership policy rather than automatic adoption.
+
+
+## Retained IaC findings and closure requirements
+
+These are **blocked**, unresolved findings, not accepted exceptions. The platform
+owner must obtain the named configuration/design and budget before implementation;
+the security owner must verify each acceptance criterion and policy compatibility.
+The existing non-zero security gate stays in place. An unavailable optional
+enterprise feature is not evidence that the corresponding control works.
+
+The Premium ACR configuration now explicitly enables zone redundancy for new
+environments. Microsoft's [current zone guidance](https://learn.microsoft.com/en-us/azure/container-registry/zone-redundancy)
+explains that the service property is now a legacy flag in supported regions.
+However, **AzureRM 4.78.0 treats a change to this property as replacement**:
+[the pinned provider contract](https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v4.78.0/website/docs/r/container_registry.html.markdown).
+This repository has not provisioned an ACR. For any existing registry, review the
+saved plan and a digest-preserving migration first; never apply a replacement
+merely to clear a scanner. The flag does not prove live regional availability.
+
+| Checkov finding | Dependency and reason it remains blocked | Required acceptance |
+| --- | --- | --- |
+| `CKV_AZURE_33` | Approved diagnostic destination, retention and private access for an unused Queue service; the provider's Queue Analytics settings are deprecated. | Observe bounded read/write/delete diagnostic events while retaining Entra-only state access. |
+| `CKV_AZURE_206` | Current state ZRS covers zones; the rule requires cross-region replication. Paired-region residency, recovery and costs need approval. | Verify reviewed regional failover and Terraform lease/state integrity. |
+| `CKV_AZURE_167` | Release-aware retention and digest protection are absent. [Microsoft warns](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-retention-policy) that untagged retention can break digest pulls. | Demonstrate promoted and rollback digests survive cleanup; do not enable blind deletion. |
+| `CKV_AZURE_164` | The rule expects legacy Docker Content Trust; its [new enablement deadline](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-content-trust-deprecation) has passed. Modern signing needs signer identity and admission policy. | Accept an approved signed digest and reject tampered/unsigned content; resolve scanner compatibility separately. |
+| `CKV_AZURE_165` | A second region, registry replica, private DNS and associated spend need an approved regional recovery design. | Fail over and pull exactly the promoted digest from the approved region. |
+| `CKV_AZURE_166` | No reviewed scanner, quarantine or promotion identity exists. Enabling quarantine alone can block the application's image. | Deny unverified/malicious content and permit the approved scanned digest. |
+| `CKV_AZURE_170` | The paid control-plane SLA SKU needs explicit budget approval. | Verify the approved tier; a paid control plane still does not make one worker node highly available. |
+| `CKV_AZURE_172` | The unused Secrets Store CSI add-on needs a real Key Vault/identity/private-access and consumer reload design. | Rotate a sample secret and verify the consumer reloads it using restricted access. |
+| `CKV_AZURE_117` | Disk encryption set, key ownership, private Key Vault access, rotation and recovery are unspecified. [AKS OS-disk CMK](https://learn.microsoft.com/en-us/azure/aks/azure-disk-customer-managed-keys) affects cluster creation/migration. | Verify disk encryption identity and actual key rotation/recovery without inventing key IDs. |
+| `CKV_AZURE_232` | Tainting the only mixed system pool would strand the app/Prometheus; a separate user pool requires capacity and budget approval. | Verify app scheduling on the user pool and critical system workload health. |
+| `CKV_AZURE_226` | Selected D2s_v5 has no local storage. Ephemeral OS disks require reviewed compatible size, image, disk capacity and quota. | Verify actual ephemeral OS configuration and reimage/restart behaviour. |
+| `CKV_AZURE_4` | Managed collection needs an approved Log Analytics workspace, data collection rules, private egress, retention and budget. | Observe correctly scoped, minimised cluster logs in that destination. |
+| `CKV2_AZURE_1` | The separately owned state backend needs reviewed CMK identity, key, rotation and recovery ownership. | Verify key version/rotation and state availability during recovery. |
+| `CKV2_AZURE_21` | The rule expects Storage Insights; the [pinned provider resource](https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v4.78.0/website/docs/r/log_analytics_storage_insights.html.markdown) requires a storage account key, conflicting with Entra-only state access. | Verify modern Entra-aware Blob read diagnostics in an approved destination and resolve legacy policy compatibility without enabling Shared Key or suppressing the finding. |
+
+No additional pool, region, key, logging destination, quarantine or cloud resource
+was created to satisfy these policies. A future specific policy review must retain
+its rationale and evidence; neither this table nor a mocked plan clears a finding.

@@ -302,3 +302,10 @@ VIP and kind DNAT; TLS/UID checks enforce its approved API identity in Python.
 Before production, pin effective gateway API destinations for the selected private
 cluster and prove allowed/denied egress. App/investigator model HTTPS egress remains
 disabled; a gateway port allowance is not proof of a complete network perimeter.
+
+
+The remaining IaC controls are **blocked**, with their precise dependencies and
+acceptance criteria consolidated in [the Azure finding register](AZURE.md#retained-iac-findings-and-closure-requirements).
+Owners: platform supplies the approved region/key/identity/network/retention/cost
+design; security verifies each implementation and scanner compatibility. Ordinary
+kind acceptance remains credential-free and does not establish these controls.

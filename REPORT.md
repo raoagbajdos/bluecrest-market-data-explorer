@@ -43,8 +43,8 @@ The later `ac306ee` full acceptance passed; this earlier failure remains recorde
 
 Local Docker/kind is still blocked by the unsupported Podman shim. Live Azure
 provisioning/private networking/Entra/ACR/CNI/scrapes, Lens desktop, notifications
-and paid model/judge calls remain unverified or disabled. Checkov3.4.15 remains
-**82passed15failed0skipped**, with no blanket suppressions. Deployment readiness
+and paid model/judge calls remain unverified or disabled. Current Checkov3.4.15 reports
+**83 passed, 14 failed, 0 skipped**, with no suppressions. Deployment readiness
 is therefore blocked. No paid resources or models, real notifications or repairs
 were executed. The optional CronJob is suspended and cannot remediate workloads.
 
@@ -68,6 +68,19 @@ manifest/rule validation and app-kind. The aggregate correctly failed all three
 Azure profile jobs on the same 15 unresolved security findings. No live Azure
 plan/apply or Lens desktop result is implied by the passing local-cloud-free core.
 This report-only follow-up does not change evaluated executable or release bytes.
+
+The subsequent offline Terraform review explicitly enables the supported ACR
+zone flag for new environments. Formatting, provider validation and three targeted
+provider-mocked environment plans passed. Checkov now reports **83 passed,
+14 failed, no skips or parsing errors**; its exit remains 1. The
+[retained finding register](docs/AZURE.md#retained-iac-findings-and-closure-requirements)
+records the exact design/configuration dependency and acceptance criterion for
+each remaining control. The [new scan evidence](docs/evidence/azure-sre/iac-zone-review.json)
+preserves the original 82/15 results as history. AzureRM 4.78.0 can replace an
+existing ACR when the flag changes, so an existing-registry migration needs explicit
+saved-plan review and digest preservation. No cloud state was modified. Runtime
+source, chart, image recipe and immutable 2.0.3 release resources remain unchanged
+from the successful core acceptance above.
 
 # Implementation and verification report
 

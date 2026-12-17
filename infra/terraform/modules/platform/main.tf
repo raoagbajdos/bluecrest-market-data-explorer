@@ -47,7 +47,11 @@ resource "azurerm_container_registry" "application" {
   admin_enabled                 = false
   public_network_access_enabled = false
   data_endpoint_enabled         = true
-  tags                          = local.tags
+  # New environments set the supported legacy flag explicitly. AzureRM4.78.0
+  # replaces an existing ACR when this changes: review migration and preserve
+  # promoted digests before any apply against an already-provisioned registry.
+  zone_redundancy_enabled = true
+  tags                    = local.tags
 }
 resource "azurerm_private_dns_zone" "registry" {
   name                = "privatelink.azurecr.io"
