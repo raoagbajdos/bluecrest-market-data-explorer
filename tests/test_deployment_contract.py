@@ -254,3 +254,32 @@ def test_doctor_uses_only_actual_runtime_dependencies(tmp_path, monkeypatch):
     assert demo.doctor("app")
     report = json.loads((demo.directory / "doctor.json").read_text())
     assert report["ok"] and report["runtime"]["CgroupVersion"] == "2"
+
+
+def test_healthy_wrong_image_does_not_pass_verification(tmp_path, monkeypatch):
+    demo, commands = environment(tmp_path)
+    state = demo.create("app")
+    state.update(status="installed", image="bluecrest-market-explorer:intended")
+    demo.save("owner.json", state)
+    original = demo.run
+
+    def healthy_wrong(args, **kwargs):
+        if args[0] == "kubectl" and "deployment" in args and "json" in args:
+            return json.dumps(
+                {
+                    "spec": {
+                        "replicas": 1,
+                        "template": {"spec": {"containers": [{"image": "foreign:healthy"}]}},
+                    },
+                    "status": {"updatedReplicas": 1, "availableReplicas": 1},
+                }
+            )
+        return original(args, **kwargs)
+
+    demo.run = healthy_wrong
+    monkeypatch.setattr(
+        demo, "forward", lambda _: pytest.fail("Do not contact a substituted image")
+    )
+    with pytest.raises(DemoError, match="differs from the recorded"):
+        demo.verify("app")
+    assert not json.loads((demo.directory / "verification.json").read_text())["passed"]

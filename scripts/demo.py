@@ -611,6 +611,11 @@ class Demo:
         deployment = json.loads(
             self.kube("-n", "bluecrest", "get", "deployment", "market-explorer", "-o", "json")
         )
+        images = [
+            container["image"] for container in deployment["spec"]["template"]["spec"]["containers"]
+        ]
+        if not state.get("image") or images != [state["image"]]:
+            raise DemoError("Installed application image differs from the recorded demo build")
         if (
             deployment["spec"]["replicas"] != 1
             or deployment["status"].get("updatedReplicas") != 1

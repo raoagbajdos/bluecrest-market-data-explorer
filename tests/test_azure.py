@@ -38,9 +38,14 @@ def fake(args, **kwargs):
         )
     if args[0] == "az" and args[1] in ["aks", "acr"]:
         key = "AZURE_AKS_NAME" if args[1] == "aks" else "AZURE_CONTAINER_REGISTRY_NAME"
+        resource_type = (
+            "Microsoft.ContainerService/managedClusters"
+            if args[1] == "aks"
+            else "Microsoft.ContainerRegistry/registries"
+        )
         return json.dumps(
             {
-                "id": f"/subscriptions/{ENV['AZURE_SUBSCRIPTION_ID']}/resourceGroups/bluecrest-sandbox/providers/service/resource",
+                "id": f"/subscriptions/{ENV['AZURE_SUBSCRIPTION_ID']}/resourceGroups/bluecrest-sandbox/providers/{resource_type}/{ENV[key]}",
                 "name": ENV[key],
                 "loginServer": ENV["AZURE_CONTAINER_REGISTRY_ENDPOINT"],
             }
@@ -169,3 +174,128 @@ def test_verify_rejects_wrong_cluster_endpoint_before_rollout(tmp_path, monkeypa
     )
     with pytest.raises(AzureError, match="endpoint differs"):
         azure.verify()
+
+
+@pytest.mark.parametrize("version", ["2.74.01", "12.74.0", "2.74.0.1"])
+def test_version_prefix_is_not_supported(tmp_path, version):
+    with pytest.raises(AzureError, match="Unsupported az"):
+        Azure(tmp_path, lambda *a, **k: json.dumps({"azure-cli": version}), ENV).doctor()
+
+
+def test_partial_cleanup_needs_no_child_resources(tmp_path):
+    calls = []
+    env = {
+        k: v
+        for k, v in ENV.items()
+        if k in ["AZURE_SUBSCRIPTION_ID", "AZURE_ENV_NAME", "AZURE_RESOURCE_GROUP"]
+    }
+    env.update(BLUECREST_ENABLE_AZURE="1", BLUECREST_AZURE_DELETE_ENV="sandbox")
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[:3] == ["az", "group", "exists"]:
+            return "true"
+        if args[:3] == ["az", "group", "delete"]:
+            return ""
+        assert args[1] not in ["aks", "acr"]
+        return fake(args, **kwargs)
+
+    assert Azure(tmp_path, command, env).down()["outcome"] == "passed"
+    assert calls[-1][:3] == ["az", "group", "delete"]
+
+
+def test_absent_owned_environment_cleanup_is_idempotent(tmp_path):
+    def command(args, **kwargs):
+        if args[:3] == ["az", "group", "exists"]:
+            return "false"
+        assert args[:3] != ["az", "group", "delete"]
+        return fake(args, **kwargs)
+
+    result = Azure(
+        tmp_path,
+        command,
+        {**ENV, "BLUECREST_ENABLE_AZURE": "1", "BLUECREST_AZURE_DELETE_ENV": "sandbox"},
+    ).down()
+    assert "already absent" in result["scope"]
+
+
+@pytest.mark.parametrize("mode", ["success", "wrong-image", "helm-failure", "browser-failure"])
+def test_production_deploy_build_helm_observation_and_browser_agree(tmp_path, monkeypatch, mode):
+    import contextlib
+
+    sha = "a" * 40
+    image = ENV["AZURE_CONTAINER_REGISTRY_ENDPOINT"] + "/market-explorer:" + sha
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[:3] == ["git", "status", "--porcelain"]:
+            return ""
+        if args[:3] == ["git", "rev-parse", "HEAD"]:
+            return sha
+        if args[:3] == ["az", "aks", "get-credentials"]:
+            (tmp_path / ".local/azure/kubeconfig").touch()
+            return ""
+        if args[0] == "helm" and mode == "helm-failure":
+            raise AzureError("helm failed exit 1")
+        if args[0] == "uv" and mode == "browser-failure":
+            raise AzureError("browser failed exit 1")
+        if args[:3] == ["az", "acr", "build"] or args[0] in ["helm", "uv"]:
+            return ""
+        if args[0] == "kubectl":
+            if "view" in args:
+                return json.dumps(
+                    {"clusters": [{"cluster": {"server": "https://correct.example"}}]}
+                )
+            if "get" in args:
+                return json.dumps(
+                    {
+                        "spec": {
+                            "template": {
+                                "spec": {
+                                    "containers": [
+                                        {
+                                            "image": image
+                                            if mode != "wrong-image"
+                                            else image + "foreign"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "status": {"updatedReplicas": 1, "availableReplicas": 1},
+                    }
+                )
+            return ""
+        result = fake(args, **kwargs)
+        if args[:3] == ["az", "aks", "show"]:
+            body = json.loads(result)
+            body["fqdn"] = "correct.example"
+            return json.dumps(body)
+        return result
+
+    azure = Azure(tmp_path, command, {**ENV, "BLUECREST_ENABLE_AZURE": "1"})
+    monkeypatch.setattr(azure, "doctor", lambda: {})
+
+    @contextlib.contextmanager
+    def forward():
+        yield "http://127.0.0.1:34567"
+
+    monkeypatch.setattr(azure, "forward", forward)
+    if mode != "success":
+        with pytest.raises(AzureError):
+            azure.deploy()
+        if mode == "helm-failure":
+            assert not any(c[0] == "kubectl" for c in calls)
+        return
+    assert azure.deploy()["image"] == image
+    build = next(c for c in calls if c[:3] == ["az", "acr", "build"])
+    helm = next(c for c in calls if c[0] == "helm")
+    browser = next(c for c in calls if c[0] == "uv")
+    assert "market-explorer:" + sha in build
+    assert "image.tag=" + sha in helm
+    assert (
+        "image.repository=" + ENV["AZURE_CONTAINER_REGISTRY_ENDPOINT"] + "/market-explorer" in helm
+    )
+    assert browser[browser.index("--url") + 1] == "http://127.0.0.1:34567"
+    assert "--expect-unavailable" in browser

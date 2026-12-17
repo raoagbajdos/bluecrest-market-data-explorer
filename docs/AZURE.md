@@ -135,10 +135,12 @@ before CLI calls. No token or account record is written to reports.
 
 Deploy additionally requires BLUECREST_ENABLE_AZURE=1, clean committed source and
 the checked tools/sandbox. It builds the current Git-SHA image in ACR and passes
-that exact repository/tag to the shared chart. Verification checks rollout and
-installed image identity; it explicitly does not claim browser/Service traffic
-coverage. Existing verify requires the dedicated `.local/azure/kubeconfig`.
-Down repeats scope/ownership checks and additionally requires
+that exact repository/tag to the shared chart. Verification checks rollout, installed image identity and actual rendered
+application through a temporary loopback API-server port-forward. It does not
+establish ClusterIP dataplane routing. Existing verify requires the dedicated `.local/azure/kubeconfig`.
+Down checks authentication and resource-group ownership without requiring AKS/ACR
+to survive a partial provisioning failure. Authenticated absence is idempotent.
+It additionally requires
 `BLUECREST_AZURE_DELETE_ENV` to equal AZURE_ENV_NAME before bounded resource-group
 deletion. It never deletes the currently selected subscription or unrelated groups.
 
@@ -146,3 +148,14 @@ Every CLI subprocess receives an argument list and deadline; nonzero exits remai
 failures. Diagnostics omit unrestricted stderr and credentials. Machine-readable
 results are stored at `.local/azure/{action}.json`. Static/controlled tests do not
 prove Azure deployment or effective cloud permissions.
+
+
+The exact-tag azd1.41.0 JSON schema is vendored as
+`infra/azure/azure-yaml.schema.json` from
+https://raw.githubusercontent.com/Azure/azure-dev/azure-dev-cli_1.41.0/schemas/v1.0/azure.yaml.json
+(upstream MIT license). Static validation applies this complete schema, the pinned
+azd requirement and compiled ARM-template output names/types before Helm lint.
+Version checks require complete version tokens, not substring prefixes.
+Application verification closes the forwarding process on success, failure, timeout
+or cancellation. Browser execution uses the fixed existing repository smoke script
+with a bounded180s deadline; no paid model is involved.
