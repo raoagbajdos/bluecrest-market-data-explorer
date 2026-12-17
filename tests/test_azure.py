@@ -589,3 +589,26 @@ def test_foreign_plan_refused_before_approval_record_written(tmp_path):
     with pytest.raises(AzureError):
         c.plan()
     assert not (c.directory / "provision-review.json").exists()
+
+
+def test_new_computed_role_scope_can_be_omitted_only_when_explicitly_unknown(tmp_path):
+    c, _, _, _ = planned_controller(tmp_path)
+    plan = {
+        "resource_changes": [
+            {
+                "address": "module.platform.azurerm_role_assignment.image_pull",
+                "type": "azurerm_role_assignment",
+                "mode": "managed",
+                "change": {
+                    "actions": ["create"],
+                    "before": None,
+                    "after": {"role_definition_name": "AcrPull"},
+                    "after_unknown": {"id": True, "scope": True},
+                },
+            }
+        ]
+    }
+    c.validate_plan_scope(plan)
+    plan["resource_changes"][0]["change"]["after_unknown"].pop("scope")
+    with pytest.raises(AzureError, match="references missing"):
+        c.validate_plan_scope(plan)

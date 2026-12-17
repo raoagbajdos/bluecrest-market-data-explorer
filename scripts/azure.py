@@ -666,7 +666,15 @@ class Azure:
                         "network_security_group_id",
                     },
                 }.get(kind, set())
-                if not required_references <= values.keys():
+                unknown_references = (
+                    change.get("after_unknown", {})
+                    if phase == "after" and "create" in actions
+                    else {}
+                )
+                if any(
+                    key not in values and unknown_references.get(key) is not True
+                    for key in required_references
+                ):
                     raise AzureError("Required plan ownership references missing")
                 references(
                     values,
