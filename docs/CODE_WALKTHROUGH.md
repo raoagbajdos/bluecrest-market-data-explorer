@@ -175,3 +175,11 @@ prerequisite and runbook path. An unavailable response produces no chart and no
 recorded replacement. Separate availability rows explain unsupported Node/storage
 collectors and intentional HPA absence. Historical demo CSV prices have a distinct
 label because their sample dates do not represent an operational live feed.
+
+
+Saved incident reports retain `assessment_at` rather than acquiring a new timestamp
+when a widget reruns. The UI parses that aware timestamp and compares it with UTC
+now without making a gateway/model call. At age greater than 120 seconds it labels
+the answer a historical saved report; a future or invalid timestamp also prevents
+any current-health interpretation. Refreshing the page therefore cannot refresh
+old evidence. Explicit submission is still required to collect a new observation.

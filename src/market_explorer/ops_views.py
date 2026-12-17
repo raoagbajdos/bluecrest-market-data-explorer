@@ -351,6 +351,30 @@ def incident_assessment(answer):
     A configured prod registry is not proof the gateway reached prod. Only the
     runtime's typed verified identity may label an incident as observed there.
     """
+    stamp = answer.get("assessment_at")
+    try:
+        if not isinstance(stamp, str) or len(stamp) > 35:
+            raise ValueError
+        assessed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if assessed.tzinfo is None:
+            raise ValueError
+        age = (datetime.now(UTC) - assessed).total_seconds()
+        st.caption(
+            f"Saved assessment time: {assessed.isoformat()} · Observations are not automatically refreshed"
+        )
+        if age < 0:
+            st.warning(
+                "Saved report is future-dated; it does not establish current health. Submit again for fresh evidence."
+            )
+        elif age > 120:
+            st.warning(
+                "Historical saved report; it does not establish current health. Submit again for fresh evidence."
+            )
+    except (ValueError, TypeError):
+        st.caption("Saved assessment time: unavailable")
+        st.warning(
+            "Saved report freshness is unavailable; it does not establish current health. Submit again for fresh evidence."
+        )
     identity = answer.get("target")
     try:
         observed = TargetIdentity.model_validate(identity)

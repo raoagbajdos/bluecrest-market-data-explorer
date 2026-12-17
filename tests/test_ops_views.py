@@ -1,7 +1,9 @@
 """Model-independent Streamlit checks for evidence labels and missing observations."""
 
 import json
+from datetime import UTC, datetime, timedelta
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from market_explorer.targets import Target
@@ -163,3 +165,36 @@ def test_saved_incident_cannot_follow_changed_cluster_configuration(monkeypatch)
     assert not app.exception
     assert any("Configured target changed" in row.value for row in app.info)
     assert not any("Previous cluster finding" in row.value for row in app.markdown)
+
+
+@pytest.mark.parametrize(
+    "stamp,warning",
+    [
+        ((datetime.now(UTC) - timedelta(minutes=3)).isoformat(), "Historical saved report"),
+        ((datetime.now(UTC) + timedelta(minutes=1)).isoformat(), "future-dated"),
+        ("PRIVATE_UNPARSEABLE_TIMESTAMP", "freshness is unavailable"),
+    ],
+)
+def test_saved_assessment_freshness_never_implies_current_health(stamp, warning):
+    app = assessment_app(
+        {
+            "assessment_at": stamp,
+            "assessment": {
+                "severity": "critical",
+                "confidence": "high",
+                "facts": ["Earlier cited outage"],
+                "hypotheses": [],
+                "missing_evidence": [],
+                "evidence_ids": ["a" * 20],
+                "next_checks": [],
+            },
+        }
+    )
+    assert not app.exception
+    assert any(
+        warning in row.value and "does not establish current health" in row.value
+        for row in app.warning
+    )
+    assert any("Saved assessment time" in row.value for row in app.caption)
+    assert not any("PRIVATE_UNPARSEABLE" in row.value for row in app.caption)
+    assert not app.button
