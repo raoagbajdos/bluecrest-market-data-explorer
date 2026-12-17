@@ -19,7 +19,7 @@ def test_structured_projection_is_useful_and_has_distinct_identity():
             "ready": 1,
             "desired": 2,
             "message": "customer trade confidential",
-            "labels": {"customer": "secret", "pod": "incident-demo-abcde"},
+            "labels": {"customer": "secret", "pod": "incident-demo-79dd67cf99-abcde"},
         },
         "evidence_id": "a" * 20,
     }
@@ -71,7 +71,7 @@ def test_nested_metrics_drop_unknown_labels_and_keep_finite_values():
                 "series": [
                     {
                         "labels": {
-                            "pod": "incident-demo-abcde",
+                            "pod": "incident-demo-79dd67cf99-abcde",
                             "container": "app",
                             "position": "buy 500",
                         },
@@ -132,7 +132,7 @@ def test_numeric_label_and_nested_key_collision_are_not_metrics():
                     "labels": {
                         "ready": 7654321,
                         "value": 7654321,
-                        "pod": "incident-demo-abcde",
+                        "pod": "incident-demo-79dd67cf99-abcde",
                         "container": "app",
                     },
                     "values": [[1, 32.0]],
@@ -142,7 +142,30 @@ def test_numeric_label_and_nested_key_collision_are_not_metrics():
     }
     safe = release_evidence(raw)
     assert "7654321" not in json.dumps(safe)
-    assert safe["data"]["series"][0]["labels"] == {"pod": "incident-demo-abcde", "container": "app"}
+    assert safe["data"]["series"][0]["labels"] == {
+        "pod": "incident-demo-79dd67cf99-abcde",
+        "container": "app",
+    }
     assert safe["data"]["series"][0]["values"] == [[1, 32.0]]
     assert "7654321" not in json.dumps(release_model_input("review", {"value": 7654321}, []))
     assert "7654321" not in json.dumps(release_evidence({"data": {"value": 7654321}}))
+
+
+def test_numeric_date_and_prose_shaped_pod_names_are_not_metadata():
+    safe = release_evidence(
+        {
+            "data": {
+                "name": "incident-demo",
+                "desired": 1,
+                "ready": 1,
+                "pods": [
+                    {
+                        "name": "market-explorer-password",
+                        "created_at": "2026-01-01T12345678901234567890",
+                    }
+                ],
+            }
+        }
+    )
+    assert "password" not in json.dumps(safe)
+    assert "12345678901234567890" not in json.dumps(safe)

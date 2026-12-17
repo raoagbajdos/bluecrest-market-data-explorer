@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+from datetime import datetime
 from importlib.resources import files
 from typing import Any
 
@@ -34,9 +35,7 @@ _NUMBERS = frozenset(
 _ENUMS = frozenset(
     "connected unavailable warming_up stale withheld True False Available Progressing ReplicaFailure NewReplicaSetAvailable ReplicaSetUpdated ProgressDeadlineExceeded MinimumReplicasAvailable Running Pending Failed Succeeded Unknown CrashLoopBackOff ImagePullBackOff ErrImagePull ErrImageNeverPull Completed Error OOMKilled ContainerCreating MiB bytes seconds cores millicores percent % GBP USD EUR app gateway market-explorer incident-demo bluecrest kind-bluecrest-demo".split()
 )
-_IDS = re.compile(
-    r"^(?:[a-f0-9]{20,64}|CREST_[AB]|TEST|[AB]|(?:market-explorer|incident-demo)-[a-z0-9]{5,12}(?:-[a-z0-9]{5})?)$"
-)
+_IDS = re.compile(r"^[a-f0-9]{20,64}$")
 _SECRET = re.compile(r"(?i)(?:sk-[a-z0-9_-]{8,}|bearer\s+|password\s*[:=]|secret\s*[:=])")
 _TIMES = re.compile(r"^\d{4}-\d\d-\d\d(?:[T ][0-9:.+Z-]+)?$")
 
@@ -128,7 +127,7 @@ def _project(value: Any, key: str = "") -> Any:
     if key in {"name", "pod"}:
         fixed = {"app", "gateway", "market-explorer", "incident-demo"}
         generated = isinstance(value, str) and re.fullmatch(
-            r"(?:market-explorer|incident-demo)-[a-z0-9]{5,12}(?:-[a-z0-9]{5})?", value
+            r"(?:market-explorer|incident-demo)-[a-f0-9]{8,10}-[a-z0-9]{5}", value
         )
         return value if isinstance(value, str) and (value in fixed or generated) else None
     if key == "labels":
@@ -149,7 +148,13 @@ def _project(value: Any, key: str = "") -> Any:
         "created_at",
         "current_source_observed_at",
     }:
-        return value if isinstance(value, str) and _TIMES.fullmatch(value) else None
+        if not isinstance(value, str) or len(value) > 35 or not _TIMES.fullmatch(value):
+            return None
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            return None
+        return value if len(value) == 10 or parsed.tzinfo is not None else None
     if key in {"symbols"}:
         return (
             [
@@ -248,6 +253,15 @@ def release_evidence(
         if isinstance(envelope.get("state"), str) and envelope.get("state") in _ENUMS
         else "withheld"
     )
+    if (
+        role == "market"
+        and _identifier(envelope.get("dataset_id"))
+        and envelope.get("evidence_id")
+        == digest({k: v for k, v in envelope.items() if k not in {"evidence_id", "metric_id"}})[:20]
+    ):
+        safe["state"] = "connected"
+    if role == "operations" and isinstance(raw_data, list):
+        safe["data"] = []
     # Logs and event prose have no approved extraction rule in this release.
     if isinstance(envelope.get("data"), str):
         safe["data"] = None
