@@ -11,7 +11,7 @@ networkPolicy:
 
 gateway:
   enabled: false
-  prometheusUrl: http://bluecrest-monitoring-kube-prometheus-prometheus.monitoring:9090
+  prometheusUrl: http://bluecrest-monitoring-kube-prometheus.monitoring:9090
 monitoring:
   enabled: false
   release: bluecrest-monitoring

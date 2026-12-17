@@ -34,11 +34,11 @@ CALICO_SHA = "3368e62807b949438842e31f46c9b6df741731b4c755d0a622dd062b2cb20495"
 ACCESS = {
     "app": ("bluecrest", "market-explorer", 18501, 8501),
     "gateway": ("bluecrest", "ops-gateway", 18080, 8080),
-    "prometheus": ("monitoring", "bluecrest-monitoring-kube-prometheus-prometheus", 19090, 9090),
+    "prometheus": ("monitoring", "bluecrest-monitoring-kube-prometheus", 19090, 9090),
     "grafana": ("monitoring", "bluecrest-monitoring-grafana", 13000, 80),
     "alertmanager": (
         "monitoring",
-        "bluecrest-monitoring-kube-prometheus-alertmanager",
+        "bluecrest-monitoring-kube-alertmanager",
         19093,
         9093,
     ),

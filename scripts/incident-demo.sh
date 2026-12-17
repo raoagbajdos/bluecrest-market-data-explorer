@@ -44,7 +44,7 @@ if [[ "$exercise" == gateway-errors ]]; then
   mkdir -p .local/evidence
   "${K[@]}" port-forward --address 127.0.0.1 service/ops-gateway 18080:8080 > .local/evidence/error-exercise-forward.log 2>&1 &
   PID=$!
-  kubectl --context kind-bluecrest-demo -n monitoring port-forward --address 127.0.0.1 service/bluecrest-monitoring-kube-prometheus-prometheus 19090:9090 > .local/evidence/error-exercise-prometheus-forward.log 2>&1 &
+  kubectl --context kind-bluecrest-demo -n monitoring port-forward --address 127.0.0.1 service/bluecrest-monitoring-kube-prometheus 19090:9090 > .local/evidence/error-exercise-prometheus-forward.log 2>&1 &
   PROM_PID=$!
   trap 'kill "$PID" "$PROM_PID" 2>/dev/null || true' EXIT
   uv run python - <<'PYTEST'
