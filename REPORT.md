@@ -1,5 +1,22 @@
 # Implementation and verification report
 
+## UI preview follow-up — 2026-12-17
+
+Started the dashboard in explicitly scripted mode on `127.0.0.1:8501`, opened
+`http://localhost:8501` in the local browser and left it running for user inspection.
+`uv run pytest tests/test_app.py` passed all six tests in 8.87 seconds. The Chrome
+smoke script reran against port 8501 and passed health, both charts, slider,
+zoom/legend interactions, CSV download, provenance, scripted MCP and filter checks
+with no JavaScript page errors. A local preview screenshot is saved at
+`.local/ui/dashboard.png` (ignored, not a committed asset).
+
+Branding inspection found no company logo or configured Streamlit theme in the
+application: the title and emoji use default Streamlit styling. Read-only inspection
+of https://www.bluecrestcapital.com/ found its white-text logo image and a computed
+body background of `rgb(36, 63, 116)` (`#243F74`) with white text. This observes the
+public website, not a formal company brand guide. No logo or colour changes were
+made during this test/preview request.
+
 ## Follow-up verification — 2026-12-17
 
 Added portable `mcp.json` entries for the existing market analytics and restricted
