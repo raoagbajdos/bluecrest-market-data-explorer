@@ -11,6 +11,10 @@ credentials. Scripted decisions are labelled **no LLM used**. Actual evidence an
 remaining blockers are recorded in [REPORT.md](REPORT.md); source presence and
 static validation do not establish a successful deployment.
 
+Read the [illustrated solution explainer](docs/solution-overview.html) for an offline,
+branded guide to the architecture, agent roles, evaluations and automation value.
+Download/open the HTML in a browser; GitHub's source viewer does not render it.
+
 ## Working on main
 
 `main` is the ongoing development branch after this consolidation. Before editing

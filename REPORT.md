@@ -1383,3 +1383,26 @@ not an adversarial absolute HTTP/memory bound. Actual transition acceptance belo
 to the exact pushed workflow and its alert-firing/alert-resolved evidence; fixture
 checks and earlier workflows are not substituted. No model calls, notifications,
 new monitoring stack or permissions were added. Runtime 2.0.3 assets remain frozen.
+
+
+## Standalone solution explainer — 17 December 2026
+
+Added `docs/solution-overview.html`, linked from README: the original embedded logo,
+observed public colours, actual UI capture, three interactive architecture views,
+agent roles, patterns, tech stack, evaluation layers, deployment commands and
+production dependencies. The local-only calculator labels every time-saving
+assumption as illustrative and preserves negative results; no productivity study
+or live model-quality evidence is invented. Evidence identity is pinned to the
+previously evaluated 76208da/ddac79e implementation, not this documentation commit.
+
+Actual Playwright/Chrome checks passed desktop1440px and mobile390px/320px,
+embedded images, original logo-byte identity, view controls, default/zero/negative/
+invalid calculator values, internal links/unique IDs, JavaScript-disabled reading,
+all-diagram print rendering and a17-page PDF. A320px slash-separated lifecycle
+string initially overflowed by5px; wrapping was corrected and the final regression
+passed. No external requests or browser page errors occurred. Independent factual
+review confirmed cloud/model/repair/status distinctions and clarified shared backend
+ownership and image-ID terminology. The [verification receipt](docs/evidence/solution-overview.json)
+binds the final HTML digest; local screenshots/PDF are under
+`.local/evidence/solution-overview/`. These are document checks, not a rerun of the
+610-test application baseline. The14 retained IaC findings remain blocking.

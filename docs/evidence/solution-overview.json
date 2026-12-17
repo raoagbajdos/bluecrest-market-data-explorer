@@ -1,0 +1,36 @@
+{
+  "artifact": "docs/solution-overview.html",
+  "sha256": "21fc338f4a4c0c9d0b99f536db1ccdc75f585ea8512aadcaaa00d825104a7896",
+  "verification_date": "2026-12-17",
+  "implementation_baseline": "76208da26867cbcefd18b9a49cedd9769b5f0b86",
+  "full_runtime_source": "ddac79e6edbf33c96fc53539d705cebfa7062b27",
+  "scope": "Standalone HTML authoring and browser verification; runtime evidence is explicitly the prior evaluated implementation.",
+  "browser": "Playwright with installed Google Chrome, headless",
+  "checks": [
+    "desktop rendering",
+    "390px mobile no document overflow",
+    "embedded images load",
+    "architecture view controls",
+    "calculator default/zero/negative/invalid input",
+    "internal anchors and unique IDs",
+    "print exposes all three diagrams",
+    "PDF rendering",
+    "JavaScript-disabled readable diagrams",
+    "no external requests",
+    "no browser page errors",
+    "320px long-token wrapping regression"
+  ],
+  "viewports_px": [
+    320,
+    390,
+    1440
+  ],
+  "page_errors": [],
+  "external_requests": [],
+  "original_logo_sha256": "c68d9246703e2bba5eab8f83b0fe3b3b48a4aaebaac2d7fcf49b52b226172967",
+  "embedded_logo_bytes_unchanged": true,
+  "print_pdf_pages": 17,
+  "independent_review": "Read-only factual review; shared-state-backend ownership and image-ID labels clarified. No material overclaims found.",
+  "time_savings": "Illustrative assumptions only, with zero/negative/invalid-input checks; no measured productivity or MTTR claim.",
+  "retained_blockers": "Azure security83passed14failed; live Azure/Lens/paid model grading unverified; agent remediation and external notifications disabled."
+}

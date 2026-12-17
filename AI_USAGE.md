@@ -552,3 +552,15 @@ partial port-forward output, cleanup and finite failure evidence. Independent re
 found no blocker. All 610 local tests passed; quality checks passed. Actual live
 transition proof requires the new exact-head CI stage, not these fixtures. No paid
 models/cloud resources, external notifications or agent remediation were performed.
+
+
+The coding assistant authored a self-contained HTML solution explainer at the
+owner's request. Disjoint read-only architecture research and independent Azure/
+evidence review checked claims against executable source and retained receipts;
+the coordinator owned HTML and integration edits. Embedded the original public
+logo bytes and actual synthetic UI screenshot, without remote asset dependencies.
+Browser checks exercised desktop/mobile, controls, calculator boundaries, no-JS
+reading and PDF output. Corrected a320px text overflow and two terminology issues.
+Hypothetical time savings remain separate from the observed worker duration and
+actual model grading. No new runtime framework, cloud action, external message
+or model-provider API call was introduced by this documentation work.
