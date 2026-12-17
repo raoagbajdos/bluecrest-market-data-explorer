@@ -1,5 +1,6 @@
 # Implementation and verification report
 
+<<<<<<< HEAD
 ## Agent lifecycle documentation and production roadmap — 2026-12-17
 
 ### Delivered scope
@@ -52,6 +53,189 @@ these proposed features.
 
 Primary documentation was checked on 17 December 2026. Product status remains a
 dated reference, not proof of tenant entitlement or a working integration.
+=======
+## Final integration pass — 2026-12-17
+
+The executable implementation was verified at `bf4616c`. Work began on clean
+`main` at `60f671d`, tracking the existing private GitHub origin. The complete
+[request](docs/FINAL_INTEGRATION_REQUEST.md), [machine-readable results](docs/evidence/final-integration/verification-summary.json)
+and [claim map](docs/EVIDENCE_INDEX.md) distinguish actual execution from controlled
+fixtures and optional capabilities. Saved reports retain their evaluated SHA and
+become historical after subsequent commits.
+
+### Completed implementation
+
+- Six Azure Make targets connect Azure CLI, azd, Bicep and the existing Helm chart.
+  The controller validates exact versions, configuration/schema, subscription,
+  environment, resource ownership, endpoint and image identity. Commands use
+  argument lists and deadlines. Verification exercises the rendered application;
+  cleanup supports a proven-owned partially provisioned resource group. Cloud
+  mutation remains explicitly disabled by default.
+- The existing OpenAI SDK and application-owned JSON decision loop remain in place.
+  Received usage survives interrupted streams and callback failure; unknown usage
+  and cost remain unavailable. Blank/oversized model names fail before client
+  creation. No second agent framework or native function-call API was introduced.
+- README now maps requirements to implementation and explains the actual stack,
+  dependency authority, setup, ports, optional integrations and limits. The one-shot
+  creation brief, architecture, CI diagram and AI usage record were updated.
+- Required CI includes pinned redacted history scanning, locked dependency auditing,
+  credential-free Azure static validation, category gates and deployed app checks.
+  Monitoring consumer names are checked against actual pinned Helm output.
+- Local verification checks the exact built image, HTTP health, actual Service
+  routing and rendered browser behaviour. Full-profile verification additionally
+  checks gateway routing, monitoring samples/rules, token-based RBAC and desk
+  network isolation. Stage reports preserve failure rather than manufacturing pass.
+
+### Executed checks
+
+| Capability and environment | Commands actually executed | Result |
+| --- | --- | --- |
+| Local complete regression | `uv sync --locked`; `uv run pytest --junitxml=.local/final-integration/full-suite.xml` | **252 passed**, 0 failed/errors/skips, 46.02s; 3 upstream deprecation warnings. Python 3.12.10, pytest 9.2.0. Sanitized JUnit: `evals/reports/checks/full-suite.xml`. |
+| Local Python checks/startup | `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv run python -m market_explorer.startup` | Passed: 114 formatted Python files, 29 typed modules, 520 validated rows. |
+| Actual SDK and MCP | Full pytest plus focused SDK/MCP runs | 18 real AsyncOpenAI 2.54.0 controlled-transport tests; actual MCP subprocess startup/discovery/call/error/shutdown. Offline transport is not a live provider call. See [SDK verification](docs/SDK_VERIFICATION.md). |
+| Local catalogue and shared gate | `UV_NO_EDITABLE=1 uv run python -m market_explorer.evaluation` for `deterministic`, `integration`, `scripted_agent`; `UV_NO_EDITABLE=1 uv run python -m market_explorer.evaluation_gate --reports .local/evals/reports --commit <bf4616c full SHA>` | **23 passed**: 9 deterministic, 4 integration, 10 scripted; 0 failed/errors/skips, clean source and exact commit gate. Reports: `evals/reports`. |
+| Local rendered UI | `UV_NO_EDITABLE=1 uv run python scripts/browser-smoke.py --url http://127.0.0.1:8501 --browser-executable '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --expect-unavailable --screenshots .local/final-integration/ui-bf4616c` | Passed charts, moving average, zoom/legend, CSV, provenance, real scripted MCP, filters, all navigation and narrow layout; 0 JavaScript page errors. Saved desktop/narrow captures are standalone UI, with unavailable operations. |
+| YAML/workflows/shell | `uv run yamllint --strict .yamllint .github infra azure.yaml`; `.local/bin/actionlint -shellcheck= -pyflakes=`; `bash -n scripts/*.sh` | Passed. Helm Go templates remain outside generic YAML formatting. |
+| Helm and resource schemas | `bash scripts/validate-platform.sh` | Eight base profiles: 64 resources; full: 28; Azure app: 4. Strict validation: 0 invalid/errors/skips. Expected invalid values/missing CRDs fail. Local runs and actual CI manifests job passed. |
+| Monitoring static contracts | `promtool check rules infra/monitoring/alerts.json`; `promtool test rules infra/monitoring/rules.test.yaml`; `uv run python infra/monitoring/verify-static.py --rendered-stack .local/platform-validation/monitoring-stack.yaml` | Passed 5 rule definitions and rule fixtures, 8 actual decoded dashboard expressions, and rendered Service/CR/generated Secret/access contracts. Promtool 3.17.0. |
+| Source/dependency security | `bash scripts/security-check.sh`, locally and required CI | Gitleaks 8.30.1 local scan at 09b7471: 70 commits, 0 leaks. pip-audit 2.10.1: 81 applicable locked dependencies, 0 advisories, 0 audit skips. Later required CI also passed. No automatic fixes applied. |
+| Azure prerequisites/static validation | `make azure-doctor`; `make azure-validate` | Passed at 25b7d6f: az 2.74.0, azd 1.41.0, Bicep 0.50.24, Helm 3.19.0; exact-tag schema, Bicep contracts and shared chart. Authentication/provisioning are not established. |
+| Azure optional cloud commands | `make azure-check`; `make azure-verify`; `make azure-deploy`; `make azure-down` | All exit nonzero as **blocked**. Check/verify lack eight explicit sandbox variables; deploy/down have cloud mutation disabled. Selected JSON is saved in `docs/evidence/final-integration`. No cloud action ran. |
+| This Mac's container prerequisites | `make doctor` | **Blocked**, exit nonzero: unsupported Podman shim and no supported Docker Engine daemon. 8 host CPUs/16 GiB RAM do not overcome that blocker. Review UI owns port8501; demo ports remain free. |
+| Actual required GitHub Actions | [Run 50076161529](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076161529) at `bf4616c` | **All 11 jobs passed**, including image build/load, app-kind rollout, actual Service routing, browser/MCP and owned teardown; also security, Azure static and exact category aggregation. |
+| Actual optional full profile | [Run50076159932](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076159932) at `bf4616c` | **Passed** profile acceptance, completed rollout investigation, failed-new-revision/old-Service availability proof, rollback recovery, scenario cleanup and cluster teardown. Both agent reports have completed status and termination. |
+
+The app workflow runs `make doctor`, `make demo-up PROFILE=app` and `make demo-down`.
+The full workflow runs `make doctor PROFILE=full` and `make demo-up PROFILE=full`.
+`demo-up` invokes profile verification. The full workflow then invokes
+`bash scripts/incident-demo.sh prepare`, `break`, `collect`, `recover`, `cleanup`.
+All completed successfully. Actual full-profile observations: gateway counter2→5,
+application CSV counter8→9 and gauge520; 2 healthy scrape targets,5 healthy rule
+evaluations,13 expected RBAC decisions and actual allowed/denied network traffic
+in both desks. Broken revision generation2 retained one ready/available old replica;
+recovery generation3 had one updated/ready/available replica. Separate in-cluster
+Service HTTP and operator port-forward checks succeeded in both phases. Selected
+JSON and network probe results are saved in `docs/evidence/final-integration`.
+
+### Findings, independent review and earlier failures
+
+Actual CI initially exposed an unnecessary `rg` prerequisite (run 50062891591 at
+60f671d), then a deployed-browser failure despite a ready Pod (50063408887 at
+2794ad0). Subsequent required app runs 50064350050,50065999365,50070502828 and
+50072159436 passed. None of the failed required runs was relabelled as success.
+
+Full runs 50065997514 and50069951060 failed browser assertions after healthy
+rollout; their retained coarse stage metadata does not prove a more precise cause.
+Run 50067666631 passed the full deployed browser/MCP then failed monitoring.
+Superseded runs 50065438124 and50067339772 were cancelled, not passed.
+
+Independent review and execution corrected these concrete defects:
+
+- Azure version substring acceptance, malformed kubeconfig handling, incomplete
+  cleanup and absent rendered-app verification. 25 controlled Azure tests now cover
+  positive paths and version/scope/permission/timeout/malformed-output boundaries.
+- Lost SDK usage on interruption and callbacks, covered at the actual SDK boundary.
+- Substituted-image acceptance, pre-namespace CNI diagnostic loss, socket-only health
+  checks, cold browser assertion bounds and incomplete operational-view assertions.
+- Stale monitoring Service/CR/Secret names and a namespace-only gauge query that
+  included the gateway's zero registry alongside the app's 520 rows.
+- Optional synchronous gateway reads on every market rerender. Shared navigation is
+  configuration-only; operational pages still fetch and display actual evidence.
+  This is a real dependency fix, not proof of the sole cause of prior browser failures.
+- A missing required application Service dataplane gate. An owned-image allowed-client
+  Job does not join the app Service selector. The full profile additionally uses a
+  fixed operator-only exec from the real app Pod to the authenticated gateway Service.
+  Model tools and gateway RBAC were not expanded. Ten controlled routing tests and a
+  lifecycle failure-propagation test passed; shared 165s CLI and outer 180s bounds apply.
+- Run 50072158358 at `09b7471` passed the deployed browser/MCP, both live scrape targets,
+  all 5 rule evaluations, app gauge 520, app counter 8→9 and gateway counter 1→4, then
+  failed rejection RBAC checks. Installed kubectl help confirmed TYPE/NAME selects
+  a named resource. Explicit `--subresource` flags now test log/exec/attach/proxy,
+  require exact yes/no plus exit status, and reject an intentional permission leak
+  in a production Bash harness. The Role permissions were not relaxed.
+
+One local scripted case failed when its editable `.pth` file was marked
+UF_HIDDEN again. Workspace-only `chflags -R nohidden .venv` followed by actual rerun
+passed. The final UI also passed using `UV_NO_EDITABLE=1` and an installed workspace
+package, removing its dependency on that editable file. No global Python configuration
+or source import workaround was introduced.
+Independent workers reviewed Azure, SDK, routing, monitoring and documentation;
+[AI_USAGE](AI_USAGE.md) records their actual ownership and findings.
+
+[Full run50073840697](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50073840697)
+at `25b7d6f` passed profile acceptance but failed during the incident. It exposed stale-condition rollback checks
+and an incomplete diagnostic run passing the older independent-observation gate.
+Recovery now waits for the current generation, identity and strict readiness predicate.
+The scenario uses the same production MCP/runner with a deployment/events policy,
+three decisions and two tools. Status and termination must both be completed; partial
+answers now fail the incident gate. Four recovery-race tests and 16 collector tests
+passed, including a real MCP/controlled gateway round trip. General UI diagnostic
+policy remains separate; this focused scenario does not establish every possible
+metric/log investigation or live-model decision quality.
+
+### Remaining limits and optional commands
+
+No live model request, Azure sandbox authentication, AKS deployment, provisioning
+or deletion ran. Azure check/verify need the explicit sandbox variables listed in
+[the saved blocker](docs/evidence/final-integration/azure-check.json) and the
+[Azure guide](docs/AZURE.md); mutation/deletion need separate explicit opt-ins.
+The Azure verifier is implemented but unexecuted against AKS. Its API-server
+port-forward alone does not establish Azure ClusterIP dataplane behaviour.
+
+After separately approving credentials, model and a three-request budget, the
+unexecuted live check is:
+
+```sh
+BLUECREST_ENABLE_LIVE_EVAL=1 uv run python -m market_explorer.evaluation \
+  --category live_agent --allow-live --model APPROVED_MODEL \
+  --repetitions 1 --max-requests 3 --output .local/live-reports
+```
+
+This Mac's container runtime remains blocked; real container/kind evidence comes
+from ephemeral Linux CI, not an AKS deployment. Grafana dashboard JSON/queries were
+validated, but its live login/dashboard browser journey was not exercised. Rule
+evaluation health and fixtures do not assert live alert firing. No container OS vulnerability scanner
+was configured. Scans establish only their recorded scope. No general model-quality,
+production-availability, hostile-tenant isolation, replay/batch or exactly-once claim
+is inferred. The earlier sections below are historical and retain their original
+counts and verification limits.
+
+### Implementation commits
+
+These source commits follow the requested format and preserve existing history.
+The documentation/evidence commit follows this verified implementation revision.
+
+| Commit | Message |
+| --- | --- |
+| `2794ad0` | feat: remove unused runtime prerequisite blocking kind CI |
+| `436c0d2` | feat: verify configured SDK boundaries and retain interrupted usage |
+| `19b279e` | feat: connect bounded Azure commands to shared application deployment |
+| `3d74817` | feat: explain implemented stack and consolidate reviewer integration setup |
+| `93236c9` | feat: verify Azure resource and kubeconfig scope rejection |
+| `fead042` | feat: verify rendered Azure application and recover partial sandbox cleanup |
+| `cb90822` | feat: retain CNI diagnostics before application namespace creation |
+| `4b0cff9` | feat: retain sanitized browser failure evidence for deployed app checks |
+| `dafdaed` | feat: require credential-free Azure static validation in CI |
+| `179bbab` | feat: wait for application health before deployed browser verification |
+| `050663e` | feat: bind monitoring consumers to actual rendered chart resource names |
+| `e89b799` | feat: validate monitoring producer and consumer names in CI |
+| `0da7a47` | feat: keep monitoring contract regression lint clean |
+| `58c1085` | feat: retain full-profile browser failures and completed check stages |
+| `be37763` | feat: apply bounded assertion timeout to cold deployed browser checks |
+| `e8c975d` | feat: record staged monitoring evidence and isolate metric rendering checks |
+| `0a29412` | feat: separate workload status and targeted monitoring verification |
+| `70fd1bd` | feat: verify completed operational views and correct Grafana access links |
+| `b1799cf` | feat: scope monitoring sample verification to its emitting services |
+| `09b7471` | feat: keep market controls independent of optional operational API reads |
+| `d9c280e` | feat: prove application and gateway Service routing from the app network |
+| `446f06e` | feat: separate allowed-client Service proof from app gateway execution |
+| `ce80a62` | feat: bound aggregate routing verification within the coordinator deadline |
+| `3504ecc` | feat: require actual Service routing before deployed browser verification |
+| `25b7d6f` | feat: verify actual Kubernetes subresource permissions with explicit flags |
+| `279efd8` | feat: wait for the rollback generation before checking incident rollout |
+| `bf4616c` | feat: require completed bounded rollout investigation in incident evidence |
+
+>>>>>>> main
 
 ## Reviewer Kubernetes and trading-team milestone — 2026-12-17
 

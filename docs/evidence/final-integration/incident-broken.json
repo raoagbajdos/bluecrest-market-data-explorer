@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-17T14:37:55.847840+00:00",
+  "deployment_retrieved_at": "2026-12-17T14:37:32.768200+00:00",
+  "deployment_generation": 2,
+  "healthy_build_image": "bluecrest-market-explorer:demo-bf4616c0f59e",
+  "mode": "scripted decisions, real local observations; no live LLM",
+  "image": "bluecrest-deliberately-missing:invalid",
+  "observation": {
+    "observedGeneration": 2,
+    "replicas": 2,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1
+  },
+  "conditions": [
+    {
+      "type": "Available",
+      "status": "True",
+      "reason": "MinimumReplicasAvailable",
+      "lastUpdateTime": "2026-12-17T14:36:26Z"
+    },
+    {
+      "type": "Progressing",
+      "status": "False",
+      "reason": "ProgressDeadlineExceeded",
+      "lastUpdateTime": "2026-12-17T14:37:28Z"
+    }
+  ],
+  "ready_service_endpoints": 1,
+  "operator_port_forward_http": true,
+  "service_dataplane_http": true,
+  "connectivity_limit": "Separate operator port-forward and in-cluster Service DNS/HTTP checks",
+  "agent_scope": "Rollout deployment and events only; this scenario does not collect metrics or logs",
+  "agent_status": "completed",
+  "agent_termination": "completed",
+  "agent_facts": [
+    "incident-demo: 1 ready of 1 desired replicas; 1 updated.",
+    "incident-demo: latest observed rollout exceeded its progress deadline.",
+    "incident-demo: 1 replica(s) remain available; endpoint and client connectivity require separate checks."
+  ],
+  "agent_evidence_ids": [
+    "796a95758749b4bc99de",
+    "696bb63ae68b10672564"
+  ],
+  "recovery_requested_by_human": false,
+  "dataset": "Not used by synthetic incident HTTP server",
+  "agent_deployment_claim_matches_observation": true,
+  "failed_new_revision": true,
+  "verified": true
+}

@@ -4,11 +4,17 @@ flowchart TB
  C --> S[Scripted evaluations]
  C --> H[Helm and rule checks]
  C --> B[Browser smoke]
+ C --> A[Azure static schema and Bicep - no credentials]
+ C --> X[Secret and locked-dependency scans]
+ C --> K0[Ephemeral app kind deployment and teardown]
  D --> R[Category reports]
  I --> R
  S --> R
- H --> R
- B --> R
+ H --> G
+ B --> G
+ A --> G
+ X --> G
+ K0 --> G
  R --> G[Required-result aggregation]
  G -->|missing, failed, skipped or invalid required evidence| F[Fail]
  G -->|all required evidence valid| P[Pass]

@@ -31,7 +31,11 @@ these ports, host CPU/memory/disk and measured Docker-host CPU/memory separately
 8501/8080/9090/3000 are also reported as potentially occupied unrelated ports.
 It does not kill a listener. Stop your own conflicting forward before verification.
 
-No minimum hardware or startup timing is asserted from this blocked environment.
+This Mac's runtime remains blocked. The actual full-profile Linux CI pass used
+2 CPUs,8.32 GB RAM and Docker29.4.2 with cgroupv2; see the
+[saved doctor record](evidence/final-integration/github-full-doctor.json) and
+[executed results](../REPORT.md). This observed run is not a minimum hardware or
+startup-time guarantee.
 Full monitoring and Calico have additional consumption beyond application requests;
 inspect the actual doctor report and resource settings. Runtime-VM disk availability
 is not inferred from free host disk. Successful verification records must identify

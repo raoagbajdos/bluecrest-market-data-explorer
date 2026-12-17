@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-17T14:38:22.255725+00:00",
+  "deployment_retrieved_at": "2026-12-17T14:37:59.636540+00:00",
+  "deployment_generation": 3,
+  "healthy_build_image": "bluecrest-market-explorer:demo-bf4616c0f59e",
+  "mode": "scripted decisions, real local observations; no live LLM",
+  "image": "bluecrest-market-explorer:demo-bf4616c0f59e",
+  "observation": {
+    "observedGeneration": 3,
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "readyReplicas": 1,
+    "availableReplicas": 1
+  },
+  "conditions": [
+    {
+      "type": "Available",
+      "status": "True",
+      "reason": "MinimumReplicasAvailable",
+      "lastUpdateTime": "2026-12-17T14:36:26Z"
+    },
+    {
+      "type": "Progressing",
+      "status": "True",
+      "reason": "NewReplicaSetAvailable",
+      "lastUpdateTime": "2026-12-17T14:37:56Z"
+    }
+  ],
+  "ready_service_endpoints": 1,
+  "operator_port_forward_http": true,
+  "service_dataplane_http": true,
+  "connectivity_limit": "Separate operator port-forward and in-cluster Service DNS/HTTP checks",
+  "agent_scope": "Rollout deployment and events only; this scenario does not collect metrics or logs",
+  "agent_status": "completed",
+  "agent_termination": "completed",
+  "agent_facts": [
+    "incident-demo: 1 ready of 1 desired replicas; 1 updated."
+  ],
+  "agent_evidence_ids": [
+    "e8d09f5394622e5cf7e6",
+    "5b19a6a52727386d29e8"
+  ],
+  "recovery_requested_by_human": true,
+  "dataset": "Not used by synthetic incident HTTP server",
+  "agent_deployment_claim_matches_observation": true,
+  "failed_new_revision": false,
+  "verified": true
+}

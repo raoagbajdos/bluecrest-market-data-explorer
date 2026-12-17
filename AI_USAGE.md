@@ -180,6 +180,7 @@ changed. Full suite, profile renders, browser checks and all actual Make failure
 are recorded in REPORT.md. No Azure provisioning, chargeable infrastructure, live
 model call, public publishing, remote workflow dispatch or push occurred.
 
+<<<<<<< HEAD
 ## Lifecycle design and documentation session — 2026-12-17
 
 The user asked ChatGPT to inspect the connected repository and prepare a Codex
@@ -222,3 +223,80 @@ evidence; their status must be read from the corresponding commit checks.
 Earlier runtime test counts remain historical; this session's documentation checks
 are recorded separately in REPORT.md. No exact coding-assistant model identifier
 or subscription entitlement is inferred.
+=======
+
+## Final integration pass — 2026-12-17
+
+The full prompt is preserved in docs/FINAL_INTEGRATION_REQUEST.md. Starting main
+was clean at60f671d, with private origin tracking configured by the preceding
+authorized push repair. Coordinator inventoried actual source/lock/configuration,
+profiles, SDK/MCP paths, workflows and prior evidence; plans were not assumed live.
+Native workers owned Azurecontroller/tests/schema/docs, SDKprovider/tests/docs,
+and README consolidation. Coordinator owned Make/CI/security/runtime integration,
+execution evidence and final handover. These are actual role summaries, not invented
+transcripts or benchmark scores.
+
+Key instructions were one existing OpenAI SDK/application loop, same Helm/Bicep,
+explicit sandbox identity, controlled realSDK transport, offline tests without live
+models, no cloud provisioning and independent read-only review. Azure review
+identified malformed kubeconfig shape, substringversion, cleanup requiringmissing
+children and absent application verification. Positive production-path tests and
+fixedscope browser verification were added without weakening expectations. SDK
+review found lost receivedusage on interruption/progressfailure and fixed it with
+actual AsyncOpenAI MockTransport tests. README review found staleports/toolstatus
+and distinguished gatewaybearertoken from Kubernetescredentials.
+
+Actual GitHub runs exposed an unnecessary rg prerequisite, then a deployed-browser
+failure despite a readyPod. Coordinator fixed prerequisites, added sanitized browser
+failure artefacts, exactlocalimage checks and CNI-stage metadata. Required failed
+gates were retained; no skip/continue-on-error was added to manufacture success.
+Security tools used pinned public releases/checksums and no automatic dependency
+fixes; all findings/results and limits are in REPORT.md. Prior .azure preparation
+remained static-only; no full skill validation/provisioning status was fabricated.
+No secrets were printed, no Azure/model resources created, no paid live call made
+and no unrelated user changes existed at start. Commits preserve history and are
+pushed only to the already authorized private repository.
+
+Independent follow-up review found monitoring consumer names disagreed with actual
+Helm output and the shared gauge included both application and gateway registries.
+Rendered-contract validation and a two-service scrape fixture corrected these.
+The coordinator removed optional gateway I/O from shared market rerenders; a
+separate reviewer checked the diff and reran all12 UI tests. The reviewer did not
+claim this was the sole cause of earlier hosted browser failures. Cold-browser
+assertion bounds were fixed using the installed Playwright Python API; no required
+assertions were removed. Full deployment failures and cancelled reruns remain
+visible alongside later results, without relabelling them as successful.
+
+A further independent review found the application Service dataplane check was
+implemented in a legacy script but absent from the required lifecycle. The Azure
+worker implemented an allowed-client Job plus an operator-only gateway probe from
+the application Pod; the SDK worker checked the real response shape and reran
+27 focused tests independently. The coordinator added required ordering, failure
+checkpoints and safe CI uploads. Full-run stage evidence then isolated a verifier
+bug: TYPE/NAME authorization syntax was testing a named Pod rather than the proxy
+subresource. Installed kubectl help confirmed the explicit flag; the monitoring
+worker added an actual Bash harness that rejects an intentional permission leak.
+RBAC permissions were not relaxed, and no arbitrary exec capability entered model
+interfaces. The final REPORT distinguishes controlled tests from actual cluster runs.
+
+Actual full run50073840697 passed all profile checks but failed during recovery:
+rollout status immediately observed the previous ProgressDeadlineExceeded condition
+after undo. The Azure worker added a wait for the current generation's unchanged,
+strict recovery predicate; the SDK worker independently reviewed it. The same run
+exposed a partial diagnostic-agent timeout being accepted by the older observation
+gate. A rollout-specific scripted policy now gathers deployment/events through the
+same production runner and MCP with fewer allowed calls, unchanged deadlines, and
+mandatory completed status/termination. An actual controlled HTTP/MCP test and
+partial-status rejection tests cover this stronger gate; no assertion was removed.
+The final review UI was also tested using uv's non-editable workspace installation
+to avoid this Mac's repeatedly hidden editable .pth file. No source path workaround,
+global environment setting, new dependency or provider change was introduced.
+
+Final actual full run50076159932 atbf4616c passed profile acceptance, completed
+rollout-specific investigations in broken/recovered states, strict generation3
+recovery, scenario cleanup and owned cluster teardown. Both incident reports now
+require and record completed status/termination; prior timeout/failure runs remain
+historical evidence. Required run50076161529 also passed all11 jobs. The saved
+reports preserve those source identities; later documentation commits do not
+rewrite the evaluated SHA.
+>>>>>>> main

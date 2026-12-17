@@ -174,3 +174,24 @@ def test_numeric_overflow_is_visible_without_crashing_ui(monkeypatch, tmp_path):
     assert any("finite numeric range" in item.value for item in app.warning)
     assert not app.get("plotly_chart")
     assert not app.metric
+
+
+def test_market_rerenders_do_not_depend_on_operations_gateway(monkeypatch):
+    calls = []
+
+    def call(operation, arguments=None):
+        calls.append(operation)
+        return {"state": "unavailable", "data": None}
+
+    monkeypatch.setattr("market_explorer.ops_views.call", call)
+    app = AppTest.from_file(Path("src/market_explorer/app.py").resolve()).run(timeout=30)
+    app.sidebar.slider[0].set_value(2).run(timeout=30)
+    assert not app.exception
+    assert len(app.metric) == 6
+    assert len(app.get("plotly_chart")) == 2
+    assert calls == []
+    assert not any("Monitoring: connected" in item.value for item in app.caption)
+    app.sidebar.radio[0].set_value("Performance").run(timeout=30)
+    assert not app.exception
+    assert calls
+    assert any("Unavailable" in item.value for item in app.info)

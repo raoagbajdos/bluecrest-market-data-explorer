@@ -1,0 +1,11 @@
+{
+  "outcome": "passed",
+  "tool_versions": {
+    "az": "2.74.0",
+    "azd": "1.41.0",
+    "bicep": "0.50.24",
+    "helm": "3.19.0"
+  },
+  "authentication": "not tested",
+  "action": "doctor"
+}

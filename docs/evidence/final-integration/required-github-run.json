@@ -1,0 +1,64 @@
+{
+  "databaseId": 50076161529,
+  "headSha": "bf4616c0f59e76816c3366c32b9e99f75e4b3aa8",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50076161529",
+  "jobs": [
+    {
+      "name": "manifests-rules",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "azure-static",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "python-browser",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "local-kind",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "source-security",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "sdk-mcp",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "yaml-workflows",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "evaluation-contracts (integration)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "evaluation-contracts (scripted_agent)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "evaluation-contracts (deterministic)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "required-results",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
+}

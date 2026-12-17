@@ -40,5 +40,11 @@ jobs:
             .local/demo/doctor.json
             .local/demo/verification.json
             .local/demo/diagnostics.json
+            .local/evidence/service-routing.json
+            .local/demo/screenshots/*.png
+            .local/demo/screenshots/failure.json
+            .local/evidence/monitoring-checks.json
+            .local/evidence/monitoring-browser/*.png
+            .local/evidence/monitoring-browser/failure.json
             .local/evidence/incidents/*.json
             .local/evidence/desks/*.txt

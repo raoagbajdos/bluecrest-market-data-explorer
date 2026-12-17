@@ -630,6 +630,20 @@ class Demo:
         ):
             raise DemoError("Single-replica application is not updated and available")
         report["checks"]["rollout"] = "passed"
+        report["active_check"] = "service_routing"
+        self.save("verification.json", report)
+        self.command(
+            "uv",
+            "run",
+            "python",
+            "scripts/verify-service-routing.py",
+            "--profile",
+            profile,
+            timeout=180,
+        )
+        report["checks"]["service_routing"] = "passed"
+        report["active_check"] = "browser"
+        self.save("verification.json", report)
         # A live rendered chart test checks the application, not only its HTML shell.
         with self.forward("app") as url:
             args = [
@@ -652,14 +666,20 @@ class Demo:
                 args += ["--expect-unavailable"]
             self.command(*args, timeout=180)
         report["checks"]["browser_and_actual_mcp"] = "passed"
+        report["active_check"] = "monitoring" if profile == "full" else "complete"
+        self.save("verification.json", report)
         if profile == "full":
             self.command("bash", "scripts/verify-observability.sh", timeout=360)
+            report["checks"]["monitoring"] = "passed"
+            report["active_check"] = "desks"
+            self.save("verification.json", report)
             self.command("bash", "scripts/verify-desks.sh", timeout=360)
             report["checks"].update(monitoring="passed", desk_rbac_and_actual_network="passed")
         else:
             report["checks"].update(
                 monitoring="not applicable to app profile", desks="not applicable to app profile"
             )
+        report["active_check"] = "complete"
         report["passed"] = True
         report["finished_at"] = now()
         self.save("verification.json", report)

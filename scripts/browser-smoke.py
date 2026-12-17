@@ -16,6 +16,11 @@ def main():
     parser.add_argument("--browser-executable", help="Use an installed Chromium/Chrome executable")
     parser.add_argument("--screenshots", help="Directory for actual desktop and narrow captures")
     parser.add_argument(
+        "--metrics-only",
+        action="store_true",
+        help="Trigger a real chart/CSV load for scrape verification; no investigation or full UI claim",
+    )
+    parser.add_argument(
         "--expect-unavailable", action="store_true", help="Assert explicit monitoring outage states"
     )
     args = parser.parse_args()
@@ -23,11 +28,32 @@ def main():
         parser.error("The smoke test only targets a local dashboard")
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True, executable_path=args.browser_executable)
+        try:
+            browser = playwright.chromium.launch(
+                headless=True, executable_path=args.browser_executable
+            )
+        except Exception as exc:
+            if args.screenshots:
+                directory = Path(args.screenshots)
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / "failure.json").write_text(
+                    json.dumps(
+                        {
+                            "stage": "browser launch",
+                            "error_type": type(exc).__name__,
+                        },
+                        indent=2,
+                    )
+                    + "\n"
+                )
+            raise
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.set_default_timeout(30000)
+        # Locator assertions have a separate 5s default in pinned Playwright.
+        # Keep the intended 30s UI bound for cold imports and live gateway reads.
+        expect.set_options(timeout=30000)
         stage = "health"
         health_status = None
         try:
@@ -47,6 +73,12 @@ def main():
                 page.screenshot(
                     path=str(Path(args.screenshots) / "markets-desktop.png"), full_page=True
                 )
+            if args.metrics_only:
+                assert not errors, errors
+                print(
+                    "PASS: targeted rendered charts and CSV load; no model investigation requested"
+                )
+                return
             stage = "market controls"
             expect(plots.first).to_contain_text("CREST_A 20-observation mean")
             # Selected chips must remain readable against the navy sidebar.
@@ -70,6 +102,7 @@ def main():
             assert contrast >= 4.5, f"Instrument chip text contrast is {contrast:.2f}:1"
 
             # Change the actual widget and wait for updated Plotly trace names.
+            stage = "moving average control"
             slider = page.get_by_role("slider")
             slider.focus()
             slider.press("Home")
@@ -77,6 +110,7 @@ def main():
             expect(plots.first).to_contain_text("CREST_A 2-observation mean")
 
             # Exercise Plotly's modebar and legend in the rendered browser.
+            stage = "chart zoom and legend"
             plots.first.hover()
             zoom = plots.first.get_by_role("button", name="Zoom in", exact=True)
             before_zoom = plots.first.evaluate("plot => plot._fullLayout.xaxis.range.slice()")
@@ -93,6 +127,7 @@ def main():
             )
             plots.first.locator(".legendtoggle").first.click()
 
+            stage = "CSV download"
             with page.expect_download() as saved:
                 page.get_by_role("button", name="Download selected CSV").click()
             download = saved.value
@@ -102,10 +137,12 @@ def main():
             assert len(rows) == 520
             assert {row["symbol"] for row in rows} == {"CREST_A", "CREST_B"}
 
+            stage = "data provenance"
             page.get_by_role("tab", name="Data quality & provenance").click()
             expect(
                 page.get_by_text("CSV schema, finite positive prices", exact=False)
             ).to_be_visible()
+            stage = "scripted MCP investigation"
             page.get_by_role("tab", name="Ask about this dataset").click()
             # Refuse a paid/live investigation if the server was misconfigured.
             expect(
@@ -118,6 +155,7 @@ def main():
             expect(page.get_by_text('"compare_symbols"', exact=True)).to_be_visible()
 
             # Remove one instrument through the actual multiselect keyboard UI.
+            stage = "instrument filter"
             instruments = page.get_by_role("combobox").first
             instruments.focus()
             instruments.press("Backspace")
@@ -135,6 +173,12 @@ def main():
             ):
                 page.get_by_test_id("stSidebar").get_by_text(screen, exact=True).click()
                 expect(page.get_by_role("heading", name=screen, exact=True)).to_be_visible()
+                if screen in {"Kubernetes", "Performance"}:
+                    # Both render this link after their bounded data requests.
+                    # A heading alone can appear before a later Python failure.
+                    expect(
+                        page.get_by_role("link", name="Open Grafana dashboard", exact=True)
+                    ).to_be_visible()
                 if args.expect_unavailable and screen in {"Kubernetes", "Performance"}:
                     expect(page.get_by_text("Unavailable ·", exact=False).first).to_be_visible()
                 if screen == "Quality & Evals":

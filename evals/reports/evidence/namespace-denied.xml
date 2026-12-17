@@ -1,1 +1,1 @@
-<testsuite name="namespace-denied" tests="1"><testcase name="test_scope_and_no_default_credentials" time="0.002" /></testsuite>
+<testsuite name="namespace-denied" tests="1"><testcase name="test_scope_and_no_default_credentials" time="0.006" /></testsuite>

@@ -10,7 +10,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.request import urlopen
 
-from market_explorer.ops_agent import ScriptedProvider, investigate
+from market_explorer.budget import ExecutionBudget, Limits
+from market_explorer.ops_agent import investigate
+from market_explorer.provider import ScriptedSteps
 
 ROOT = Path(__file__).resolve().parents[1]
 K = [
@@ -22,6 +24,36 @@ K = [
     "-n",
     "bluecrest",
 ]
+
+
+class RolloutProvider(ScriptedSteps):
+    """Scenario-specific choices, using the unchanged production MCP/tool runner."""
+
+    mode = "Scripted rollout investigation — no LLM used."
+
+    def __init__(self):
+        super().__init__(
+            [
+                {"tool": "get_deployment_details", "arguments": {"workload_id": "incident-demo"}},
+                {"tool": "get_recent_events", "arguments": {"workload_id": "incident-demo"}},
+                {"final": True},
+            ]
+        )
+
+
+async def investigate_rollout():
+    provider = RolloutProvider()
+    answer = await investigate(
+        "Explain the incident-demo rollout from permitted deployment and event evidence",
+        workload_id="incident-demo",
+        provider=provider,
+        budget=ExecutionBudget(
+            Limits(model_requests=3, tool_calls=2), scope={"workload_id": "incident-demo"}
+        ),
+    )
+    if answer["status"] == "completed":
+        provider.assert_consumed()
+    return answer
 
 
 def resource(kind, name):
@@ -97,7 +129,15 @@ def service_dataplane(image):
 
 
 def verified_observation(
-    *, connected, dataplane, ready_endpoints, available, expected_phase, matching_fact
+    *,
+    connected,
+    dataplane,
+    ready_endpoints,
+    available,
+    expected_phase,
+    matching_fact,
+    agent_status,
+    agent_termination,
 ):
     """Every independent observation is required; endpoint presence cannot replace HTTP."""
     return bool(
@@ -107,6 +147,8 @@ def verified_observation(
         and available > 0
         and expected_phase
         and matching_fact
+        and agent_status == "completed"
+        and agent_termination == "completed"
     )
 
 
@@ -200,13 +242,7 @@ def main():
         if not os.environ.get("OPS_GATEWAY_TOKEN"):
             os.environ["OPS_GATEWAY_TOKEN"] = Path(".local/ops-token").read_text().strip()
         os.environ["OPS_AGENT_MODE"] = "scripted"
-        answer = asyncio.run(
-            investigate(
-                "Explain the incident-demo rollout from permitted evidence",
-                workload_id="incident-demo",
-                provider=ScriptedProvider(),
-            )
-        )
+        answer = asyncio.run(investigate_rollout())
     finally:
         for process in (forward, gateway):
             if process:
@@ -242,7 +278,9 @@ def main():
         "operator_port_forward_http": connected,
         "service_dataplane_http": dataplane,
         "connectivity_limit": "Separate operator port-forward and in-cluster Service DNS/HTTP checks",
+        "agent_scope": "Rollout deployment and events only; this scenario does not collect metrics or logs",
         "agent_status": answer["status"],
+        "agent_termination": answer.get("termination_reason"),
         "agent_facts": answer.get("facts", []),
         "agent_evidence_ids": [row.get("evidence_id") for row in answer.get("evidence", [])],
         "recovery_requested_by_human": recovered,
@@ -267,6 +305,8 @@ def main():
         available=status.get("availableReplicas", 0),
         expected_phase=expected_phase,
         matching_fact=report["agent_deployment_claim_matches_observation"],
+        agent_status=answer["status"],
+        agent_termination=answer.get("termination_reason"),
     )
     output = Path(".local/evidence/incidents")
     output.mkdir(parents=True, exist_ok=True)
