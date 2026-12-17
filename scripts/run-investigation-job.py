@@ -19,6 +19,11 @@ def execute(demo, workload: str) -> dict:
     if state.get("status") != "installed" or state.get("profile") != "full":
         raise ValueError("An installed owned full profile is required")
     image = state["image"]
+    deployed = json.loads(
+        demo.kube("-n", "bluecrest", "get", "deployment", "market-explorer", "-o", "json")
+    )
+    if [c["image"] for c in deployed["spec"]["template"]["spec"]["containers"]] != [image]:
+        raise ValueError("Recorded application image does not match deployment")
     repository, tag = image.rsplit(":", 1)
     rendered = demo.command(
         "helm",
@@ -50,6 +55,14 @@ def execute(demo, workload: str) -> dict:
             or (r["kind"] == "NetworkPolicy" and r["metadata"]["name"] == "ops-gateway")
         )
     ]
+    for resource in resources:
+        kind, name = resource["kind"], resource["metadata"]["name"]
+        if kind != "Job":
+            verify_existing_resource(demo, kind, name, state["owner"])
+        if name == "ops-investigator":
+            resource["metadata"].setdefault("labels", {}).update(
+                {"bluecrest.demo/owner": state["owner"], "demo-purpose": "investigation"}
+            )
     job = next(r for r in resources if r["kind"] == "Job")
     job["metadata"]["labels"]["bluecrest.demo/owner"] = state["owner"]
     previous = demo.kube(
@@ -102,13 +115,76 @@ def execute(demo, workload: str) -> dict:
     if len(reports) != 1:
         raise ValueError("Worker did not emit exactly one report")
     result = reports[0]
-    if result.get("status") != "completed" or not result.get("execution", {}).get("release"):
-        raise ValueError("Worker did not produce completed release evidence")
+    validate_worker_report(result, workload, state)
+    pods = json.loads(
+        demo.kube("-n", "bluecrest", "get", "pods", "-l", "job-name=ops-investigator", "-o", "json")
+    )["items"]
+    if len(pods) != 1 or [c["image"] for c in pods[0]["spec"]["containers"]] != [image]:
+        raise ValueError("Worker image differs from owned build")
+    actual_job = json.loads(
+        demo.kube("-n", "bluecrest", "get", "job", "ops-investigator", "-o", "json")
+    )
+    uid = actual_job.get("metadata", {}).get("uid")
+    if not uid or not any(
+        r.get("kind") == "Job" and r.get("uid") == uid
+        for r in pods[0]["metadata"].get("ownerReferences", [])
+    ):
+        raise ValueError("Worker Pod ownership mismatch")
+    app_pods = json.loads(
+        demo.kube("-n", "bluecrest", "get", "pods", "-l", "app=market-explorer", "-o", "json")
+    )["items"]
+    expected_ids = {
+        c.get("imageID")
+        for pod in app_pods
+        for c in pod.get("status", {}).get("containerStatuses", [])
+        if c.get("ready")
+    }
+    actual_ids = {c.get("imageID") for c in pods[0].get("status", {}).get("containerStatuses", [])}
+    if not actual_ids or None in actual_ids or actual_ids != expected_ids:
+        raise ValueError("Worker runtime image digest differs from ready application")
     path = demo.root / ".local/evidence/investigation-job.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     verify_network(demo, state, job)
     return result
+
+
+def verify_existing_resource(demo, kind: str, name: str, owner: str) -> None:
+    raw = demo.kube("-n", "bluecrest", "get", kind, name, "--ignore-not-found", "-o", "json")
+    if not raw:
+        return
+    metadata = json.loads(raw).get("metadata", {})
+    if name == "ops-gateway" and kind == "NetworkPolicy":
+        annotations = metadata.get("annotations", {})
+        if (
+            annotations.get("meta.helm.sh/release-name") == "market-explorer"
+            and annotations.get("meta.helm.sh/release-namespace") == "bluecrest"
+            and metadata.get("labels", {}).get("app.kubernetes.io/managed-by") == "Helm"
+        ):
+            return
+    elif (
+        metadata.get("labels", {}).get("bluecrest.demo/owner") == owner
+        and metadata.get("labels", {}).get("demo-purpose") == "investigation"
+    ):
+        return
+    raise ValueError("Refusing unrelated investigation resource")
+
+
+def validate_worker_report(result: dict, workload: str, state: dict) -> None:
+    from market_explorer.agent_release import load_release
+    from market_explorer.result_models import validate_incident_output
+
+    if result.get("status") != "completed" or result.get("termination_reason") != "completed":
+        raise ValueError("Worker did not complete")
+    expected = load_release(role="operations", release_id="operations-1.0.0").identity()
+    if result.get("release") != expected or result.get("execution", {}).get("release") != expected:
+        raise ValueError("Worker release identity mismatch")
+    if result["execution"].get("commit") != state.get("commit"):
+        raise ValueError("Worker build commit mismatch")
+    period = result.get("observation_period", {})
+    validate_incident_output(
+        result, workload, {"start": period.get("start"), "end": period.get("end")}
+    )
 
 
 NETWORK_PROBE = r"""import json, os, socket
@@ -128,10 +204,20 @@ for name, host, port in [('api_denied','kubernetes.default.svc',443),('cross_nam
     try:
         with socket.create_connection((address,port),timeout=3):
             checks[name] = False
-    except (TimeoutError, OSError):
+    except TimeoutError:
         checks[name] = True
+    except OSError:
+        checks[name] = False
 print(json.dumps(checks))
 if len(checks) != 6 or not all(checks.values()): raise SystemExit(1)
+"""
+
+
+CONTROL_PROBE = """import json,socket
+checks={}
+for name,host,port in [('api','kubernetes.default.svc',443),('desk','desk-feed.desk-aurora.svc',8501),('prometheus','bluecrest-monitoring-kube-prometheus.monitoring.svc',9090)]:
+    with socket.create_connection((socket.gethostbyname(host),port),timeout=3): checks[name]=True
+print(json.dumps(checks))
 """
 
 
@@ -153,6 +239,50 @@ def verify_network(demo, state, job):
         demo.kube(
             "-n", "bluecrest", "delete", "job", name, "--wait=true", "--timeout=30s", timeout=35
         )
+    control = copy.deepcopy(probe)
+    control["metadata"]["name"] = "ops-investigator-control-proof"
+    verify_existing_resource(demo, "Job", control["metadata"]["name"], state["owner"])
+    previous_control = demo.kube(
+        "-n",
+        "bluecrest",
+        "get",
+        "job",
+        control["metadata"]["name"],
+        "--ignore-not-found",
+        "-o",
+        "json",
+    )
+    if previous_control:
+        demo.kube(
+            "-n",
+            "bluecrest",
+            "delete",
+            "job",
+            control["metadata"]["name"],
+            "--wait=true",
+            "--timeout=30s",
+            timeout=35,
+        )
+    control["spec"]["template"]["metadata"]["labels"] = {"app": "ops-investigator-control"}
+    container = control["spec"]["template"]["spec"]["containers"][0]
+    container["command"] = ["python", "-c", CONTROL_PROBE]
+    container.pop("args", None)
+    container["env"] = [{"name": "HOME", "value": "/tmp"}]
+    demo.kube("-n", "bluecrest", "create", "-f", "-", input=json.dumps(control), timeout=20)
+    demo.kube(
+        "-n",
+        "bluecrest",
+        "wait",
+        "--for=condition=complete",
+        "job/" + control["metadata"]["name"],
+        "--timeout=60s",
+        timeout=65,
+    )
+    positive = json.loads(
+        demo.kube("-n", "bluecrest", "logs", "job/" + control["metadata"]["name"], timeout=10)
+    )
+    if positive != {"api": True, "desk": True, "prometheus": True}:
+        raise ValueError("Destination positive controls unavailable")
     probe["spec"]["activeDeadlineSeconds"] = 60
     probe["spec"]["template"]["spec"]["containers"][0]["command"] = ["python", "-c", NETWORK_PROBE]
     probe["spec"]["template"]["spec"]["containers"][0].pop("args", None)

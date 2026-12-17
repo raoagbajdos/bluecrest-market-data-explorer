@@ -53,3 +53,21 @@ new run. A failing network proof keeps the operator command nonzero.
 Executed offline verification: four focused worker boundary/rendered-chart tests
 passed (3.07s); Ruff lint/format and diff whitespace checks passed. These tests
 establish configuration and early rejection, not a live Job or CNI enforcement.
+
+Operator verification additionally checks the report's typed incident schema,
+semantic facts/references, requested workload, complete termination, complete
+release identity and recorded build commit. It binds the actual Job-owned Pod's
+runtime image ID to the ready application image ID. Existing worker identities or
+policies must carry this repository's ownership labels; the gateway policy must
+be owned by the known Helm release before it can be refreshed.
+
+Before negative network probes, a separate token-free operator control Job
+establishes TCP reachability of the API, desk and Prometheus targets. That control
+has a distinct label and no gateway credential. Negative worker probes accept
+only connection timeouts as evidence of a drop: connection refusal, DNS failure
+or HTTP rejection cannot masquerade as CNI isolation. This local control Job is
+not the restricted worker and is not an enterprise network design.
+
+Review follow-up: nine focused tests passed (4.37s), including foreign identity/
+policy rejection, forged completed-result rejection and connection-refusal failure.
+Actual traffic acceptance still requires the supported named-cluster run.

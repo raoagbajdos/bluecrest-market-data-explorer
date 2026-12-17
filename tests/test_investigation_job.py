@@ -84,3 +84,85 @@ async def test_live_and_unapproved_workloads_fail_before_startup(monkeypatch):
     monkeypatch.setenv("OPS_AGENT_MODE", "live")
     with pytest.raises(ValueError, match="Hosted"):
         await run("market-explorer")
+
+
+def operator_module():
+    import runpy
+
+    return runpy.run_path(str(Path("scripts/run-investigation-job.py").resolve()))
+
+
+@pytest.mark.parametrize(
+    "kind,name",
+    [
+        ("ServiceAccount", "ops-investigator"),
+        ("NetworkPolicy", "ops-investigator"),
+        ("NetworkPolicy", "ops-gateway"),
+    ],
+)
+def test_operator_never_adopts_foreign_identity_or_policy(kind, name):
+    from types import SimpleNamespace
+
+    module = operator_module()
+    demo = SimpleNamespace(kube=lambda *a, **k: '{"metadata":{"labels":{}}}')
+    with pytest.raises(ValueError, match="unrelated"):
+        module["verify_existing_resource"](demo, kind, name, "owned")
+
+
+def test_truthy_release_is_not_completed_semantic_evidence(monkeypatch):
+    from types import SimpleNamespace
+
+    from market_explorer import agent_release
+
+    module = operator_module()
+    monkeypatch.setattr(
+        agent_release,
+        "load_release",
+        lambda **k: SimpleNamespace(identity=lambda: {"digest": "fixture"}),
+    )
+    payload = {
+        "status": "completed",
+        "termination_reason": "completed",
+        "release": {"digest": "fixture"},
+        "execution": {"release": {"digest": "fixture"}, "commit": "fixture"},
+    }
+    with pytest.raises(ValueError):
+        module["validate_worker_report"](payload, "incident-demo", {"commit": "fixture"})
+
+
+def test_connection_refusal_is_not_network_policy_denial(monkeypatch, capsys):
+    import socket
+    import urllib.request
+    from urllib.error import HTTPError
+
+    module = operator_module()
+
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            return b'{"state":"connected"}'
+
+    def request(req, timeout):
+        if req.full_url.endswith("get_deployment_details"):
+            raise HTTPError(req.full_url, 400, "rejected", {}, None)
+        return Response()
+
+    monkeypatch.setenv("OPS_GATEWAY_TOKEN", "fixture-only")
+    monkeypatch.setattr(urllib.request, "urlopen", request)
+    monkeypatch.setattr(socket, "gethostbyname", lambda _: "127.0.0.1")
+    monkeypatch.setattr(
+        socket,
+        "create_connection",
+        lambda *a, **k: (_ for _ in ()).throw(ConnectionRefusedError("not a policy drop")),
+    )
+    with pytest.raises(SystemExit) as e:
+        exec(compile(module["NETWORK_PROBE"], "<fixed probe>", "exec"), {})
+    assert e.value.code == 1
+    assert not json.loads(capsys.readouterr().out)["api_denied"]
