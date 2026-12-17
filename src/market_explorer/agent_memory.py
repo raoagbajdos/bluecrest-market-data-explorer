@@ -16,7 +16,24 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from market_explorer.data_release import ADVICE_CODES, POLICY_VERSION, SYMPTOMS, digest
+from market_explorer.data_release import ADVICE_CODES, SYMPTOMS, digest
+
+MEMORY_POLICY_VERSION = "reviewed-memory-v2"
+LEGACY_SCOPE = "legacy-local"
+LEGACY_POLICIES = frozenset({"structured-v1", "reviewed-memory-v1"})
+
+
+def _scope_valid(environment: str, workload_id: str, cluster_ref: str, workload_ref: str) -> bool:
+    if environment not in {"kind-bluecrest-demo", "dev", "uat", "prod"} or workload_id not in {
+        "market-explorer",
+        "incident-demo",
+    }:
+        return False
+    if cluster_ref == workload_ref == LEGACY_SCOPE:
+        return environment == "kind-bluecrest-demo"
+    return all(
+        isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for v in (cluster_ref, workload_ref)
+    )
 
 
 @dataclass(frozen=True)
@@ -24,19 +41,22 @@ class MemoryScope:
     environment: str
     workload_id: str
     principal: str = "local-reviewer"
+    cluster_ref: str = LEGACY_SCOPE
+    workload_ref: str = LEGACY_SCOPE
 
     def __post_init__(self):
-        if self.environment != "kind-bluecrest-demo" or self.workload_id not in {
-            "market-explorer",
-            "incident-demo",
-        }:
+        if not _scope_valid(
+            self.environment, self.workload_id, self.cluster_ref, self.workload_ref
+        ):
             raise ValueError("Memory scope is not approved")
 
 
 class Lesson(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     identity: str = Field(pattern=r"^[a-f0-9]{32}$")
-    environment: Literal["kind-bluecrest-demo"]
+    environment: Literal["kind-bluecrest-demo", "dev", "uat", "prod"]
+    cluster_ref: str = LEGACY_SCOPE
+    workload_ref: str = LEGACY_SCOPE
     workload_id: Literal["market-explorer", "incident-demo"]
     symptom: str
     advice_codes: list[str] = Field(min_length=1, max_length=4)
@@ -45,7 +65,7 @@ class Lesson(BaseModel):
     created_at: datetime
     expires_at: datetime
     status: Literal["pending", "approved", "revoked"] = "pending"
-    policy_version: str = POLICY_VERSION
+    policy_version: str = "structured-v1"
 
     @model_validator(mode="after")
     def policy(self):
@@ -59,9 +79,15 @@ class Lesson(BaseModel):
             or self.expires_at <= self.created_at
         ):
             raise ValueError("Invalid memory lifetime")
-        if self.policy_version != POLICY_VERSION or (
-            self.status == "approved" and not self.reviewer
+        if not _scope_valid(
+            self.environment, self.workload_id, self.cluster_ref, self.workload_ref
         ):
+            raise ValueError("Memory scope is not approved")
+        legacy = self.cluster_ref == self.workload_ref == LEGACY_SCOPE
+        valid_policy = self.policy_version == MEMORY_POLICY_VERSION or (
+            legacy and self.policy_version in LEGACY_POLICIES
+        )
+        if not valid_policy or (self.status == "approved" and not self.reviewer):
             raise ValueError("Memory approval or policy invalid")
         if self.reviewer and self.reviewer not in {"local-reviewer", "demo-reviewer"}:
             raise ValueError("Invalid demonstration reviewer")
@@ -142,6 +168,9 @@ class MemoryStore:
         content = dict(
             environment=scope.environment,
             workload_id=scope.workload_id,
+            cluster_ref=scope.cluster_ref,
+            workload_ref=scope.workload_ref,
+            policy_version=MEMORY_POLICY_VERSION,
             symptom=symptom,
             advice_codes=advice_codes,
             evidence_refs=evidence_refs,
@@ -213,6 +242,8 @@ class MemoryStore:
                 if r.status == "approved"
                 and r.environment == scope.environment
                 and r.workload_id == scope.workload_id
+                and r.cluster_ref == scope.cluster_ref
+                and r.workload_ref == scope.workload_ref
                 and r.created_at <= now < r.expires_at
             ),
             key=lambda r: r.identity,
@@ -222,6 +253,49 @@ class MemoryStore:
             tuple(r.identity for r in rows),
             tuple(sorted({c for r in rows for c in r.advice_codes})),
         )
+
+
+def observed_scope(workload_id: str) -> MemoryScope:
+    """Resolve an operator's fixed alias through the gateway, never a supplied UID.
+
+    Example: a Deployment recreated with the same name has a different UID. Its
+    SHA256 workload_ref therefore cannot retrieve advice for the deleted object.
+    """
+    from market_explorer.ops_client import OpsClient
+    from market_explorer.result_models import verify_incident_evidence
+
+    client = OpsClient.from_env()
+    if workload_id not in client.target.workloads:
+        raise ValueError("Workload outside approved scope")
+    observation = client.call("get_deployment_details", {"workload_id": workload_id})
+    if not isinstance(observation, dict):
+        raise ValueError("Verified current workload evidence required")
+    verify_incident_evidence(observation)
+    identity = observation.get("target", {})
+    if observation.get("state") != "connected" or identity != client.target.safe_identity(
+        verified=True
+    ):
+        raise ValueError("Verified current workload evidence required")
+    try:
+        stamp = datetime.fromisoformat(observation["observed_at"].replace("Z", "+00:00"))
+        fresh = stamp.tzinfo is not None and 0 <= (datetime.now(UTC) - stamp).total_seconds() <= 120
+        data = observation["data"]
+        uid = data["uid"]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise ValueError("Verified current workload evidence required") from None
+    if (
+        not fresh
+        or data.get("name") != workload_id
+        or not isinstance(uid, str)
+        or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", uid)
+    ):
+        raise ValueError("Verified current workload evidence required")
+    return MemoryScope(
+        client.target.environment,
+        workload_id,
+        cluster_ref=client.target.cluster_ref,
+        workload_ref=digest(uid),
+    )
 
 
 def main() -> int:
@@ -244,7 +318,7 @@ def main() -> int:
     try:
         if args.command == "propose":
             row = store.propose(
-                MemoryScope("kind-bluecrest-demo", args.workload),
+                observed_scope(args.workload),
                 symptom=args.symptom,
                 advice_codes=[args.advice],
                 evidence_refs=[args.evidence],
