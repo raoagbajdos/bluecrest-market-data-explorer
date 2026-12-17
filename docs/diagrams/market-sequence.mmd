@@ -1,18 +1,38 @@
 sequenceDiagram
  participant U as User
- participant A as Market agent
- participant P as Provider scripted or live
- participant V as Validation and shared budget
+ participant R as Packaged release loader
+ participant A as Market loop
+ participant D as Structured data release policy
+ participant P as Scripted policy or ordinary SDK
+ participant V as Deterministic validation and shared budget
  participant M as Market MCP
- participant C as Pure analytics
- U->>A: Explicit submit with approved selection
- A->>V: Check inputs before dependent activity
- A->>P: Propose bounded JSON tool selection
- P-->>A: Tool name and arguments
- A->>V: Validate schema, scope and budget
- A->>M: Approved tool call
- M->>C: Deterministic calculation
- C-->>M: Numeric evidence
- M-->>A: Dataset and evidence identifiers
- A->>V: Validate evidence and final result
- A-->>U: Validated evidence or explicit failure
+ participant C as Startup-validated CSV and pure analytics
+ U->>A: Explicit submit and trusted dataset selection
+ A->>V: Validate instruments and observation period
+ A->>R: Resolve reviewed market release before dependent work
+ R-->>A: Verified prompt, schemas, policy and configuration identity
+ A->>M: Start scoped MCP session with trusted dataset configuration
+ M->>C: Load and validate dataset before tool availability
+ C-->>M: Bound snapshot and dataset identity
+ loop Bounded proposal decisions
+ alt Scripted default
+ A->>P: Local fixed decision plan - no LLM
+ else Explicit live mode
+ A->>D: Question, approved context and released observations
+ D->>P: Finite task intent and approved structured fields only
+ end
+ P-->>A: Untrusted tool proposal or final signal
+ A->>V: Check schema, scope, permissions and remaining budget
+ opt Approved tool proposal
+ A->>M: Allowlisted call with validated arguments
+ M->>C: Calculate over the trusted loaded snapshot
+ C-->>M: Finite numeric results and dataset identity
+ M-->>A: Source evidence with original hash
+ A->>V: Verify source hash and expected dataset
+ A->>D: Project approved fields before retention or next SDK request
+ D-->>A: Released observation with source reference and transformed hash
+ end
+ end
+ A->>V: Independently validate final evidence and references
+ A-->>U: Evidence or explicit failure with release and build provenance
+ Note over A,P: Models do not calculate authoritative values or grant tool access

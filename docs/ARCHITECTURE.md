@@ -49,7 +49,16 @@ plausible-looking invented values.
 
 ![Market sequence](diagrams/market-sequence.svg)
 
-[Mermaid source](diagrams/market-sequence.mmd). Request → input check → provider proposal → scope/budget check → MCP → pure calculation → evidence → validated output.
+[Mermaid source](diagrams/market-sequence.mmd).
+
+Explicit submit → input/scope check → verified packaged release → local scripted
+choice or minimised SDK input → validated tool proposal → market MCP → pure
+calculation over the startup-validated CSV → verified source hash → approved
+structured observation with source reference and new transformed hash → next
+bounded proposal or independently validated output with release/build provenance.
+The live SDK receives an allowlisted task intent rather than arbitrary question
+prose. The default scripted path performs no model request. Neither path permits a
+model to calculate authoritative values or broaden instrument/date scope.
 
 Implementation: `agent.py, market_mcp.py, result_models.py` (source modules are under `src/market_explorer`).
 
