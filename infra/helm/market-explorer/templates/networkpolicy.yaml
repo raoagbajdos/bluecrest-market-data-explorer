@@ -1,5 +1,6 @@
 {{- if .Values.networkPolicy.enabled }}
 # Requires an enforcing CNI; kind defaults alone do not establish enforcement.
+# Policies select Pods in this namespace. Allowed traffic from multiple policies is additive.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: market-explorer}
@@ -41,6 +42,8 @@ spec:
   egress:
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
       ports: [{port: 9090, protocol: TCP}]
+    # No destination selector: these ports permit more than just the API server.
+    # Production hardening needs verified destination rules and connectivity tests.
     - ports: [{port: 443, protocol: TCP}, {port: 6443, protocol: TCP}] # Service VIP and kind API endpoint after DNAT.
     - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
@@ -66,6 +69,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: bluecrest-acceptance}
 spec:
+  # Test Pods get only the demo HTTP paths and DNS; no inbound listener is required.
   podSelector: {matchLabels: {app: bluecrest-acceptance}}
   policyTypes: [Ingress, Egress]
   ingress: []

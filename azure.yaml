@@ -3,18 +3,22 @@
 # reviewed saved plan. Direct azd provision is intentionally refused by the hook.
 name: bluecrest-market-explorer
 requiredVersions:
+  # Pin the CLI contract used by the controller and hooks for reproducible operation.
   azd: '=1.41.0'
 infra:
   provider: terraform
   path: infra/terraform
 hooks:
+  # Validate explicit environment/opt-in/controller guards before provisioning.
   preprovision:
     shell: sh
     run: bash scripts/azure-preflight.sh
+  # Delegate Helm deployment to the same controller after infrastructure is ready.
   postprovision:
     shell: sh
     run: bash scripts/azure-deploy.sh
     interactive: true
+  # Direct azd down is refused; use the controller's reviewed destroy-plan workflow.
   predown:
     shell: sh
     run: bash scripts/azure-guard-direct-down.sh

@@ -1,5 +1,7 @@
 """Owned local reviewer environment. No default kubeconfig or cloud credentials.
 
+The ``up`` path checks tools, creates kind, builds the image, installs Helm and
+verifies the running profile. State and evidence live under ``.local/demo``.
 Ownership requires a repository marker, exact Docker node IDs, API cluster UID and
 matching ConfigMap token. A matching name alone never authorizes adoption/deletion.
 This protects accidental operator mistakes, not a hostile local administrator.
@@ -46,6 +48,8 @@ ACCESS = {
 
 
 class DemoError(RuntimeError):
+    """Report a failed prerequisite, ownership check or lifecycle action."""
+
     pass
 
 
@@ -92,6 +96,12 @@ def lifecycle_lock(directory):
 
 
 class Demo:
+    """Manage one repository-owned kind cluster with an isolated kubeconfig.
+
+    The injected command runner makes lifecycle decisions testable without a
+    Docker daemon. Such tests do not establish that a live deployment works.
+    """
+
     def __init__(self, root=ROOT, runner=execute):
         self.root = Path(root).resolve()
         self.directory = self.root / ".local/demo"
@@ -181,6 +191,7 @@ class Demo:
         self.save("owner.json", state)
 
     def owned(self):
+        """Return state only after matching local, container and API identities."""
         state = self.state()
         if not state.get("node_ids") or self.node_ids() != state["node_ids"]:
             raise DemoError("Demo container identity changed; refusing adoption/deletion")
@@ -209,7 +220,11 @@ class Demo:
         return state
 
     def doctor(self, profile="app"):
-        """Record measured capacity; no invented minimum or startup-time claim."""
+        """Check prerequisites and save observations without creating a cluster.
+
+        Return False when tools, Docker, browser or ports are unsuitable. Capacity
+        is measured here; deployment success is established only by ``verify``.
+        """
         report = {
             "at": now(),
             "profile": profile,
@@ -305,6 +320,11 @@ class Demo:
         return report["ok"]
 
     def create(self, profile):
+        """Create or resume the owned cluster; reject ambiguous existing state.
+
+        Ownership is checkpointed before installation so a partial creation can
+        be inspected or resumed without adopting another same-named cluster.
+        """
         if CLUSTER in self.clusters():
             state = self.owned()
             if state.get("status") == "creating":
@@ -364,6 +384,7 @@ class Demo:
         return self.owned()
 
     def install_cni(self):
+        """Install checksum-pinned Calico, then wait for nodes and DNS to be ready."""
         with urllib.request.urlopen(CALICO_URL, timeout=30) as response:
             raw = response.read(5_000_001)
         if hashlib.sha256(raw).hexdigest() != CALICO_SHA:
@@ -403,6 +424,11 @@ class Demo:
         )
 
     def full(self):
+        """Install local credentials and monitoring before Helm uses its CRDs.
+
+        Credentials stay in ignored local files and reach kubectl through stdin.
+        Successful installation alone does not establish working metric scrapes.
+        """
         for path, size in [
             (self.root / ".local/ops-token", 32),
             (self.root / ".local/grafana-password", 24),
@@ -515,6 +541,8 @@ class Demo:
         image_id = details[0].get("Id")
         if not isinstance(image_id, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
             raise DemoError("Local image content identity is unavailable")
+        # Docker's local image ID identifies its configuration, not a pushed
+        # registry manifest; keep the unobserved registry digest explicitly null.
         report.update(
             passed=True,
             releases=expected["releases"],
@@ -581,6 +609,12 @@ class Demo:
         return self.directory / "target-registry.json"
 
     def up(self, profile):
+        """Build, install and verify the requested app or full local profile.
+
+        Require a clean source tree and passing prerequisites before mutation.
+        Persist installation progress so failures remain diagnosable; print an
+        access command only after the live profile checks pass.
+        """
         if not self.doctor(profile):
             raise DemoError(
                 "Prerequisites failed; no cluster mutation attempted. See .local/demo/doctor.json"
@@ -657,6 +691,11 @@ class Demo:
 
     @contextlib.contextmanager
     def forward(self, service):
+        """Yield a loopback URL after app health succeeds, then stop our forward.
+
+        Verification uses the app service: its health response proves more than
+        an open local socket. A timeout or caller failure still triggers cleanup.
+        """
         namespace, name, port, target = ACCESS[service]
         if not port_free(port):
             raise DemoError(f"Verification requires free loopback port {port}")
@@ -697,6 +736,8 @@ class Demo:
                     raise DemoError("Application health through port-forward unavailable within30s")
                 yield f"http://127.0.0.1:{port}"
             finally:
+                # Stop only the subprocess created here, never another listener
+                # that happens to share the requested port or command name.
                 child.terminate()
                 try:
                     child.wait(timeout=5)
@@ -705,6 +746,11 @@ class Demo:
                     child.wait(timeout=5)
 
     def verify(self, profile):
+        """Check the installed image, Service traffic, browser and profile extras.
+
+        Full mode also exercises monitoring and desk isolation. Save progress
+        before each check so a failed or interrupted run cannot look successful.
+        """
         state = self.owned()
         if state.get("status") != "installed":
             raise DemoError(
@@ -720,6 +766,8 @@ class Demo:
             "checks": {},
             "passed": False,
         }
+        # Replace old success before contacting the workload; only the final
+        # checkpoint marks this particular verification attempt as passed.
         self.save("verification.json", report)
         self.kube(
             "-n",
@@ -801,6 +849,11 @@ class Demo:
         print(json.dumps(report, indent=2))
 
     def access(self, service, start):
+        """Print a scoped access command, or run it in the foreground on request.
+
+        Only installed profiles are eligible; monitoring services require full.
+        Printing the command does not start a tunnel or prove browser access.
+        """
         state = self.owned()
         if state.get("status") != "installed":
             raise DemoError("Installation incomplete; access cannot establish a successful profile")
@@ -831,6 +884,11 @@ class Demo:
             raise SystemExit(subprocess.call(args, env=self.env, cwd=self.root))
 
     def down(self):
+        """Delete only the verified owned cluster, retaining local evidence.
+
+        Images, credentials and kubeconfig remain available for inspection.
+        Ambiguous ownership fails before the destructive kind command runs.
+        """
         if CLUSTER not in self.clusters():
             if self.marker.exists():
                 self.state()
@@ -854,7 +912,11 @@ class Demo:
         )
 
     def diagnostics(self):
-        """Selected Pod metadata, including CNI failures before app installation."""
+        """Save selected Pod status, including failures before app installation.
+
+        Do not collect raw logs or Secret contents. If ownership cannot be
+        established, record that limit instead of inspecting another cluster.
+        """
         try:
             self.owned()
         except (DemoError, ValueError, KeyError):
@@ -903,6 +965,7 @@ class Demo:
 
 
 def main():
+    """Dispatch one lifecycle action and retain bounded diagnostics on failure."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command", choices=["doctor", "up", "verify", "access", "down", "assert-owned"]

@@ -1,3 +1,4 @@
+# A named application identity does not grant access by itself; no RBAC is bound here.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -9,6 +10,7 @@ metadata:
   name: market-explorer
   labels: {app: market-explorer}
 data:
+  # ConfigMap values are ordinary runtime settings, not a place for credentials.
   HOME: /tmp
   STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
 ---
@@ -58,6 +60,7 @@ spec:
               valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
 {{- end }}
           envFrom: [{configMapRef: {name: market-explorer}}]
+          # Requests guide scheduling; limits bound usage. Neither changes replica count.
           resources: {{ .Values.resources | toJson }}
           securityContext:
             allowPrivilegeEscalation: false
@@ -94,6 +97,7 @@ metadata:
   name: market-explorer
   labels: {app: market-explorer}
 spec:
+  # A stable internal address selects ready app Pods; local access uses port-forward.
   type: ClusterIP
   selector: {app: market-explorer}
   ports: [{port: 8501, targetPort: http, name: http}, {port: 9100, targetPort: metrics, name: metrics}]

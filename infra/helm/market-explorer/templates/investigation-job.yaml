@@ -14,6 +14,7 @@ metadata: {name: ops-investigator, labels: {app: ops-investigator, demo-purpose:
 spec:
   # Investigations are finite: retry policy must not multiply tool/model side effects.
   backoffLimit: 0
+  # The deadline caps runtime; TTL later removes the completed Job and its Pods.
   activeDeadlineSeconds: {{ .Values.investigation.activeDeadlineSeconds }}
   ttlSecondsAfterFinished: {{ .Values.investigation.ttlSecondsAfterFinished }}
   template:
@@ -22,6 +23,7 @@ spec:
       serviceAccountName: ops-investigator
       # The Job receives a gateway credential, never a Kubernetes API bearer token.
       automountServiceAccountToken: false
+      # Unlike a Deployment, this worker exits after one investigation instead of serving.
       restartPolicy: Never
       securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -41,6 +43,7 @@ spec:
             - {name: OPS_GATEWAY_URL, value: "http://ops-gateway:8080"}
             - name: OPS_GATEWAY_TOKEN
               valueFrom: {secretKeyRef: {name: ops-gateway-auth, key: token}}
+          # Resource bounds keep the diagnostic worker from consuming unlimited capacity.
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
           securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts:

@@ -1,3 +1,60 @@
+# Verification and readability review — 18 December 2026
+
+This section records a bounded comments/docstrings pass against GitHub `main`
+`138e41dc3a4b996f3c5d92872c7cb17f165ece56`. Later sections retain historical results.
+No cloud or live-model acceptance is inferred from static checks.
+
+## Evidence available before the annotation commit
+
+- [Checks run 50284859775](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50284859775)
+  evaluated `138e41d`: 610 Python tests, browser smoke, SDK/MCP, the three offline
+  evaluation categories and actual app-profile kind acceptance passed. The focused
+  SDK/MCP job's 70 tests overlap the full suite; they are not 70 additional tests.
+- That run is **failed overall**. The Azure security scan reported 83 passed and
+  14 failed Checkov checks. All three Azure static jobs and `required-results`
+  failed; the aggregate evaluation gate was skipped. Passing component jobs do
+  not make the whole pipeline green.
+- [Full observability run 50153032991](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50153032991)
+  passed at `ddac79e6edbf33c96fc53539d705cebfa7062b27`: deployment, Service traffic,
+  browser/MCP, monitoring, desk RBAC/network checks, bounded investigation and
+  incident/alert recovery. The comparison to `138e41d` contains documentation and
+  instruction changes only. This remains evidence for its recorded revision.
+- The visible remote tree does not contain the newly described AKS Automatic or
+  kagent implementations. If present in another checkout, reconcile that source
+  before testing it. The custom investigation Job is not kagent. Standard AKS/ACR
+  live acceptance and Lens desktop acceptance remain unexecuted. Komodor,
+  Foundry and Azure SRE Agent remain roadmap options.
+
+## Executed annotation checks
+
+Added targeted explanations to six Python files, five Bash wrappers and six YAML
+files. Comments cover contracts, CSV provenance, calculation assumptions,
+Streamlit reruns, lifecycle ownership, reviewed Azure plans, probes, scoped
+identities and network-policy limitations. Existing release-hashed agent modules
+were not changed, so historical release manifests remain intact.
+
+- Black 26.12.0: all six edited Python files pass.
+- Ruff 0.17.7: all six edited Python files pass.
+- Python compilation and executable AST comparison, excluding genuine docstrings:
+  all six pass. This is a no-behaviour-change check, not a runtime acceptance test.
+- `bash -n`: all five edited wrappers pass.
+- YAML lint 1.38.0: the edited YAML selection passes with the repository's
+  configuration; raw Helm templates remain subject to the separate render gate.
+- Non-comment text equality: all 11 edited Bash/YAML files pass against the
+  source snapshot; commands, Helm directives and YAML values remain unchanged.
+- `tests/test_analytics.py` and `tests/test_dataset_metadata.py`: **23 passed**,
+  one environment/plugin deprecation warning. This local subset used Python
+  3.12.16, NumPy 2.3.5 and pandas 2.2.3 from the available runtime, so it is not
+  represented as a fresh locked-environment full-suite run.
+- Actual CSV startup preflight: 520 rows accepted, exit 0. A negative-price CSV
+  was rejected, exit 1. No Streamlit server was started by these preflights.
+
+The review host has no Docker daemon, Azure CLI or Lens desktop. Actual cluster
+and cloud execution cannot be claimed from this host. New-revision CI results
+must be recorded after the annotation commit, including failures and skipped gates.
+
+---
+
 # Azure MCP, isolated environments and overnight SRE
 
 Current implementation uses agent patch release **2.0.3**, v3 tool/result/evaluation

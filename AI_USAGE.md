@@ -595,3 +595,28 @@ were not added to the application dependency graph. No infrastructure, model
 inference, application source or security gate was changed.
 
 
+
+
+## Verification and concise source annotations — 18 December 2026
+
+The user asked to verify the feature-status table and make Python, Bash and YAML
+readable through useful comments and docstrings. ChatGPT inspected the connected
+GitHub repository and actual Actions evidence. Three delegated reviewers owned
+separate application, lifecycle-controller and shell/YAML files; the coordinator
+reviewed the combined diff and performed local validation. No exact model name
+is asserted.
+
+Key task direction: “Explain purpose, contracts and non-obvious decisions; keep
+comments compact, preserve executable behaviour and report exactly what ran.”
+This is a task summary, not a verbatim transcript. Six Python files and eleven
+Bash/YAML files were annotated. Executable AST/non-comment comparisons, pinned
+format/lint checks, 23 existing analytics/metadata tests and positive/negative
+CSV startup preflights passed. The local subset did not use the full locked
+runtime; REPORT records its versions and boundaries.
+
+The review distinguished the visible remote source from a supplied status table:
+AKS Automatic and kagent implementations were not present on the inspected main
+revision. Existing CI evidence established core/app-kind and historical full-kind
+results but also retained 14 failing Azure security checks. No paid models, cloud
+provisioning or Lens desktop acceptance ran in the review host. Comments do not
+turn unexecuted integrations into verified features.

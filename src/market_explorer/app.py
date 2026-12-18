@@ -1,4 +1,8 @@
-"""Interactive synthetic market dashboard. Paid requests require explicit submit."""
+"""Interactive synthetic market dashboard with an optional, explicitly submitted agent.
+
+Streamlit reruns this module when widgets change. Keep market calculations separate
+from agent execution so browsing the page never starts another model request.
+"""
 
 import asyncio
 import json
@@ -16,6 +20,7 @@ from market_explorer.ops_views import global_context, render
 
 st.set_page_config(page_title="BlueCrest Market Explorer", page_icon="📈", layout="wide")
 header(st)
+# Metrics are useful operationally, but a bind failure must not hide the market data.
 try:
     ensure_server(port=int(os.environ.get("MARKET_METRICS_PORT", "9100")))
 except (OSError, ValueError, RuntimeError) as exc:
@@ -33,6 +38,7 @@ with st.sidebar:
         ],
     )
 global_context()
+# Stop after rendering another page so its controls do not trigger the market workflow.
 if page == "Quality & Evals":
     from market_explorer.quality import render as render_quality
 
@@ -75,6 +81,7 @@ market, provenance, agent = st.tabs(
 with market:
     for symbol in symbols:
         try:
+            # The shared service keeps dashboard numbers consistent with tool evidence.
             result = calculate(snapshot, symbol, start, end)
         except ValueError as exc:
             st.warning(f"{symbol}: {exc}")
@@ -132,8 +139,10 @@ with agent:
     with st.form("investigate"):
         question = st.text_area("Question", "Compare the selected instruments", max_chars=1000)
         submit = st.form_submit_button("Investigate")
+    # Bind a saved answer to source bytes and filters, not just the visible instrument.
     state_key = json.dumps([snapshot.dataset_id, symbols, start, end])
     if submit:
+        # This form submission is the only path that starts an investigation.
         # A failed replacement must not display an earlier success as this answer.
         st.session_state.pop("answer", None)
         from market_explorer.agent import investigate

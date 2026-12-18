@@ -1,4 +1,10 @@
-"""Optional Azure application controller. No provisioning in local setup or CI."""
+"""Optional Azure lifecycle for one explicit dev, uat or prod environment.
+
+Plan and independently review infrastructure before provisioning; deploy a
+previously promoted image digest afterwards. Each environment keeps its own
+metadata, kubeconfig and evidence under ``.local/azure``. Local setup and ordinary
+CI do not provision cloud resources.
+"""
 
 import argparse
 import contextlib
@@ -94,10 +100,13 @@ VERSIONS = {
 
 
 class AzureError(RuntimeError):
+    """Report a blocked prerequisite or failed scoped Azure operation."""
+
     pass
 
 
 def execute(args, *, timeout=30, env=None, cwd=ROOT):
+    """Run a bounded argument list and expose only sanitized failure context."""
     try:
         result = subprocess.run(
             args, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd
@@ -115,6 +124,12 @@ def execute(args, *, timeout=30, env=None, cwd=ROOT):
 
 
 class Azure:
+    """Coordinate reviewed Terraform and Helm operations in one selected scope.
+
+    Configuration comes from the supplied process environment, not an implicitly
+    loaded dotenv file. An injected runner supports tests without cloud access.
+    """
+
     def __init__(self, root=ROOT, runner=execute, env=None, environment=None):
         self.root = Path(root)
         self.environment = environment or (os.environ if env is None else env).get("AZURE_ENV_NAME")
@@ -150,6 +165,7 @@ class Azure:
         return value
 
     def config(self, partial=False):
+        """Validate explicit scope, using fewer fields before resources exist."""
         names = [
             "AZURE_SUBSCRIPTION_ID",
             "AZURE_TENANT_ID",
@@ -198,6 +214,7 @@ class Azure:
         return values
 
     def doctor(self):
+        """Check pinned CLI versions without claiming authenticated Azure access."""
         measured = {}
         for tool, args in [
             ("az", ["version", "-o", "json"]),
@@ -218,6 +235,11 @@ class Azure:
         return {"outcome": "passed", "tool_versions": measured, "authentication": "not tested"}
 
     def validate(self):
+        """Check Terraform schemas, mocked security plans and Helm rendering.
+
+        Backend initialization is disabled here. Passing these static checks
+        does not prove cloud permissions, regional capacity or cluster access.
+        """
         import yaml
 
         document = yaml.safe_load((self.root / "azure.yaml").read_text())
@@ -285,6 +307,11 @@ class Azure:
 
     @contextlib.contextmanager
     def locked(self):
+        """Serialize environment operations while allowing our own azd hooks.
+
+        A hook inherits the live parent's token rather than taking a second
+        conflicting lock; unrelated processes must acquire the kernel lock.
+        """
         owner_path = self.directory / "operation-owner.json"
         inherited = self.env.get("BLUECREST_AZURE_PARENT_LOCK")
         if inherited and owner_path.exists():
@@ -312,6 +339,11 @@ class Azure:
                 owner_path.unlink(missing_ok=True)
 
     def preflight(self, capacity: bool = True) -> dict:
+        """Check authenticated scope and required inputs without provisioning.
+
+        Creation checks also query regional versions, SKU availability and quota.
+        Destroy planning omits capacity checks because it creates no node pool.
+        """
         c = self.config(partial=True)
         self.auth_group(c, allow_absent=True)
         for name in (
@@ -401,6 +433,7 @@ class Azure:
                 )
 
     def backend_init(self) -> None:
+        """Connect to the pre-existing state backend using this environment's key."""
         self.run(
             "terraform",
             "-chdir=infra/terraform",
@@ -683,6 +716,11 @@ class Azure:
                 )
 
     def plan(self, destroy: bool = False) -> dict:
+        """Save an authenticated plan and a one-hour review binding, without apply.
+
+        The digest identifies exact plan bytes. Scope validation rejects foreign
+        resources before an operator can approve either provision or destruction.
+        """
         self.preflight(capacity=not destroy)
         self.backend_init()
         stem = "destroy" if destroy else "provision"
@@ -715,6 +753,7 @@ class Azure:
         }
 
     def plan_down(self) -> dict:
+        """Prepare a separate destroy plan; never reuse a provisioning approval."""
         return self.plan(destroy=True)
 
     def apply_reviewed(self, operation: str) -> None:
@@ -747,6 +786,11 @@ class Azure:
         (self.directory / (operation + "-review.json")).unlink()
 
     def provision(self):
+        """Apply the approved infrastructure plan and export outputs into azd.
+
+        Require explicit cloud opt-in. This creates infrastructure only; image
+        promotion, application deployment and live acceptance are separate steps.
+        """
         if self.env.get("BLUECREST_ENABLE_AZURE") != "1":
             raise AzureError("Cloud provisioning disabled")
         self.preflight()
@@ -763,6 +807,8 @@ class Azure:
             "AZURE_CONTAINER_REGISTRY_NAME",
             "AZURE_CONTAINER_REGISTRY_ENDPOINT",
         )
+        # Persist outputs for later commands. Updating this child process and
+        # azd metadata does not export values into the caller's existing shell.
         for name in names:
             value = outputs.get(name, {}).get("value")
             if not isinstance(value, str) or not value or "\n" in value:
@@ -839,6 +885,10 @@ class Azure:
         return True
 
     def check(self):
+        """Read Azure identities and ownership tags without changing resources.
+
+        ARM access does not establish Kubernetes reachability or permissions.
+        """
         c = self.config()
         self.auth_group(c)
         for kind, key in [("aks", "AZURE_AKS_NAME"), ("acr", "AZURE_CONTAINER_REGISTRY_NAME")]:
@@ -875,6 +925,11 @@ class Azure:
         self.check()
 
     def credentials(self):
+        """Write Entra-based credentials to the dedicated environment kubeconfig.
+
+        This does not grant network access: the caller still needs routing and
+        DNS connectivity to the private AKS API endpoint.
+        """
         c = self.config()
         self.run(
             "az",
@@ -904,6 +959,11 @@ class Azure:
         )
 
     def register_target(self, *, bootstrap: bool = False):
+        """Bind the target registry to observed ARM, TLS and Kubernetes identities.
+
+        Bootstrap may create the owned application namespace after cluster
+        identity checks. Ordinary verification requires that namespace to exist.
+        """
         c = self.config()
         cluster = self.az("aks", "show", "-g", c["AZURE_RESOURCE_GROUP"], "-n", c["AZURE_AKS_NAME"])
         expected_id = (
@@ -990,6 +1050,7 @@ class Azure:
         return path
 
     def namespace_identity(self, *, bootstrap: bool = False) -> dict:
+        """Observe the owned namespace, creating it only during explicit bootstrap."""
         observed = self.kube("get", "namespace", "bluecrest", "--ignore-not-found", "-o", "json")
         if not observed:
             if not bootstrap:
@@ -1219,15 +1280,24 @@ class Azure:
                     namespace=namespace,
                 )
             finally:
+                # Remove only this uniquely named acceptance Job, including on
+                # timeout; the Job TTL is a fallback if the controller stops.
                 self.kube("delete", "job", name, "--ignore-not-found=true", namespace=namespace)
 
     def deploy(self):
+        """Install monitoring and the promoted app digest, then run live checks.
+
+        Require explicit opt-in, a clean tree and access to the selected private
+        cluster. This controller neither builds nor pushes the registry image.
+        """
         self.mutation()
         c = self.config()
         if self.run("git", "status", "--porcelain"):
             raise AzureError("Commit reviewed source before building an identified image")
         self.credentials()
         registry = self.register_target(bootstrap=True)
+        # An immutable digest prevents tag drift. Source provenance still needs
+        # separate promotion evidence; this format check does not establish it.
         image = self.env.get("BLUECREST_IMAGE_DIGEST", "")
         if not re.fullmatch(
             re.escape(c["AZURE_CONTAINER_REGISTRY_ENDPOINT"])
@@ -1270,6 +1340,12 @@ class Azure:
         return self.verify(expected_image=image)
 
     def verify(self, expected_image=None):
+        """Exercise rollout, image identity, Service traffic, metrics and browser.
+
+        Acceptance creates temporary Jobs, so even this verification needs cloud
+        mutation opt-in. Positive traffic probes do not prove denied paths stay
+        blocked; the returned evidence explicitly retains that limitation.
+        """
         # This command includes acceptance Jobs, so reject before even an API
         # identity read when the operator has not authorised cluster mutations.
         self.require_mutation()
@@ -1348,6 +1424,11 @@ class Azure:
 
     @contextlib.contextmanager
     def forward(self):
+        """Yield a healthy app URL through a temporary loopback-only port forward.
+
+        The chosen port is local to this check, and the child process is reaped
+        whether browser verification succeeds, fails or raises an exception.
+        """
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -1383,6 +1464,8 @@ class Azure:
                     raise AzureError("Azure port-forward readiness timeout")
                 yield url
             finally:
+                # Terminate only the child we started, escalating if it does not
+                # exit promptly so failed checks do not leave background tunnels.
                 child.terminate()
                 try:
                     child.wait(timeout=5)
@@ -1391,6 +1474,11 @@ class Azure:
                     child.wait(timeout=5)
 
     def down(self):
+        """Apply the separately approved destroy plan for the confirmed environment.
+
+        Production also needs its explicit destruction confirmation. Shared
+        backend resources are outside this plan and remain available afterwards.
+        """
         if self.env.get("BLUECREST_ENABLE_AZURE") != "1":
             raise AzureError("Cloud mutation disabled")
         c = self.config(partial=True)
@@ -1413,6 +1501,10 @@ class Azure:
         }
 
     def access(self):
+        """Return a scoped port-forward command after read-only resource checks.
+
+        This prints configuration only; it does not start a browser or tunnel.
+        """
         self.check()
         return {
             "outcome": "configured",
@@ -1434,6 +1526,7 @@ class Azure:
 
 
 def main():
+    """Run one serialized action and write its sanitized result beside local state."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",

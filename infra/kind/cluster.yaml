@@ -1,5 +1,8 @@
+# kind runs this local Kubernetes node as a container; it creates no Azure resources.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
+# The lifecycle controller targets this explicit name/context, not the current context.
 name: bluecrest-demo
 nodes:
+  # One node keeps the demo small; it does not demonstrate multi-node availability.
   - role: control-plane
