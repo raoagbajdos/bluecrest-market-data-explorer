@@ -631,3 +631,13 @@ retrieved the maintainer's CHECKSUMS with normal TLS verification; the coordinat
 inspected those bytes and verified a fresh archive download. No paid services
 were used. A separate review checked the Codex handoff's command contracts,
 bootstrap prerequisites and distinction between actual versus outstanding tests.
+
+
+Completed verification: the full local observability workflow passed on
+`edd00d572d1368c5860e180e0584d78dc3be95fc`, including the actual investigation Job,
+network boundaries, incident/alert recovery and cleanup. The follow-up Checks run
+on `af7a4a51bb3a1b2c65a9b3a81490287a1bb87878` passed the 610-test suite,
+browser/SDK/MCP checks, modified manifest/tool verification and app-kind
+acceptance. Its overall result remained failed because of the same 14 Azure
+scanner findings; the aggregate evaluation gate was skipped. The final report
+update preserves those tested revisions instead of relabelling their evidence.

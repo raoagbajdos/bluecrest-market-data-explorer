@@ -12,10 +12,13 @@ still **failed**: the Azure scan retained **83 passed, 14 failed, 0 skipped**,
 all three Azure static jobs failed, and required-results correctly failed.
 
 [Full observability run 50292379911](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379911)
-is evaluating the same annotation commit. At this update, deployment, full-profile
-verification and the explicit investigation Job/network-boundary step passed;
-the controlled incident/recovery sequence was still running. Final workflow and
-cleanup success are not inferred from these intermediate results.
+**passed** on the same annotation commit. The actual full-profile acceptance
+reported rollout, Service routing, browser/real MCP, monitoring and desk
+RBAC/network checks passed. The bounded investigation Job, controlled failed
+rollout, firing alert, recovery, resolved alert and ownership-checked teardown
+also passed. Sanitized evidence was uploaded as artifact `17225336054`. The
+intentional rollout failure inside the incident demonstration is an exercised
+negative case, not an overall workflow failure.
 
 ### Small CI corrections and the remaining-work prompt
 
@@ -29,8 +32,19 @@ bootstrap and verifies kubeconform 0.7.0 before extracting it. Its pinned archiv
 SHA256 was checked against the maintainer's published
 [CHECKSUMS](https://github.com/yannh/kubeconform/releases/download/v0.7.0/CHECKSUMS)
 and a freshly downloaded 7,491,807-byte archive. Edited workflow YAML and its Bash
-blocks parse successfully. These local checks are not a claim that the modified
-workflow has already run in GitHub Actions.
+blocks parse successfully. The corrected `manifests-rules` job then passed in
+[Checks run 50294165353](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50294165353)
+on `af7a4a51bb3a1b2c65a9b3a81490287a1bb87878`, including checksum verification,
+Helm/schema/rule checks and the per-file Bash syntax loop. This follow-up changes
+CI and documentation only; application and infrastructure source remain the
+versions exercised by the successful full observability run. Its Python/browser
+job also passed the complete 610-test suite again; the source security,
+YAML/workflow, SDK/MCP and three offline evaluation-category jobs passed. The
+Azure scan again retained 83 passing and 14 failing checks. Actual app-profile
+kind acceptance and teardown passed as well. The completed Checks workflow is
+therefore still **failed overall** because its three Azure static jobs failed;
+required-results failed and its aggregate evaluation gate was skipped. No
+failed or skipped required gate is presented as a successful acceptance.
 
 [VERIFICATION_HANDOFF.md](docs/VERIFICATION_HANDOFF.md) contains the reviewed
 Codex prompt for reconciling local source, running existing checks and finishing
@@ -87,9 +101,12 @@ were not changed, so historical release manifests remain intact.
 - Actual CSV startup preflight: 520 rows accepted, exit 0. A negative-price CSV
   was rejected, exit 1. No Streamlit server was started by these preflights.
 
-The review host has no Docker daemon, Azure CLI or Lens desktop. Actual cluster
-and cloud execution cannot be claimed from this host. New-revision CI results
-must be recorded after the annotation commit, including failures and skipped gates.
+The review host has no Docker daemon, Azure CLI or Lens desktop. Local cluster
+execution was performed by the linked GitHub Actions runners, not this host.
+Cloud and Lens acceptance remain unexecuted. The completed revision-specific CI
+results, including failures and skipped gates, are recorded above. This final
+results update changes documentation only; it does not relabel earlier evidence
+with the results-update commit's SHA.
 
 ---
 
