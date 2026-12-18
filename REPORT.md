@@ -1,5 +1,43 @@
 # Verification and readability review — 18 December 2026
 
+## Fresh CI for the annotated source
+
+[Checks run 50292379849](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379849)
+evaluated `edd00d572d1368c5860e180e0584d78dc3be95fc`. The full locked Python
+suite passed again: **610 passed, 5 warnings in 42.64 seconds**. Black, Ruff,
+mypy, rendered browser smoke, the 70-test overlapping SDK/MCP subset, all three
+offline evaluation categories, YAML/workflow validation, manifests/rules, source
+security and actual app-profile kind deployment/cleanup passed. Overall Checks
+still **failed**: the Azure scan retained **83 passed, 14 failed, 0 skipped**,
+all three Azure static jobs failed, and required-results correctly failed.
+
+[Full observability run 50292379911](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379911)
+is evaluating the same annotation commit. At this update, deployment, full-profile
+verification and the explicit investigation Job/network-boundary step passed;
+the controlled incident/recovery sequence was still running. Final workflow and
+cleanup success are not inferred from these intermediate results.
+
+### Small CI corrections and the remaining-work prompt
+
+The follow-up fixes shell syntax coverage: `bash -n scripts/*.sh` parses only the
+first expanded script, so the workflow now checks each file explicitly. A local
+negative control proved that an invalid second script is missed by the old
+invocation and rejected by the new loop with exit 2.
+
+The manifests job now reuses the existing checksum-verifying Helm/promtool
+bootstrap and verifies kubeconform 0.7.0 before extracting it. Its pinned archive
+SHA256 was checked against the maintainer's published
+[CHECKSUMS](https://github.com/yannh/kubeconform/releases/download/v0.7.0/CHECKSUMS)
+and a freshly downloaded 7,491,807-byte archive. Edited workflow YAML and its Bash
+blocks parse successfully. These local checks are not a claim that the modified
+workflow has already run in GitHub Actions.
+
+[VERIFICATION_HANDOFF.md](docs/VERIFICATION_HANDOFF.md) contains the reviewed
+Codex prompt for reconciling local source, running existing checks and finishing
+Azure, Automatic, kagent, provider and Lens acceptance where prerequisites exist.
+It lists all 14 retained scanner findings and avoids duplicate deployment paths.
+
+
 This section records a bounded comments/docstrings pass against GitHub `main`
 `138e41dc3a4b996f3c5d92872c7cb17f165ece56`. Later sections retain historical results.
 No cloud or live-model acceptance is inferred from static checks.

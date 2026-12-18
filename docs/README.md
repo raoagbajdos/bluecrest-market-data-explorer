@@ -30,6 +30,7 @@
 | Your task | Guide |
 | --- | --- |
 | Find executed results and their tested revisions | [REPORT.md](../REPORT.md), [Evidence index](EVIDENCE_INDEX.md) |
+| Finish the remaining checks in VS Code with Codex | [Verification handoff](VERIFICATION_HANDOFF.md) |
 | Format and test a change | [Engineering standards](ENGINEERING_STANDARDS.md) |
 | Understand agent evaluations and their limits | [Evaluation strategy](EVALUATION_STRATEGY.md) |
 | Inspect an architecture decision | [Decision records](decisions/README.md) |

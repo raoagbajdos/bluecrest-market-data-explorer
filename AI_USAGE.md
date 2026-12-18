@@ -620,3 +620,14 @@ revision. Existing CI evidence established core/app-kind and historical full-kin
 results but also retained 14 failing Azure security checks. No paid models, cloud
 provisioning or Lens desktop acceptance ran in the review host. Comments do not
 turn unexecuted integrations into verified features.
+
+
+Follow-up review caught a shell-check coverage bug: `bash -n scripts/*.sh` checks
+only its first script argument. The coordinator replaced it with an explicit
+per-file loop and exercised a later-file syntax-error negative control. The
+manifests workflow now reuses the existing verified tool installer and validates
+a pinned kubeconform archive checksum before extraction. A delegated reviewer
+retrieved the maintainer's CHECKSUMS with normal TLS verification; the coordinator
+inspected those bytes and verified a fresh archive download. No paid services
+were used. A separate review checked the Codex handoff's command contracts,
+bootstrap prerequisites and distinction between actual versus outstanding tests.

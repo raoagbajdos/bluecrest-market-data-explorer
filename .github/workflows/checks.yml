@@ -74,14 +74,16 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with: {version: '0.13.13'}
       - run: uv sync --locked
-      - name: Pinned Helm and promtool
+      - name: Install verified platform validation tools
         run: |
-          curl -fsSL https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz | tar xz
-          sudo install linux-amd64/helm /usr/local/bin/helm
-          curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz | tar xz
-          sudo install prometheus-3.17.0.linux-amd64/promtool /usr/local/bin/promtool
-          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
-          sudo install kubeconform /usr/local/bin/kubeconform
+          # Reuse the same checksum-verifying Helm/promtool bootstrap as Python tests.
+          bash scripts/install-demo-tools.sh
+          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
+          # Reviewed against the maintainer's v0.7.0 CHECKSUMS asset; verify before extraction.
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz -o /tmp/kubeconform-linux-amd64.tar.gz
+          echo 'c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  /tmp/kubeconform-linux-amd64.tar.gz' | sha256sum -c -
+          tar xzf /tmp/kubeconform-linux-amd64.tar.gz -C /tmp kubeconform
+          install -m 755 /tmp/kubeconform .local/bin/kubeconform
       - run: |
           bash scripts/validate-platform.sh
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
@@ -89,7 +91,10 @@ jobs:
           uv run python infra/monitoring/verify-static.py --rendered-stack /tmp/monitoring.yaml
           promtool check rules infra/monitoring/alerts.json
           promtool test rules infra/monitoring/rules.test.yaml
-          bash -n scripts/*.sh
+          # bash -n takes one script; additional paths would only become arguments.
+          for script in scripts/*.sh; do
+            bash -n "$script" || exit "$?"
+          done
   sdk-mcp:
     runs-on: ubuntu-latest
     timeout-minutes: 10
