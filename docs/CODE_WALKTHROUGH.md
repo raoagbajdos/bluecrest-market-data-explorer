@@ -1,4 +1,10 @@
 # Code walkthrough
+
+[Start here](START_HERE.md) explains how to run the application. The
+[repository guide](REPOSITORY_GUIDE.md) maps folders and code paths first.
+Module names below refer to `src/market_explorer/`; keep your terminal at the
+repository root while browsing these files in VS Code.
+
 Start with data.py. `source` is a trusted path supplied by the operator, never by the model. `raw` is the CSV byte string; its SHA-256 digest identifies the exact bytes. `frame` is a pandas table. Before conversion, dates are CSV strings such as `2026-01-02`; after `pd.to_datetime`, dates are timestamp values that support ordering. Numeric conversion rejects text; `np.isfinite` rejects infinities and NaN. Duplicate pairs would distort return sequences, so validation rejects them. Sorting by symbol then date changes unordered input into reproducible observation order. A frozen Snapshot groups frame and identity; pandas itself remains mutable, so consumers must treat the frame as read-only.
 
 In analytics.py, `selected` returns a copy restricted by instrument and inclusive dates. `prices` is a one-dimensional Series. For [100,110,99], pct_change produces [missing,0.1,-0.1], and dropna removes the first unavailable return. The expanded loop is: take the current price, divide it by the preceding observed price, subtract one, append to output; begin at index one because the first price has no predecessor. It does not fill missing days.
@@ -183,3 +189,4 @@ now without making a gateway/model call. At age greater than 120 seconds it labe
 the answer a historical saved report; a future or invalid timestamp also prevents
 any current-health interpretation. Refreshing the page therefore cannot refresh
 old evidence. Explicit submission is still required to collect a new observation.
+

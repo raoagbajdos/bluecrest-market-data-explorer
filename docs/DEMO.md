@@ -1,10 +1,14 @@
 # Local demonstration
 
+For first-time setup, working-directory instructions and browser URLs, use
+[Start here](START_HERE.md). This page is the interview demonstration sequence;
+the [repository guide](REPOSITORY_GUIDE.md) explains the folders and diagrams.
+
 ## Basic application (no Kubernetes)
 
 ```sh
 uv sync --locked
-MARKET_AGENT_MODE=scripted OPS_AGENT_MODE=scripted uv run python -m market_explorer.startup --serve
+MARKET_AGENT_MODE=scripted OPS_AGENT_MODE=scripted uv run --locked --no-editable python -m market_explorer.startup --serve
 ```
 
 Open http://localhost:8501. The local original logo and navy navigation frame a
@@ -118,3 +122,4 @@ separately when finished; no global editor/Codex configuration is changed.
 
 These are demonstration instructions, not a transcript of a successful run here.
 This machine's unavailable runtime prevents the live Kubernetes steps.
+

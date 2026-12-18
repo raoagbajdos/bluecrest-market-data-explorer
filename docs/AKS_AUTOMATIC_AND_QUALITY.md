@@ -1,8 +1,11 @@
 # AKS Automatic, quality gates and a bounded feature plan
 
 **Status: Codex implementation addendum. AKS Automatic is optional proposed work,
-not an implemented or provisioned profile.** Reviewed on 17 December 2026 against
-`main` at `4df764a`, refreshed against consolidation source `174ba42` on the same date. Read the current worktree and
+not an implemented or provisioned profile.** Infrastructure guidance refreshed
+on 18 December 2026 against source `a202ce0` after the Terraform migration.
+For current operating commands use [Start here](START_HERE.md) and [AZURE.md](AZURE.md).
+This is an implementation proposal, not a working Automatic startup guide.
+The older verification baseline below remains historical. Read the current worktree and
 [REPORT.md](../REPORT.md) before editing; preserve later and concurrent changes.
 This extends [AGENT_LIFECYCLE_REQUEST.md](AGENT_LIFECYCLE_REQUEST.md) and the
 [production roadmap](PRODUCTION_ROADMAP.md), without replacing their contracts.
@@ -28,8 +31,8 @@ changes; do not reuse an older success as evidence for an untested feature.
 
 Use this ownership chain:
 
-**Azure CLI authentication/preflight → azd lifecycle → Bicep infrastructure →
-existing Helm application release → existing verification controller.**
+**Azure CLI authentication/preflight → guarded controller and azd hooks →
+Terraform infrastructure → existing Helm application release → verification.**
 
 | Target | Intended use | Boundary |
 | --- | --- | --- |
@@ -37,7 +40,7 @@ existing Helm application release → existing verification controller.**
 | Existing standard AKS profile | Optional explicit sandbox | Keep existing contracts; hardening remains necessary |
 | Proposed AKS Automatic profile | Optional managed-cluster comparison | Same application chart; separate explicit cloud selection and spend authorisation |
 
-Do not add a competing imperative cluster creator beside Bicep. Keep one set of
+Do not add a competing imperative cluster creator beside Terraform. Keep one set of
 application manifests with small environment values. Do not provision both Azure
 profiles merely to demonstrate choice. Use a new owned sandbox for Automatic;
 do not convert a company environment or depend on preview migration functionality.
@@ -61,16 +64,18 @@ availability. Infrastructure SLAs are not the dashboard's SLOs. See the
   requires **2.86.0 or later**. Test parsed versions, unsupported versions and
   absent binaries. Choose and record a tested toolchain; do not silently upgrade
   the reviewer's global installation.
-- [ ] Define Automatic through a supported Bicep API and validate its resource
-  contract. The [managed-cluster reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.containerservice/2026-02-01/managedclusters)
-  documents `sku.name: Automatic`, Standard tier and hosted-system configuration.
-  Preserve existing output names consumed by the Azure controller. Do not retain
-  incompatible manually configured pool/network settings by accident.
-- [ ] Replace the assumption that `get-credentials --admin` is the access path
-  for this profile. Use tested Entra/RBAC authentication, a dedicated kubeconfig
-  and explicit resource identity. Separate Azure provisioning rights, Kubernetes
-  access, workload identity and application authorisation. Never fall back to
-  local-admin credentials when the intended identity is denied.
+- [ ] Implement Automatic through a supported Terraform resource and validate
+  its actual schema. The [private-network Terraform quickstart](https://learn.microsoft.com/en-us/azure/aks/automatic/quick-automatic-private-custom-network)
+  specifies `azurerm_kubernetes_automatic_cluster` with AzureRM 4.81 or later,
+  while the current repository pins 4.78.0. Select and test a compatible provider,
+  update locks and check existing standard plans for unintended changes. Automatic
+  is not a `sku_tier = "Automatic"` switch on the existing ordinary cluster.
+  Preserve the controller's outputs and implement the required identity, subnet
+  and network contracts; do not retain incompatible manual pool settings.
+- [ ] Preserve the current controller's Entra/RBAC authentication, dedicated
+  kubeconfig and explicit resource identity for the new profile. Separate Azure
+  provisioning rights, Kubernetes access, workload identity and application
+  authorisation. Never add local-admin fallback when the intended identity fails.
 
 Automatic is GA in documented regions including UK South and UK West. Check the
 selected subscription, region, quota and Kubernetes version at deployment time.
@@ -139,7 +144,9 @@ not evidence that protections are configured. Confirm repository rules separatel
    malformed outputs fail with bounded errors before dependent work.
 3. Command tests capture argument lists and prove dedicated kubeconfig/context,
    intended authentication, no admin fallback and no secret-bearing diagnostics.
-4. Both Bicep profiles compile and retain required outputs. Rendered Helm profile
+4. Both Terraform profiles validate and produce checked resource/plan contracts
+   with required outputs. Provider-mocked checks remain separate from an
+   authenticated Azure plan and live deployment. Rendered Helm profile
    tests assert probes, token mounts, security contexts, resource requests and
    profile-specific observability/network settings.
 5. Source/version mismatches cannot pass artifact verification. Interrupted
@@ -193,3 +200,4 @@ and preserve comprehensive learning comments where the logic is unfamiliar.
 Finish with implemented behaviour, exact checks and source identities, remaining
 blockers and the next justified increment. “Best practice” must map to an actual
 control and its evidence; it is not a blanket production-readiness claim.
+

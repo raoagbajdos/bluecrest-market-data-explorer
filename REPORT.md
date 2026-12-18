@@ -1406,3 +1406,61 @@ ownership and image-ID terminology. The [verification receipt](docs/evidence/sol
 binds the final HTML digest; local screenshots/PDF are under
 `.local/evidence/solution-overview/`. These are document checks, not a rerun of the
 610-test application baseline. The14 retained IaC findings remain blocking.
+
+## Repository onboarding and operator documentation — 18 December 2026
+
+Reviewed executable source at `a202ce07e4537732adc524a6a67e72eb474c5145`.
+This change reorganises documentation; it does not install kagent, implement AKS
+Automatic, change runtime code, or provision infrastructure.
+
+The README now starts with a task selection and root-directory quick start.
+`docs/START_HERE.md` covers VS Code checkout, the standalone app, local kind,
+full monitoring, browser URLs, stop/restart and common failures.
+`docs/REPOSITORY_GUIDE.md` maps folders to tasks and adds four introductory
+Mermaid diagrams. The existing stack explanation moved to
+`docs/TECHNOLOGY_STACK.md`, and `docs/README.md` provides a documentation index.
+
+`docs/AZURE.md` is a step-by-step runbook with two further Mermaid diagrams.
+It distinguishes infrastructure provisioning, importing azd outputs, supplying
+an already published private-ACR image, application deployment, verification and
+browser access. It explicitly documents exported terminal variables, exact tool
+versions, separate private backend/network/publisher prerequisites, browser setup,
+reviewed-plan controls and outstanding live acceptance. The Automatic proposal
+and reviewer environment were corrected to Terraform ownership; the latter no
+longer calls the implemented investigation Job merely planned.
+
+An independent review identified two command-guide defects, both corrected:
+non-editable Python source changes need explicit project rebuild/reinstallation,
+and Azure users need the browser installed before mandatory deployment smoke
+verification. The cloud diagram now distinguishes API-server port forwarding
+from separate Service-dataplane checks.
+
+### Executed documentation checks
+
+- 11 navigation/operator/reference Markdown files checked.
+- 301 relative links resolved against the current Git tree plus new guides;
+  local target anchors checked where source was materialised.
+- 36 shell blocks passed `bash -n`.
+- 22 `make -n` command variants resolved to the existing Makefile recipes.
+  These were dry runs; no recipe was executed.
+- Eight Mermaid blocks passed the actual Mermaid parser (six new introductory
+  diagrams and two existing architecture blocks). Mermaid CLI 12.2.0 was used
+  with a scratch-only DOM environment for parsing.
+- Whitespace, balanced fences and final newlines checked.
+
+Browser rendering was not completed: the host Chromium wrapper lacked its
+executable, and the Playwright browser download returned HTTP 403. This is a
+renderer-environment limitation, not a claimed visual acceptance pass. No app,
+Docker/kind, Azure operation, model call or full pytest rerun was performed for
+this documentation-only change.
+
+The pre-existing [Checks run at the reviewed source](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50159463707)
+failed the dev/uat/prod Azure static security stages and the aggregate gate.
+This documentation change neither fixes those findings nor relabels that run.
+The retained 14 IaC failures and separate cloud acceptance remain explicit in
+[the Azure guide](docs/AZURE.md).
+
+Start operating from [START_HERE](docs/START_HERE.md); use
+[the folder map](docs/REPOSITORY_GUIDE.md) to follow the running components.
+
+

@@ -1,5 +1,10 @@
 # Repeatable reviewer environment
 
+[Start here](START_HERE.md) gives the first-run sequence and browser URLs.
+This page is the deeper reference for runtime compatibility, ownership and checks.
+Run its commands from the repository root; see the
+[folder map](REPOSITORY_GUIDE.md) for where each component lives.
+
 The local path uses the existing application Helm chart, Docker Engine24+ with
 cgroupv2, kind0.31.0, Kubernetes1.35.0, Helm3.19.x, kubectl1.35.x, Python3.12 and
 uv0.13.13. Linux and Docker Desktop on macOS are the intended Docker environments;
@@ -31,7 +36,8 @@ these ports, host CPU/memory/disk and measured Docker-host CPU/memory separately
 8501/8080/9090/3000 are also reported as potentially occupied unrelated ports.
 It does not kill a listener. Stop your own conflicting forward before verification.
 
-This Mac's runtime remains blocked. The actual full-profile Linux CI pass used
+An earlier Mac run was blocked by its unsupported runtime; run doctor to assess
+your current machine. The recorded full-profile Linux CI pass used
 2 CPUs,8.32 GB RAM and Docker29.4.2 with cgroupv2; see the
 [saved doctor record](evidence/final-integration/github-full-doctor.json) and
 [executed results](../REPORT.md). This observed run is not a minimum hardware or
@@ -126,9 +132,11 @@ are ignored, permission-restricted and never artifact-uploaded; remove them manu
 when no longer needed. Doctor/verification/diagnostics JSON and selected screenshots
 are exportable; owner.json is not an authentication credential but is not exported.
 
-[Optional azd/AKS](AZURE.md) reuses this chart with a Bicep-owned infrastructure path
-and explicit hook. It requires separate approval/credentials and consumes billable
-Azure resources; it is never invoked by default local-kind commands or ordinary CI. No replay/batch or
+[Optional azd/AKS](AZURE.md) reuses this chart with Terraform-owned infrastructure
+and the guarded controller's azd hooks. Bicep files are inactive references;
+`infra/azure/values.yaml` remains an active Helm input. Azure requires its separate
+configuration, private network access, reviewed plan and paid-resource opt-in.
+It is never invoked by local-kind commands or ordinary CI. No replay/batch or
 exactly-once scheduling is claimed: the required CSV-on-startup path is preserved.
 
 Sources: [kind release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.31.0),
@@ -136,14 +144,23 @@ Sources: [kind release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.
 See REPORT.md for actual results, which distinguish controlled contracts, static
 renders, configured CI, executed kind acceptance and unexecuted Azure/live-model acceptance.
 
-## Optional Lens review and planned investigator
+## Optional Lens review and implemented investigator
 
 Use [LENS.md](LENS.md) for the desktop setup and existing Prometheus service.
 Lens is optional and subject to its installation/licence. Import the dedicated
 kubeconfig only after the owned cluster passes verification; the normal kind
 operator credential is not read-only and must never be supplied to an agent.
 
-The [next implementation brief](AGENT_LIFECYCLE_REQUEST.md) proposes a one-shot
-investigation Job. No worker command, image execution, Lens GUI connection or
-model assessment is claimed by this documentation addition. Record those results
-separately when implemented; a rendered chart or passing SDK fixture is insufficient.
+The [investigation Job](INVESTIGATION_JOB.md) is implemented and has an explicit
+operator command after a healthy owned full-profile deployment:
+
+```sh
+# Starts the finite scripted worker and its verification controls, not kagent.
+uv run --locked python scripts/run-investigation-job.py --workload market-explorer
+```
+
+Read [REPORT.md](../REPORT.md) for revision-specific execution evidence. This
+documentation update does not establish a new live Job, Lens GUI connection or
+model assessment. The older [build brief](AGENT_LIFECYCLE_REQUEST.md) is an
+acceptance reference, not evidence that this feature remains unimplemented.
+

@@ -564,3 +564,34 @@ reading and PDF output. Corrected a320px text overflow and two terminology issue
 Hypothetical time savings remain separate from the observed worker duration and
 actual model grading. No new runtime framework, cloud action, external message
 or model-provider API call was introduced by this documentation work.
+
+## Task-based onboarding documentation — 18 December 2026
+
+The user reported that the docs did not clearly explain which folders to open,
+how to start the application and AKS, or how the components fit together.
+
+Key implementation instruction:
+
+> Reorganise the repository documentation around first-run tasks. Check commands
+> against current code. Explain the root working directory, application-only,
+> local Kubernetes, monitoring and Azure paths. Add folder maps and diagrams,
+> correct stale instructions, and distinguish implemented features from planned
+> work. Preserve current code and record actual verification.
+
+ChatGPT inspected the current GitHub main source at `a202ce0` and coordinated
+disjoint Azure-runbook and repository-map drafting. An independent reviewer
+checked commands and infrastructure boundaries. The coordinator rewrote README,
+added START_HERE and a docs index, moved the stack reference, corrected legacy
+links/status, integrated the review findings and validated the documentation.
+
+The independent review found an incorrect non-editable-package refresh claim and
+a missing Azure browser prerequisite; both were fixed. Official uv caching and
+Microsoft Automatic/Terraform documentation were consulted for those details.
+No coding-assistant output was treated as deployment evidence.
+
+The documentation checks, pre-existing Azure CI failures and browser-rendering
+limitation are recorded in REPORT. Scratch-only parser/validation dependencies
+were not added to the application dependency graph. No infrastructure, model
+inference, application source or security gate was changed.
+
+

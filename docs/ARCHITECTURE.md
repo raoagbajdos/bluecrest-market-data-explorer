@@ -1,6 +1,8 @@
 # Architecture and process flows
 
-This is the single architecture entry point for the synthetic educational prototype.
+Start with the [folder map and introductory diagrams](REPOSITORY_GUIDE.md), or
+[Start here](START_HERE.md) to launch the application. This page is the detailed
+architecture reference for the synthetic educational prototype.
 It makes no claim about BlueCrest internal systems. The original market contracts
 and the separate operations trust boundary remain central. Sources below are
 versioned Mermaid; adjacent SVGs support offline review. Planned/optional activities
@@ -341,3 +343,4 @@ cluster reference and hashed observed Deployment UID. Recreating the same worklo
 name creates a different memory partition. The UI shows the advisory snapshot
 separately from current facts. A proposed recovery remains review material, with
 no execution button or UI approval path.
+
