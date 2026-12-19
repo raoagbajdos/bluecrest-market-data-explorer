@@ -1,4 +1,27 @@
 # Actual AI usage record
+
+## Submission readiness review — 19 December 2026
+
+The user requested another submission check and a bird's-eye explanation of the
+solution. This ChatGPT review used connected GitHub tools, a fresh local locked
+Python environment and three independent review agents with separate scopes:
+CI/security evidence, core requirements/onboarding, and architecture/agent claims.
+The key review instruction was to inspect exact main `d633f6c`, distinguish
+implemented and executed capabilities, and report blockers without hiding failed
+gates. Reviewers then received ownership of four specific documentation files.
+
+Accepted corrections: controller-matching demo ports, guarded cleanup, accurate
+startup output, historical-versus-current network evidence, and the limited
+external-model input/final-output contract. The coordinator reran focused
+regressions and static checks, exercised the startup health endpoint, and recorded
+exact outcomes in REPORT. Runtime code, agent release manifests and workflows
+were not changed. The Azure security gate remains failed; neither suppression nor
+paid provisioning was used to manufacture a passing result. No submission or
+external reviewer message was sent. These are actual task summaries, not claimed
+verbatim worker transcripts or an assertion of a particular model identifier.
+
+## Original implementation and subsequent milestones
+
 The user supplied a detailed assignment prompt asking for a working synthetic market dashboard, deterministic analytics, MCP tools, bounded application agent, Docker, kind, CI, operational documentation and honest verification. No private company information was supplied.
 
 This repository was created in a Codex session. The exact model identifier is not asserted. The coordinator inspected an empty workspace and installed-tool versions, consulted official documentation, and delegated independent implementation with explicit ownership:

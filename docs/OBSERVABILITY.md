@@ -162,8 +162,11 @@ Services, EndpointSlices, generated Prometheus configuration, discovered target
 health and rule discovery. It submits real gateway requests, waits for Prometheus
 to collect a changed Counter, renders the live app and waits for its real 520-row
 Gauge. It also verifies allowed and denied calls with an actual short-lived token
-for the gateway ServiceAccount. These checks are implemented but remain unexecuted
-successfully locally while Docker/kind is unavailable.
+for the gateway ServiceAccount. The original Mac host could not run the supported
+Docker/kind environment. These checks subsequently passed on the ephemeral Linux
+kind runner in [full-profile run 50292379911](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379911)
+at `edd00d572d1368c5860e180e0584d78dc3be95fc`; [REPORT](../REPORT.md) records the
+revision-specific outcome. A later checkout still needs its own acceptance evidence.
 
 The app has `automountServiceAccountToken: false`; only the gateway gets restricted
 namespaced API reads. RBAC means role-based access control; it excludes Secrets,
@@ -173,12 +176,14 @@ The shared bearer token is local service authentication, not enterprise user or
 tenant isolation. It is generated under ignored `.local`, injected using Secrets
 and never put in URLs.
 
-Optional NetworkPolicy permits monitoring scrapes and app → gateway/DNS traffic,
-with gateway → monitoring/API traffic. The policy defaults off because an enforcing
-CNI is not established in this kind environment. **The default profile therefore
-does not enforce prevention of app → raw Prometheus bypass.** Credentials and UI
-code avoid that path, but no network-isolation claim is made. Test real allowed
-and denied connections with a suitable CNI before enabling/claiming enforcement.
+NetworkPolicy permits monitoring scrapes and app → gateway/DNS traffic, with
+gateway → monitoring/API traffic. The standalone chart defaults this policy off;
+the application-only profile therefore does not claim this network boundary.
+The supported full local controller installs checksum-pinned Calico and explicitly
+sets `networkPolicy.enabled=true`. Its acceptance checks exercise actual allowed
+and denied traffic, separately from rendering policy objects. The successful Linux
+run linked above records those checks for its source revision; it does not prove
+the policy is active in another cluster or provide enterprise tenant isolation.
 
 ## Alerts and validation
 

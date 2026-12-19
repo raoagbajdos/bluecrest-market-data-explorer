@@ -138,9 +138,12 @@ Updating a deployed container separately requires a reviewed new image/deploymen
 If you only want to validate the CSV without starting a web server:
 
 ```sh
-# No --serve means validate and exit; successful validation is normally silent.
+# No --serve means validate and exit; success prints a csv_validated JSON event.
 uv run --locked --no-editable python -m market_explorer.startup
 ```
+
+The validation event is written to stderr as structured diagnostic output. Its
+presence does not mean the command failed; successful validation exits with code 0.
 
 ## 3. Run the application in local Kubernetes
 

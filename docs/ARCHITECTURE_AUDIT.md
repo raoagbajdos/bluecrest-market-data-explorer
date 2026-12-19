@@ -1,5 +1,19 @@
 # Implementation audit
 
+**Historical audit, not the current acceptance checklist.** The table and review
+findings below describe the milestone beginning at `0e56d1b`. For current capability
+status, use the [README](../README.md#current-capability-status); for executed checks
+and their exact source revisions, use [REPORT](../REPORT.md).
+
+Subsequent [full-profile run 50292379911](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379911)
+passed at `edd00d572d1368c5860e180e0584d78dc3be95fc`, including actual monitoring,
+gateway/desk identity and network checks, the bounded investigation Job, and
+incident/alert recovery. The earlier unverified rows are retained as historical
+findings, not present-day failures. This Linux kind evidence does not establish
+live Azure acceptance, paid-model quality or production readiness. The current
+[agent inventory](AGENT_INVENTORY.md) also describes the implemented optional judge;
+the historical "planned" row does not describe its current implementation.
+
 Reviewed against source at the start of this milestone (`0e56d1b`). Evidence below
 is controlled/local unless explicitly stated. Current commands and outcomes belong
 in [REPORT](../REPORT.md); saved reports identify their historical evaluated commit.
@@ -56,11 +70,13 @@ Operations now clear that answer on replacement submission
 (`test_failed_replacement_does_not_show_previous_answer` in test_app.py).
 Execution results are recorded in REPORT, separately from these source observations.
 
-Engineering cleanup removes tracked bytecode and aligns editor configuration with
-Ruff formatting, explicit import sorting and non-mutating checks. These changes
-improve reproducibility without adding another formatter or changing the runtime
-agent pattern. Platform validation now covers supported Helm profiles with an
-explicit monitoring schema; static validation still does not establish installation.
+At that milestone, engineering cleanup removed tracked bytecode and aligned editor
+configuration with Ruff formatting, explicit import sorting and non-mutating checks.
+The current [engineering policy](ENGINEERING_STANDARDS.md) uses **Black as the sole
+Python formatter** and Ruff for lint/import checks. The historical cleanup did not
+change the runtime agent pattern. Static platform validation covered supported Helm
+profiles with an explicit monitoring schema; rendering alone did not establish
+installation.
 
 A frozen Snapshot still exposes a mutable pandas DataFrame. Current callers treat
 it as immutable and service outputs are copied; future adapters must preserve that

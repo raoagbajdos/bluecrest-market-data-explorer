@@ -19,8 +19,8 @@ Performance explicitly show unavailable without a configured operations source.
 
 ## Full local profile
 
-Prerequisites: a working Docker-compatible daemon, kind, kubectl, Helm, openssl,
-Python 3.12 and uv. Use only cluster `bluecrest-demo`; no paid infrastructure.
+Complete the Docker, tool and browser prerequisites in [Start here](START_HERE.md)
+first. Use only the owned cluster `bluecrest-demo`; no paid infrastructure.
 
 ```sh
 bash scripts/deploy-observability.sh
@@ -41,10 +41,20 @@ bash scripts/port-forward.sh grafana
 bash scripts/port-forward.sh alertmanager
 ```
 
-These forward only loopback: app 8501, gateway 8080, Prometheus 9090, Grafana 3000,
-Alertmanager 9093. Do not expose these development services publicly. Grafana user
-is `admin`; read `.local/grafana-password` locally for its generated password.
-No credential belongs in a URL. Prometheus needs no Metrics Server.
+These forward only to loopback on the following local ports:
+
+| Service | Local URL |
+| --- | --- |
+| Application | http://127.0.0.1:18501 |
+| Operations gateway | http://127.0.0.1:18080 |
+| Prometheus | http://127.0.0.1:19090 |
+| Grafana | http://127.0.0.1:13000 |
+| Alertmanager | http://127.0.0.1:19093 |
+
+The gateway is an authenticated API, not another dashboard. Do not expose these
+development services publicly. Grafana user is `admin`; read
+`.local/grafana-password` locally for its generated password. No credential belongs
+in a URL. Prometheus needs no Metrics Server.
 
 Use the in-cluster app's Kubernetes page for current Deployment and owned Pod
 status. Open Performance for real CPU/memory or explicit warming/stale/unavailable
@@ -54,7 +64,8 @@ to the corresponding stable dashboard. “Running” is not “ready”.
 ## Controlled incident and recovery
 
 Only operator CLI scripts mutate disposable resources; the diagnostic agent cannot.
-After a healthy full profile, run one exercise at a time:
+After a healthy full profile, run one exercise at a time. Stop your Prometheus and
+gateway forwards first: the exercise or evidence scripts may need those ports.
 
 ```sh
 bash scripts/incident-demo.sh image
@@ -67,23 +78,27 @@ Service endpoint eligibility, wait for inspection, roll back and verify recovery
 then remove their disposable resources. In Investigate select `incident-demo`,
 ask why rollout is not completing and submit. Inspect evidence IDs/times, facts,
 hypotheses, next checks, termination and trace. The scripted provider collects real
-status/events/metrics and only justified logs. It does not interpret arbitrary
-natural language; optional live mode does, within the same validated tool boundary.
+status/events/metrics and only justified logs. Neither path offers unrestricted
+question answering: before an external model call, the question is reduced to an
+approved scoped intent such as `inspect_workload`. In optional live mode, the model
+proposes allowlisted tool calls within that scope. Python validates the evidence
+and constructs the final displayed conclusions in both modes.
 
 A bad new image may leave old healthy replicas serving traffic. Availability need
 not fall: look at updated replicas and rollout progress/events. Readiness controls
-Service eligibility, whereas liveness controls process restart. The `errors` exercise
-generates bounded real gateway validation failures and a successful recovery read;
+Service eligibility, whereas liveness controls process restart. The `gateway-errors`
+exercise generates bounded real gateway validation failures and a successful recovery read;
 it does not make the runtime agent a mutation tool. Local thresholds may require
 more sustained traffic than this short demonstration to enter firing state; do not
 claim an alert fired without observing it. `startup-delay` is a separate disposable
 process-start delay, not proof of application calculation latency.
 
-Run `bash scripts/verify-observability.sh` after recovery to collect actual target,
-sample, rule and gateway-identity evidence. The current machine's Docker/kind
-blocker means these steps remain unverified on this Mac. They passed on the
-explicitly named ephemeral Linux cluster in full run50076159932; see
-[REPORT](../REPORT.md) for source identity, actual observations, recovery and teardown.
+Stop the access forwards you started, then run
+`bash scripts/verify-observability.sh` after recovery to collect actual target,
+sample, rule and gateway-identity evidence. Successful full-profile acceptance on
+an ephemeral Linux cluster is recorded in [REPORT](../REPORT.md), with the tested
+revision, actual observations, recovery and teardown. That evidence does not
+establish that your current machine has a working Docker daemon or cluster.
 
 ## Deterministic browser check
 
@@ -100,26 +115,27 @@ omit it against the full stack. An installed Chrome may be chosen with
 captures. CI repeats the deterministic script; optional exploratory Playwright MCP
 is described in [MCP_SETUP](MCP_SETUP.md).
 
-Cleanup is restricted to this demo:
+Stop only the port-forward processes you started, then use the guarded controller
+to remove this demo's owned cluster:
 
 ```sh
-kind delete cluster --name bluecrest-demo
+make demo-down
 ```
 
-Stop only port-forward processes you started. Remove ignored local credentials
-separately when finished; no global editor/Codex configuration is changed.
+Remove ignored local credentials separately when finished; no global editor/Codex
+configuration is changed.
 
 
 ## Reviewer interview script (on a supported Docker host)
 
-1. Run `make doctor`; identify actual runtime/CPU/memory/ports, without claiming a hardware minimum.
+1. Run `make doctor PROFILE=full`; identify actual runtime/CPU/memory/ports, without claiming a hardware minimum.
 2. Run `make demo-up PROFILE=full`; explain ownership proof and the shared Helm chart.
 3. In another terminal run `make demo-access START=true`; show CSV charts, source identity, historical session dates versus loadtime, and labelled scripted decisions.
-4. Run `make demo-verify`; show actual desk identity denials and DNS/HTTP/CNI proof, not merely YAML.
+4. Stop your access forwards with Ctrl-C before running `make demo-verify`; show actual desk identity denials and DNS/HTTP/CNI proof. Reopen the application forward afterwards if you want to inspect it during the incident.
 5. Run `bash scripts/incident-demo.sh prepare`, then `break`, then `collect`; show failed revision, remaining availability, endpoint and independent HTTP observations, plus agent facts and limits.
 6. A human runs `bash scripts/incident-demo.sh recover`; compare the recovered report, requiring current controller generation and newest-revision readiness.
-7. Stop forwards and run `make demo-down`; explain retained reports/secrets/images and why namespaces alone are not hostile tenant isolation. Azure remains an optional static-validated, billable path.
+7. Stop your forwards and run `make demo-down`; explain retained reports/secrets/images and why namespaces alone are not hostile tenant isolation. Azure is an optional billable path: static checks are implemented, but security findings and live acceptance remain outstanding in REPORT.
 
-These are demonstration instructions, not a transcript of a successful run here.
-This machine's unavailable runtime prevents the live Kubernetes steps.
+These are demonstration instructions. Use REPORT for executed results and tested
+revisions; run the checks above to establish the outcome on your own machine.
 

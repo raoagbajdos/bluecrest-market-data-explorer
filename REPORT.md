@@ -1,3 +1,80 @@
+# Submission readiness review — 19 December 2026
+
+Reviewed GitHub `main` at `d633f6c2f641e79fc3a1f425f6a2422c6c434e37`.
+All 486 tracked files were retrieved or matched to their Git blob hashes before
+this review. The changes from this review are documentation only: application,
+agent release, container, Helm, Terraform and workflow implementation bytes are
+unchanged. The remaining feature branch is an ancestor of this reviewed main,
+not a source of unmerged feature commits.
+
+## Current acceptance and the remaining blocker
+
+[Checks run 50295164001](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50295164001)
+evaluated that exact main revision. **Nine jobs passed and four failed**. The
+Python suite passed **610 tests**, with five warnings; Black, Ruff, mypy, browser
+smoke, YAML/workflow checks, Helm/schema/monitoring checks, source security and
+actual app-profile kind deployment/cleanup passed. The SDK/MCP job passed 70
+tests already included in the full suite. Offline catalogue reports passed
+12 deterministic, 10 integration and 11 scripted-agent cases; these are not
+additional independent Python test totals.
+
+The three Azure matrix jobs each retained **83 passing, 14 failing, zero skipped
+Checkov checks**. They scan the same infrastructure directory, so this is 14
+unresolved findings repeated across environments, not 42 distinct findings.
+`required-results` failed its prerequisite check, and the subsequent aggregate
+evaluation-gate command was skipped. **The overall Checks run is failed.**
+The findings remain visible in [the Azure guide](docs/AZURE.md); no scan exclusion,
+required gate or infrastructure setting was changed to make the result green.
+
+The original assignment's CSV dashboard, Docker and no-cost Kubernetes path have
+working acceptance evidence. Optional Azure is not production accepted. The
+successful [full observability run 50292379911](https://github.com/raoagbajdos/bluecrest-market-data-explorer/actions/runs/50292379911)
+at `edd00d572d1368c5860e180e0584d78dc3be95fc` covers monitoring, desk
+RBAC/network boundaries, the bounded investigation Job, failed-rollout alerting,
+human-controlled recovery and cleanup. No application or infrastructure source
+changed between that revision and the reviewed main. This remains evidence for
+its recorded revision, not a new full-cluster run on the review host.
+
+## Fresh local checks in this review
+
+- `uv sync --locked --no-editable`: passed with Python 3.12.16 and the committed
+  dependency lock; no dependency or lockfile changes.
+- Black: all 103 Python files unchanged; Ruff and strict YAML lint: passed;
+  mypy: no issues in 39 source files.
+- Focused regression command below: **105 passed, three deprecation warnings**
+  in 16.19 seconds. This overlaps the 610-test CI suite; do not add the totals.
+- CSV startup preflight: 520 validated rows, exit 0. The documented `--serve`
+  entry point returned HTTP 200 / `ok` at `/_stcore/health`, and its process group
+  was terminated after verification. This health check does not replace the
+  rendered browser smoke already recorded in CI.
+- `bash -n` passed for all 18 shell scripts.
+- The four corrected guides have balanced code fences, no trailing whitespace,
+  valid relative links/checked heading anchors, and all five forwarding ports
+  match the controller's actual `ACCESS` mapping.
+
+```sh
+uv run --locked --no-editable pytest -q \
+  tests/test_analytics.py tests/test_dataset_metadata.py tests/test_app.py \
+  tests/test_mcp.py tests/test_ops.py tests/test_provider_sdk.py
+```
+
+The review host has no Docker CLI or local Docker socket; no cluster was started
+here. No Azure resources, paid model calls, reviewer invitations or submission
+were made. The repository is private; reviewer access must be arranged through
+the agreed recruitment route before sending a repository link.
+
+## Reviewer documentation corrections
+
+Corrected the older demo's forwarding ports, cleanup command, incident exercise
+name and the need to stop owned forwards before verification. Clarified the
+structured `csv_validated` startup event, current Calico enforcement evidence,
+the historical architecture audit, and the current Black/Ruff responsibilities.
+Optional live agents choose approved tool calls from released task intent and
+structured context; Python constructs final conclusions. The docs no longer
+claim unrestricted natural-language interpretation or passing Azure acceptance.
+
+---
+
 # Verification and readability review — 18 December 2026
 
 ## Fresh CI for the annotated source
